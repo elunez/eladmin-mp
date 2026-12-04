@@ -50,6 +50,12 @@
 - 服务监控：监控服务器的负载情况
 - 运维管理：一键部署你的应用
 
+#### 代码生成目录
+
+前端路径填写相对于 `eladmin-web/src/views` 的目录，例如 `system/report`。旧配置中的绝对路径只用于提取 `src/views` 下的相对目录。页面生成到该目录的 `index.vue`，API 文件生成到 `eladmin-web/src/api`。ZIP 下载沿用相同的前后端目录结构。
+
+在线生成默认使用当前工作目录附近的 `eladmin` 后端项目和同级的 `eladmin-web`。项目位于其他位置时，可在服务端配置 `generator.backend-root` 和 `generator.frontend-root`。
+
 #### 项目结构
 项目采用按功能分模块的开发方式，结构如下
 
