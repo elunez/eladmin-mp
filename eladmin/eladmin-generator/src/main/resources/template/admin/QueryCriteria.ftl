@@ -43,7 +43,7 @@ public class ${className}QueryCriteria{
     <#list queryColumns as column>
 
         <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark}")
+    @ApiModelProperty(value = "${column.remark?j_string}")
         <#else>
     @ApiModelProperty(value = "${column.changeColumnName}")
         </#if>
