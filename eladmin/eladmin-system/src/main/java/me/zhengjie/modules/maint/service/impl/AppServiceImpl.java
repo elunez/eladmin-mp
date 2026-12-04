@@ -19,6 +19,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.config.AuthorityConfig;
 import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.maint.domain.App;
 import me.zhengjie.modules.maint.domain.dto.AppQueryCriteria;
@@ -26,9 +27,11 @@ import me.zhengjie.modules.maint.mapper.AppMapper;
 import me.zhengjie.modules.maint.mapper.DeployMapper;
 import me.zhengjie.modules.maint.mapper.DeployServerMapper;
 import me.zhengjie.modules.maint.service.AppService;
+import me.zhengjie.modules.maint.util.DeployFilePaths;
 import me.zhengjie.utils.FileUtil;
 import me.zhengjie.utils.PageResult;
 import me.zhengjie.utils.PageUtil;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +47,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppService {
 
+    private final AuthorityConfig authorityConfig;
     private final AppMapper appMapper;
     private final DeployMapper deployMapper;
     private final DeployServerMapper deployServerMapper;
@@ -61,41 +65,48 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(App resources) {
-        // 验证应用名称是否存在恶意攻击payload，https://github.com/elunez/eladmin/issues/873
-        String appName = resources.getName();
-        if (appName.contains(";") || appName.contains("|") || appName.contains("&")) {
-            throw new IllegalArgumentException("非法的应用名称，请勿包含[; | &]等特殊字符");
-        }
-        verification(resources);
+        checkScriptPermission(hasScript(resources.getStartScript()) || hasScript(resources.getDeployScript()));
+        validatePaths(resources);
+        resources.setId(null);
         save(resources);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(App resources) {
-        // 验证应用名称是否存在恶意攻击payload，https://github.com/elunez/eladmin/issues/873
-        String appName = resources.getName();
-        if (appName.contains(";") || appName.contains("|") || appName.contains("&")) {
-            throw new IllegalArgumentException("非法的应用名称，请勿包含[; | &]等特殊字符");
+        if (resources.getId() == null) {
+            throw new BadRequestException("请选择要修改的应用");
         }
-        verification(resources);
-        App app = getById(resources.getId());
+        App app = lambdaQuery().eq(App::getId, resources.getId()).last("FOR UPDATE").one();
+        if (app == null) {
+            throw new BadRequestException("应用信息不存在");
+        }
+        checkScriptPermission(scriptChanged(resources.getStartScript(), app.getStartScript())
+                || scriptChanged(resources.getDeployScript(), app.getDeployScript()));
         app.copy(resources);
-        saveOrUpdate(app);
+        validatePaths(app);
+        updateById(app);
     }
 
-    private void verification(App resources){
-        String opt = "/opt";
-        String home = "/home";
-        if (!(resources.getUploadPath().startsWith(opt) || resources.getUploadPath().startsWith(home))) {
-            throw new BadRequestException("文件只能上传在opt目录或者home目录 ");
+    private void checkScriptPermission(boolean scriptsChanged) {
+        if (scriptsChanged && !authorityConfig.check("admin")) {
+            throw new BadRequestException(HttpStatus.FORBIDDEN, "只有管理员可以新增或修改部署脚本和启动脚本");
         }
-        if (!(resources.getDeployPath().startsWith(opt) || resources.getDeployPath().startsWith(home))) {
-            throw new BadRequestException("文件只能部署在opt目录或者home目录 ");
-        }
-        if (!(resources.getBackupPath().startsWith(opt) || resources.getBackupPath().startsWith(home))) {
-            throw new BadRequestException("文件只能备份在opt目录或者home目录 ");
-        }
+    }
+
+    private boolean hasScript(String script) {
+        return script != null && !script.trim().isEmpty();
+    }
+
+    private boolean scriptChanged(String submitted, String saved) {
+        return submitted != null && !Objects.equals(submitted, saved);
+    }
+
+    private void validatePaths(App app) {
+        DeployFilePaths.appName(app.getName());
+        app.setUploadPath(DeployFilePaths.directory(app.getUploadPath()));
+        app.setDeployPath(DeployFilePaths.directory(app.getDeployPath()));
+        app.setBackupPath(DeployFilePaths.directory(app.getBackupPath()));
     }
 
     @Override
