@@ -26,6 +26,7 @@ import me.zhengjie.modules.system.domain.Role;
 import me.zhengjie.modules.system.service.DataService;
 import me.zhengjie.modules.system.domain.User;
 import me.zhengjie.exception.BadRequestException;
+import me.zhengjie.modules.system.domain.dto.PasswordResetResult;
 import me.zhengjie.modules.system.domain.dto.UserPassVo;
 import me.zhengjie.modules.system.service.DeptService;
 import me.zhengjie.modules.system.service.RoleService;
@@ -35,6 +36,7 @@ import me.zhengjie.utils.*;
 import me.zhengjie.modules.system.service.UserService;
 import me.zhengjie.utils.enums.CodeEnum;
 import me.zhengjie.utils.enums.DataScopeEnum;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -183,10 +185,8 @@ public class UserController {
     @ApiOperation("重置密码")
     @PutMapping(value = "/resetPwd")
     @PreAuthorize("@el.check('user:edit')")
-    public ResponseEntity<Object> resetPwd(@RequestBody Set<Long> ids) {
-        String pwd = passwordEncoder.encode("123456");
-        userService.resetPwd(ids, pwd);
-        return new ResponseEntity<>(HttpStatus.OK);
+    public ResponseEntity<List<PasswordResetResult>> resetPwd(@RequestBody Set<Long> ids) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(userService.resetPwd(ids));
     }
 
     @ApiOperation("修改头像")

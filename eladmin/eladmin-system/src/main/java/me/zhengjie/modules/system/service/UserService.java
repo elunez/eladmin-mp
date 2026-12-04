@@ -18,6 +18,7 @@ package me.zhengjie.modules.system.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import me.zhengjie.modules.system.domain.User;
+import me.zhengjie.modules.system.domain.dto.PasswordResetResult;
 import me.zhengjie.modules.system.domain.dto.UserQueryCriteria;
 import me.zhengjie.utils.PageResult;
 import org.springframework.web.multipart.MultipartFile;
@@ -130,7 +131,7 @@ public interface UserService extends IService<User> {
     /**
      * 重置密码
      * @param ids 用户id
-     * @param pwd 密码
+     * @return 各账号的随机新密码
      */
-    void resetPwd(Set<Long> ids, String pwd);
+    List<PasswordResetResult> resetPwd(Set<Long> ids);
 }

@@ -64,5 +64,5 @@ public interface UserMapper extends BaseMapper<User> {
 
     int countByRoles(@Param("roleIds") Set<Long> roleIds);
 
-    void resetPwd(@Param("userIds") Set<Long> userIds, @Param("pwd") String pwd);
+    int resetPwd(@Param("id") Long id, @Param("password") String password, @Param("resetTime") Date resetTime);
 }

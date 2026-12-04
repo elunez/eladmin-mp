@@ -26,6 +26,7 @@ import me.zhengjie.modules.system.domain.Job;
 import me.zhengjie.modules.system.domain.Role;
 import me.zhengjie.modules.system.domain.User;
 import me.zhengjie.exception.EntityExistException;
+import me.zhengjie.modules.system.domain.dto.PasswordResetResult;
 import me.zhengjie.modules.system.domain.dto.UserQueryCriteria;
 import me.zhengjie.modules.system.mapper.RoleMapper;
 import me.zhengjie.modules.system.mapper.UserJobMapper;
@@ -35,6 +36,7 @@ import me.zhengjie.modules.system.service.DataService;
 import me.zhengjie.modules.system.service.UserService;
 import me.zhengjie.utils.*;
 import me.zhengjie.utils.enums.DataScopeEnum;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -42,6 +44,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.validation.constraints.NotBlank;
 import java.io.File;
 import java.io.IOException;
+import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -56,6 +59,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     private static final List<String> AVATAR_EXTENSIONS = Arrays.asList("gif", "jpg", "png", "jpeg");
 
+    private static final SecureRandom PASSWORD_RANDOM = new SecureRandom();
+
     private final UserMapper userMapper;
     private final UserJobMapper userJobMapper;
     private final UserRoleMapper userRoleMapper;
@@ -65,6 +70,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final RedisUtils redisUtils;
     private final UserCacheManager userCacheManager;
     private final OnlineUserService onlineUserService;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public PageResult<User> queryAll(UserQueryCriteria criteria, Page<Object> page) {
@@ -245,7 +251,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void resetPwd(Set<Long> ids, String pwd) {
+    public List<PasswordResetResult> resetPwd(Set<Long> ids) {
         if (ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)) {
             throw new BadRequestException("请选择需要重置密码的用户");
         }
@@ -254,15 +260,22 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             throw new BadRequestException("没有权限重置所选用户的密码");
         }
         checkPasswordResetTargets(users);
-        // 清除缓存
+        Date resetTime = new Date();
+        List<PasswordResetResult> result = new ArrayList<>(users.size());
+        for (User user : users) {
+            byte[] random = new byte[18];
+            PASSWORD_RANDOM.nextBytes(random);
+            String password = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+            if (userMapper.resetPwd(user.getId(), passwordEncoder.encode(password), resetTime) != 1) {
+                throw new BadRequestException("用户状态已变更，请刷新后重试");
+            }
+            result.add(new PasswordResetResult(user.getUsername(), password));
+        }
         users.forEach(user -> {
-            // 清除缓存
-            flushCache(user.getUsername());
-            // 强制退出
+            delCaches(user.getId(), user.getUsername());
             onlineUserService.kickOutForUsername(user.getUsername());
         });
-        // 重置密码
-        userMapper.resetPwd(ids, pwd);
+        return result;
     }
 
     private void checkPasswordResetTargets(List<User> users) {

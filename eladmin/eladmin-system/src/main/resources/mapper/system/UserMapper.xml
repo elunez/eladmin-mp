@@ -169,10 +169,7 @@
     </select>
 
     <update id="resetPwd">
-        update sys_user set password = #{pwd}
-        where user_id in
-        <foreach collection="userIds" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
+        update sys_user set password = #{password}, pwd_reset_time = #{resetTime}
+        where user_id = #{id}
     </update>
 </mapper>
