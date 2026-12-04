@@ -17,7 +17,7 @@
 
 #### VPS推荐
 <a href="https://bwh81.net/aff.php?aff=70876" target="_blank">
-<img src="https://eladmin.vip/images/banner/side.jpeg" style="width: 435px;border-radius: 2px;" alt="帮瓦工">
+<img src="https://eladmin.vip/images/banner/bwg.jpeg" style="width: 435px;border-radius: 2px;" alt="帮瓦工">
 </a>
 
 使用优惠码: `BWHNCXNVXV`，可获得 6.81% 的折扣， [查看介绍](https://eladmin.vip/pages/040101/)
