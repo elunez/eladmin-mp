@@ -19,7 +19,6 @@ import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import me.zhengjie.modules.maint.domain.Database;
 import me.zhengjie.modules.maint.domain.dto.DatabaseQueryCriteria;
 import me.zhengjie.modules.maint.mapper.DatabaseMapper;
@@ -39,12 +38,12 @@ import java.util.*;
 * @author zhanghouying
 * @date 2019-08-24
 */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DatabaseServiceImpl extends ServiceImpl<DatabaseMapper, Database> implements DatabaseService {
 
     private final DatabaseMapper databaseMapper;
+    private final SqlUtils sqlUtils;
 
     @Override
     public PageResult<Database> queryAll(DatabaseQueryCriteria criteria, Page<Object> page){
@@ -59,6 +58,7 @@ public class DatabaseServiceImpl extends ServiceImpl<DatabaseMapper, Database> i
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(Database resources) {
+        sqlUtils.validateJdbcUrl(resources.getJdbcUrl());
         resources.setId(IdUtil.simpleUUID());
         save(resources);
     }
@@ -68,6 +68,7 @@ public class DatabaseServiceImpl extends ServiceImpl<DatabaseMapper, Database> i
     public void update(Database resources) {
         Database database = getById(resources.getId());
         database.copy(resources);
+        sqlUtils.validateJdbcUrl(database.getJdbcUrl());
         saveOrUpdate(database);
     }
 
@@ -79,12 +80,7 @@ public class DatabaseServiceImpl extends ServiceImpl<DatabaseMapper, Database> i
 
     @Override
     public boolean testConnection(Database resources) {
-        try {
-            return SqlUtils.testConnection(resources.getJdbcUrl(), resources.getUserName(), resources.getPwd());
-        } catch (Exception e) {
-            log.error(e.getMessage());
-            return false;
-        }
+        return sqlUtils.testConnection(resources.getJdbcUrl(), resources.getUserName(), resources.getPwd());
     }
 
     @Override
