@@ -116,6 +116,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Transactional(rollbackFor = Exception.class)
     public void update(User resources) throws Exception {
         User user = getById(resources.getId());
+        if (user == null) {
+            throw new BadRequestException("用户不存在");
+        }
+        checkUserUpdateTarget(user, resources);
+        String previousUsername = user.getUsername();
         User user1 = userMapper.findByUsername(resources.getUsername());
         User user2 = userMapper.findByEmail(resources.getEmail());
         User user3 = userMapper.findByPhone(resources.getPhone());
@@ -141,7 +146,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         // 如果用户被禁用，则清除用户登录信息
         if(!resources.getEnabled()){
-            onlineUserService.kickOutForUsername(resources.getUsername());
+            onlineUserService.kickOutForUsername(previousUsername);
         }
         user.setDeptId(resources.getDept().getId());
         user.setUsername(resources.getUsername());
@@ -154,14 +159,40 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setNickName(resources.getNickName());
         user.setGender(resources.getGender());
         saveOrUpdate(user);
-        // 清除缓存
-        delCaches(user.getId(), user.getUsername());
         // 更新用户岗位
         userJobMapper.deleteByUserId(resources.getId());
         userJobMapper.insertData(resources.getId(), resources.getJobs());
         // 更新用户角色
         userRoleMapper.deleteByUserId(resources.getId());
         userRoleMapper.insertData(resources.getId(), resources.getRoles());
+        // 清除缓存
+        delCaches(user.getId(), user.getUsername());
+        if (!Objects.equals(previousUsername, user.getUsername())) {
+            flushCache(previousUsername);
+        }
+    }
+
+    private void checkUserUpdateTarget(User target, User resources) {
+        User operator = userMapper.findByUsername(SecurityUtils.getCurrentUsername());
+        if (operator == null) {
+            throw new BadRequestException("当前用户不存在");
+        }
+        List<Role> targetRoles = roleMapper.findByUserId(target.getId());
+        if (operator.getId().equals(target.getId())
+                && (!Objects.equals(target.getEnabled(), resources.getEnabled())
+                || !new HashSet<>(targetRoles).equals(resources.getRoles()))) {
+            throw new BadRequestException("不能修改自己的角色或启用状态");
+        }
+        if (Boolean.TRUE.equals(operator.getIsAdmin())) {
+            return;
+        }
+
+        int currentLevel = roleMapper.findByUserId(operator.getId()).stream().map(Role::getLevel).filter(Objects::nonNull)
+                .min(Integer::compareTo).orElseThrow(() -> new BadRequestException("角色权限不足"));
+        if (Boolean.TRUE.equals(target.getIsAdmin()) || targetRoles.stream()
+                .anyMatch(role -> role.getLevel() == null || role.getLevel() < currentLevel)) {
+            throw new BadRequestException("角色权限不足，不能修改该用户");
+        }
     }
 
     @Override

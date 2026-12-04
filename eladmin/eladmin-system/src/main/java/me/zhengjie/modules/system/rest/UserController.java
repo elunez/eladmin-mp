@@ -15,7 +15,6 @@
  */
 package me.zhengjie.modules.system.rest;
 
-import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -35,12 +34,11 @@ import me.zhengjie.modules.system.service.VerifyService;
 import me.zhengjie.utils.*;
 import me.zhengjie.modules.system.service.UserService;
 import me.zhengjie.utils.enums.CodeEnum;
+import me.zhengjie.utils.enums.DataScopeEnum;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.util.CollectionUtils;
-import org.springframework.util.ObjectUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -70,36 +68,47 @@ public class UserController {
     @GetMapping(value = "/download")
     @PreAuthorize("@el.check('user:list')")
     public void exportUser(HttpServletResponse response, UserQueryCriteria criteria) throws IOException {
-        userService.download(userService.queryAll(criteria), response);
+        List<User> users = applyUserDataScope(criteria) ? userService.queryAll(criteria) : Collections.emptyList();
+        userService.download(users, response);
     }
 
     @ApiOperation("查询用户")
     @GetMapping
     @PreAuthorize("@el.check('user:list')")
     public ResponseEntity<PageResult<User>> queryUser(UserQueryCriteria criteria){
+        if (!applyUserDataScope(criteria)) {
+            return new ResponseEntity<>(PageUtil.noData(), HttpStatus.OK);
+        }
         Page<Object> page = new Page<>(criteria.getPage(), criteria.getSize());
-        if (!ObjectUtils.isEmpty(criteria.getDeptId())) {
-            criteria.getDeptIds().add(criteria.getDeptId());
-            // 先查找是否存在子节点
-            List<Dept> data = deptService.findByPid(criteria.getDeptId());
-            // 然后把子节点的ID都加入到集合中
-            criteria.getDeptIds().addAll(deptService.getDeptChildren(data));
+        return new ResponseEntity<>(userService.queryAll(criteria, page), HttpStatus.OK);
+    }
+
+    private boolean applyUserDataScope(UserQueryCriteria criteria) {
+        Set<Long> deptIds = criteria.getDeptIds() == null ? new HashSet<>() : new HashSet<>(criteria.getDeptIds());
+        if (criteria.getDeptId() != null) {
+            deptIds.add(criteria.getDeptId());
+            List<Dept> children = deptService.findByPid(criteria.getDeptId());
+            deptIds.addAll(deptService.getDeptChildren(children));
         }
-        // 数据权限
-        List<Long> dataScopes = dataService.getDeptIds(userService.findByName(SecurityUtils.getCurrentUsername()));
-        // criteria.getDeptIds() 不为空并且数据权限不为空则取交集
-        if (!CollectionUtils.isEmpty(criteria.getDeptIds()) && !CollectionUtils.isEmpty(dataScopes)){
-            // 取交集
-            criteria.getDeptIds().retainAll(dataScopes);
-            if(!CollectionUtil.isEmpty(criteria.getDeptIds())){
-                return new ResponseEntity<>(userService.queryAll(criteria,page),HttpStatus.OK);
-            }
+        criteria.setDeptIds(deptIds);
+
+        User operator = userService.findByName(SecurityUtils.getCurrentUsername());
+        if (operator == null) {
+            return false;
+        }
+        if (roleService.findByUsersId(operator.getId()).stream()
+                .anyMatch(role -> DataScopeEnum.ALL.getValue().equals(role.getDataScope()))) {
+            return true;
+        }
+
+        List<Long> allowedDeptIds = dataService.getDeptIds(operator);
+        if (deptIds.isEmpty()) {
+            deptIds.addAll(allowedDeptIds);
         } else {
-            // 否则取并集
-            criteria.getDeptIds().addAll(dataScopes);
-            return new ResponseEntity<>(userService.queryAll(criteria,page),HttpStatus.OK);
+            deptIds.retainAll(allowedDeptIds);
         }
-        return new ResponseEntity<>(PageUtil.noData(),HttpStatus.OK);
+        // 空部门集合不会生成查询限制，受限用户没有匹配部门时应直接返回空结果。
+        return !deptIds.isEmpty();
     }
 
     @Log("新增用户")
@@ -119,6 +128,10 @@ public class UserController {
     @PutMapping
     @PreAuthorize("@el.check('user:edit')")
     public ResponseEntity<Object> updateUser(@Validated(User.Update.class) @RequestBody User resources) throws Exception {
+        if (resources.getRoles() == null || resources.getRoles().isEmpty()
+                || resources.getRoles().stream().anyMatch(role -> role == null || role.getId() == null)) {
+            throw new BadRequestException("请选择有效的用户角色");
+        }
         checkLevel(resources);
         userService.update(resources);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
