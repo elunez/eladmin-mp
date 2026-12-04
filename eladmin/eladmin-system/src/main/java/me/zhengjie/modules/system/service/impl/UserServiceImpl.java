@@ -27,11 +27,14 @@ import me.zhengjie.modules.system.domain.Role;
 import me.zhengjie.modules.system.domain.User;
 import me.zhengjie.exception.EntityExistException;
 import me.zhengjie.modules.system.domain.dto.UserQueryCriteria;
+import me.zhengjie.modules.system.mapper.RoleMapper;
 import me.zhengjie.modules.system.mapper.UserJobMapper;
 import me.zhengjie.modules.system.mapper.UserMapper;
 import me.zhengjie.modules.system.mapper.UserRoleMapper;
+import me.zhengjie.modules.system.service.DataService;
 import me.zhengjie.modules.system.service.UserService;
 import me.zhengjie.utils.*;
+import me.zhengjie.utils.enums.DataScopeEnum;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -41,7 +44,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -55,6 +57,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final UserMapper userMapper;
     private final UserJobMapper userJobMapper;
     private final UserRoleMapper userRoleMapper;
+    private final RoleMapper roleMapper;
+    private final DataService dataService;
     private final FileProperties properties;
     private final RedisUtils redisUtils;
     private final UserCacheManager userCacheManager;
@@ -209,7 +213,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void resetPwd(Set<Long> ids, String pwd) {
+        if (ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)) {
+            throw new BadRequestException("请选择需要重置密码的用户");
+        }
         List<User> users = userMapper.selectBatchIds(ids);
+        if (users.size() != ids.size()) {
+            throw new BadRequestException("没有权限重置所选用户的密码");
+        }
+        checkPasswordResetTargets(users);
         // 清除缓存
         users.forEach(user -> {
             // 清除缓存
@@ -219,6 +230,34 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         });
         // 重置密码
         userMapper.resetPwd(ids, pwd);
+    }
+
+    private void checkPasswordResetTargets(List<User> users) {
+        User operator = userMapper.findByUsername(SecurityUtils.getCurrentUsername());
+        if (operator == null) {
+            throw new BadRequestException("当前用户不存在");
+        }
+        if (Boolean.TRUE.equals(operator.getIsAdmin())) {
+            return;
+        }
+
+        Collection<Role> roles = roleMapper.findByUserId(operator.getId());
+        int level = roles.stream().map(Role::getLevel).filter(Objects::nonNull)
+                .min(Integer::compareTo).orElseThrow(() -> new BadRequestException("角色权限不足"));
+        boolean allDepartments = roles.stream()
+                .anyMatch(role -> DataScopeEnum.ALL.getValue().equals(role.getDataScope()));
+        Set<Long> departmentIds = allDepartments ? Collections.emptySet()
+                : new HashSet<>(dataService.getDeptIds(operator));
+        // 全部目标校验通过后，才清理会话并重置密码。
+        for (User user : users) {
+            Long departmentId = user.getDeptId();
+            if (Boolean.TRUE.equals(user.getIsAdmin())
+                    || (!allDepartments && (departmentId == null || !departmentIds.contains(departmentId)))
+                    || roleMapper.findByUserId(user.getId()).stream()
+                    .anyMatch(role -> role.getLevel() == null || role.getLevel() <= level)) {
+                throw new BadRequestException("没有权限重置所选用户的密码");
+            }
+        }
     }
 
     @Override
