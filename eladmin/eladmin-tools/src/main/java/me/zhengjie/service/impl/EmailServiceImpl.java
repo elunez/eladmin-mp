@@ -19,42 +19,47 @@ import cn.hutool.extra.mail.Mail;
 import cn.hutool.extra.mail.MailAccount;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.zhengjie.domain.EmailConfig;
 import me.zhengjie.domain.dto.EmailDto;
 import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.mapper.EmailConfigMapper;
 import me.zhengjie.service.EmailService;
-import me.zhengjie.utils.EncryptUtils;
-import org.springframework.cache.annotation.CacheConfig;
-import org.springframework.cache.annotation.CachePut;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /**
  * @author Zheng Jie
  * @date 2018-12-26
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
-@CacheConfig(cacheNames = "email")
 public class EmailServiceImpl extends ServiceImpl<EmailConfigMapper, EmailConfig> implements EmailService {
 
+    private final SmtpCredentialCipher credentialCipher;
+
     @Override
-    @CachePut(key = "'config'")
     @Transactional(rollbackFor = Exception.class)
-    public EmailConfig config(EmailConfig emailConfig, EmailConfig old) throws Exception {
+    public EmailConfig config(EmailConfig emailConfig) {
         emailConfig.setId(1L);
-        if(!emailConfig.getPass().equals(old.getPass())){
-            // 对称加密
-            emailConfig.setPass(EncryptUtils.desEncrypt(emailConfig.getPass()));
+        if (StringUtils.hasText(emailConfig.getPass())) {
+            emailConfig.setPass(credentialCipher.encrypt(emailConfig.getPass()));
+        } else {
+            EmailConfig saved = lambdaQuery().eq(EmailConfig::getId, 1L).last("FOR UPDATE").one();
+            String stored = saved == null ? null : saved.getPass();
+            // 只有当前密钥能解密的凭据才可以在留空时保留。
+            credentialCipher.decrypt(stored);
+            emailConfig.setPass(stored);
         }
-        saveOrUpdate(emailConfig);
+        if (!saveOrUpdate(emailConfig)) {
+            throw new BadRequestException("保存邮件配置失败");
+        }
         return emailConfig;
     }
 
     @Override
-    @Cacheable(key = "'config'")
     public EmailConfig find() {
         EmailConfig emailConfig = getById(1L);
         return emailConfig == null ? new EmailConfig() : emailConfig;
@@ -66,6 +71,7 @@ public class EmailServiceImpl extends ServiceImpl<EmailConfigMapper, EmailConfig
         if(emailConfig.getId() == null){
             throw new BadRequestException("请先配置，再操作");
         }
+        String password = credentialCipher.decrypt(emailConfig.getPass());
         // 封装
         MailAccount account = new MailAccount();
         // 设置用户
@@ -74,12 +80,7 @@ public class EmailServiceImpl extends ServiceImpl<EmailConfigMapper, EmailConfig
         account.setHost(emailConfig.getHost());
         account.setPort(Integer.parseInt(emailConfig.getPort()));
         account.setAuth(true);
-        try {
-            // 对称解密
-            account.setPass(EncryptUtils.desDecrypt(emailConfig.getPass()));
-        } catch (Exception e) {
-            throw new BadRequestException(e.getMessage());
-        }
+        account.setPass(password);
         account.setFrom(emailConfig.getUser()+"<"+emailConfig.getFromUser()+">");
         // ssl方式发送
         account.setSslEnable(true);
@@ -99,8 +100,9 @@ public class EmailServiceImpl extends ServiceImpl<EmailConfigMapper, EmailConfig
                     //关闭session
                     .setUseGlobalSession(false)
                     .send();
-        }catch (Exception e){
-            throw new BadRequestException(e.getMessage());
+        } catch (Exception e) {
+            log.warn("SMTP 邮件发送失败，异常类型 {}", e.getClass().getSimpleName());
+            throw new BadRequestException("发送邮件失败，请检查 SMTP 配置和服务器状态");
         }
     }
 }
