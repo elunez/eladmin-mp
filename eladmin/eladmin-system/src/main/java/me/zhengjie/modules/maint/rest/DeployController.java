@@ -21,8 +21,8 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import me.zhengjie.annotation.Log;
 import me.zhengjie.modules.maint.domain.Deploy;
-import me.zhengjie.modules.maint.domain.DeployHistory;
 import me.zhengjie.modules.maint.domain.dto.DeployQueryCriteria;
+import me.zhengjie.modules.maint.domain.dto.DeployRollbackRequest;
 import me.zhengjie.modules.maint.service.DeployService;
 import me.zhengjie.utils.FileUtil;
 import me.zhengjie.utils.PageResult;
@@ -125,8 +125,8 @@ public class DeployController {
 	@ApiOperation(value = "系统还原")
 	@PostMapping(value = "/serverReduction")
 	@PreAuthorize("@el.check('deploy:edit')")
-	public ResponseEntity<String> serverReduction(@Validated @RequestBody DeployHistory resources){
-		String result = deployService.serverReduction(resources);
+	public ResponseEntity<String> serverReduction(@Validated @RequestBody DeployRollbackRequest request){
+		String result = deployService.serverReduction(request.getId());
 		return new ResponseEntity<>(result,HttpStatus.OK);
 	}
 

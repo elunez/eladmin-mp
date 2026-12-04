@@ -18,7 +18,6 @@ package me.zhengjie.modules.maint.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import me.zhengjie.modules.maint.domain.Deploy;
-import me.zhengjie.modules.maint.domain.DeployHistory;
 import me.zhengjie.modules.maint.domain.dto.DeployQueryCriteria;
 import me.zhengjie.utils.PageResult;
 
@@ -95,11 +94,11 @@ public interface DeployService extends IService<Deploy> {
     String stopServer(Deploy resources);
 
     /**
-     * 停止服务
-     * @param resources /
+     * 从指定的部署历史记录还原应用
+     * @param historyId 部署历史记录 ID
      * @return /
      */
-    String serverReduction(DeployHistory resources);
+    String serverReduction(String historyId);
 
     /**
      * 导出数据

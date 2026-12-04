@@ -58,7 +58,9 @@ public class DeployHistoryServiceImpl extends ServiceImpl<DeployHistoryMapper, D
     @Transactional(rollbackFor = Exception.class)
     public void create(DeployHistory resources) {
         resources.setId(IdUtil.simpleUUID());
-        resources.setDeployDate(DateUtil.getTimeStamp());
+        if (resources.getDeployDate() == null) {
+            resources.setDeployDate(DateUtil.getTimeStamp());
+        }
         save(resources);
     }
 
