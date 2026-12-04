@@ -15,14 +15,12 @@
  */
 package me.zhengjie.service.impl;
 
-import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import me.zhengjie.config.properties.FileProperties;
 import me.zhengjie.domain.LocalStorage;
 import me.zhengjie.domain.dto.LocalStorageQueryCriteria;
-import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.mapper.LocalStorageMapper;
 import me.zhengjie.utils.*;
 import me.zhengjie.service.LocalStorageService;
@@ -62,12 +60,9 @@ public class LocalStorageServiceImpl extends ServiceImpl<LocalStorageMapper, Loc
     @Transactional(rollbackFor = Exception.class)
     public LocalStorage create(String name, MultipartFile multipartFile) {
         FileUtil.checkSize(properties.getMaxSize(), multipartFile.getSize());
-        String suffix = FileUtil.getExtensionName(multipartFile.getOriginalFilename());
+        String suffix = FileUtil.getUploadExtension(multipartFile.getOriginalFilename());
         String type = FileUtil.getFileType(suffix);
-        File file = FileUtil.upload(multipartFile, properties.getPath().getPath() + type +  File.separator);
-        if(ObjectUtil.isNull(file)){
-            throw new BadRequestException("上传失败");
-        }
+        File file = FileUtil.upload(multipartFile, properties.getPath().getPath(), type);
         try {
             name = StringUtils.isBlank(name) ? FileUtil.getFileNameNoEx(multipartFile.getOriginalFilename()) : name;
             LocalStorage localStorage = new LocalStorage(

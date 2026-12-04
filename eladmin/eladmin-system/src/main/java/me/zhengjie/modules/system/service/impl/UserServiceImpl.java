@@ -308,7 +308,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User user = userMapper.findByUsername(SecurityUtils.getCurrentUsername());
         String oldPath = user.getAvatarPath();
         File file = FileUtil.upload(multipartFile, properties.getPath().getAvatar());
-        user.setAvatarPath(Objects.requireNonNull(file).getPath());
+        user.setAvatarPath(file.getPath());
         user.setAvatarName(file.getName());
         saveOrUpdate(user);
         if (StringUtils.isNotBlank(oldPath)) {
