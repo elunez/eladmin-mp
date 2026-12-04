@@ -23,6 +23,7 @@ import me.zhengjie.annotation.Log;
 import me.zhengjie.modules.maint.domain.Deploy;
 import me.zhengjie.modules.maint.domain.dto.DeployQueryCriteria;
 import me.zhengjie.modules.maint.domain.dto.DeployRollbackRequest;
+import me.zhengjie.modules.maint.domain.dto.DeployStartRequest;
 import me.zhengjie.modules.maint.service.DeployService;
 import me.zhengjie.utils.FileUtil;
 import me.zhengjie.utils.PageResult;
@@ -143,8 +144,8 @@ public class DeployController {
 	@ApiOperation(value = "启动服务")
 	@PostMapping(value = "/startServer")
 	@PreAuthorize("@el.check('deploy:edit')")
-	public ResponseEntity<String> startServer(@Validated @RequestBody Deploy resources){
-		String result = deployService.startServer(resources);
+	public ResponseEntity<String> startServer(@RequestBody DeployStartRequest request){
+		String result = deployService.startServer(request.getId());
 		return new ResponseEntity<>(result,HttpStatus.OK);
 	}
 
