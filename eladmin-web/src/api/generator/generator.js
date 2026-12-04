@@ -2,8 +2,9 @@ import request from '@/utils/request'
 
 export function generator(tableName, type) {
   return request({
-    url: 'api/generator/' + tableName + '/' + type,
+    url: 'api/generator',
     method: 'post',
+    data: { tableName, type },
     responseType: type === 2 ? 'blob' : ''
   })
 }
@@ -23,4 +24,3 @@ export function sync(tables) {
     data: tables
   })
 }
-
