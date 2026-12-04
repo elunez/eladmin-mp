@@ -157,8 +157,21 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
             throw new EntityExistException(Menu.class,"title",resources.getTitle());
         }
 
-        if(resources.getPid().equals(0L)){
+        if (Long.valueOf(0L).equals(resources.getPid())) {
             resources.setPid(null);
+        }
+
+        Long parentId = resources.getPid();
+        Set<Long> visited = new HashSet<>();
+        while (parentId != null && parentId != 0L) {
+            if (parentId.equals(resources.getId()) || !visited.add(parentId)) {
+                throw new BadRequestException("菜单上级不能形成循环");
+            }
+            Menu parent = getById(parentId);
+            if (parent == null) {
+                break;
+            }
+            parentId = parent.getPid();
         }
 
         // 记录的父节点ID
@@ -194,7 +207,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     @Override
     public Set<Menu> getChildMenus(List<Menu> menuList, Set<Menu> menuSet) {
         for (Menu menu : menuList) {
-            menuSet.add(menu);
+            if (!menuSet.add(menu)) {
+                continue;
+            }
             List<Menu> menus = menuMapper.findByPidOrderByMenuSort(menu.getId());
             if(CollUtil.isNotEmpty(menus)){
                 getChildMenus(menus, menuSet);
@@ -228,12 +243,17 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
 
     @Override
     public List<Menu> getSuperior(Menu menu, List<Menu> menus) {
-        if(menu.getPid() == null){
-            menus.addAll(menuMapper.findByPidIsNullOrderByMenuSort());
-            return menus;
+        Set<Long> visited = new HashSet<>();
+        while (menu.getPid() != null) {
+            Long parentId = menu.getPid();
+            if (!visited.add(parentId)) {
+                throw new BadRequestException("菜单上级存在循环");
+            }
+            menus.addAll(menuMapper.findByPidOrderByMenuSort(parentId));
+            menu = findById(parentId);
         }
-        menus.addAll(menuMapper.findByPidOrderByMenuSort(menu.getPid()));
-        return getSuperior(findById(menu.getPid()), menus);
+        menus.addAll(menuMapper.findByPidIsNullOrderByMenuSort());
+        return menus;
     }
 
     @Override

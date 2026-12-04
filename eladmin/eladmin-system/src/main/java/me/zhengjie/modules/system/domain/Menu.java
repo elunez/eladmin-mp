@@ -16,6 +16,7 @@
 package me.zhengjie.modules.system.domain;
 
 import com.alibaba.fastjson2.annotation.JSONField;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -84,6 +85,7 @@ public class Menu extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "是否隐藏")
     private Boolean hidden;
 
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
     @ApiModelProperty(value = "上级菜单")
     private Long pid;
 

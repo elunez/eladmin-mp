@@ -383,7 +383,6 @@ export default {
     [CRUD.HOOK.afterValidateCU](crud) {
       crud.form.roles = userRoles
       crud.form.jobs = userJobs
-      console.log(this.jobDatas)
       return true
     },
     // 获取左侧部门数据
