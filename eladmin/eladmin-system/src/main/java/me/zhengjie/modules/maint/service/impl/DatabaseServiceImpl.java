@@ -16,9 +16,11 @@
 package me.zhengjie.modules.maint.service.impl;
 
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.maint.domain.Database;
 import me.zhengjie.modules.maint.domain.dto.DatabaseQueryCriteria;
 import me.zhengjie.modules.maint.mapper.DatabaseMapper;
@@ -47,7 +49,12 @@ public class DatabaseServiceImpl extends ServiceImpl<DatabaseMapper, Database> i
 
     @Override
     public PageResult<Database> queryAll(DatabaseQueryCriteria criteria, Page<Object> page){
-        return PageUtil.toPage(databaseMapper.findAll(criteria, page));
+        return PageUtil.toPage(databaseMapper.findAll(criteria, page).convert(database -> {
+            Database result = new Database();
+            result.copy(database);
+            result.setJdbcUrl(sqlUtils.visibleJdbcUrl(database.getJdbcUrl()));
+            return result;
+        }));
     }
 
     @Override
@@ -66,10 +73,20 @@ public class DatabaseServiceImpl extends ServiceImpl<DatabaseMapper, Database> i
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(Database resources) {
-        Database database = getById(resources.getId());
+        Database database = lambdaQuery().eq(Database::getId, resources.getId()).last("FOR UPDATE").one();
+        if (database == null) {
+            throw new BadRequestException("数据库配置不存在");
+        }
+        if (StrUtil.isEmpty(resources.getPwd())) {
+            validateStoredConnection(database, resources);
+            resources.setPwd(null);
+        }
+        if (StrUtil.isEmpty(resources.getJdbcUrl())) {
+            resources.setJdbcUrl(null);
+        }
         database.copy(resources);
         sqlUtils.validateJdbcUrl(database.getJdbcUrl());
-        saveOrUpdate(database);
+        updateById(database);
     }
 
     @Override
@@ -80,7 +97,29 @@ public class DatabaseServiceImpl extends ServiceImpl<DatabaseMapper, Database> i
 
     @Override
     public boolean testConnection(Database resources) {
-        return sqlUtils.testConnection(resources.getJdbcUrl(), resources.getUserName(), resources.getPwd());
+        String jdbcUrl = resources.getJdbcUrl();
+        String userName = resources.getUserName();
+        String password = resources.getPwd();
+        if (StrUtil.isNotEmpty(resources.getId()) && (StrUtil.isEmpty(jdbcUrl) || StrUtil.isEmpty(password))) {
+            Database saved = getById(resources.getId());
+            if (saved == null) {
+                throw new BadRequestException("数据库配置不存在");
+            }
+            if (StrUtil.isEmpty(password)) {
+                validateStoredConnection(saved, resources);
+                password = saved.getPwd();
+            }
+            jdbcUrl = StrUtil.isEmpty(jdbcUrl) ? saved.getJdbcUrl() : jdbcUrl;
+            userName = userName == null ? saved.getUserName() : userName;
+        }
+        return sqlUtils.testConnection(jdbcUrl, userName, password);
+    }
+
+    private void validateStoredConnection(Database saved, Database resources) {
+        if ((StrUtil.isNotEmpty(resources.getJdbcUrl()) && !Objects.equals(resources.getJdbcUrl(), saved.getJdbcUrl()))
+                || (resources.getUserName() != null && !Objects.equals(resources.getUserName(), saved.getUserName()))) {
+            throw new BadRequestException("修改 JDBC 连接地址或用户名时，请重新填写数据库密码");
+        }
     }
 
     @Override
@@ -89,7 +128,7 @@ public class DatabaseServiceImpl extends ServiceImpl<DatabaseMapper, Database> i
         for (Database database : databases) {
             Map<String,Object> map = new LinkedHashMap<>();
             map.put("数据库名称", database.getName());
-            map.put("数据库连接地址", database.getJdbcUrl());
+            map.put("数据库连接地址", sqlUtils.visibleJdbcUrl(database.getJdbcUrl()));
             map.put("用户名", database.getUserName());
             map.put("创建日期", database.getCreateTime());
             list.add(map);

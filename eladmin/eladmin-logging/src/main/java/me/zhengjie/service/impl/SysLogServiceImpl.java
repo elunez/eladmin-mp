@@ -51,7 +51,7 @@ public class SysLogServiceImpl extends ServiceImpl<SysLogMapper, SysLog> impleme
 
     private final SysLogMapper sysLogMapper;
     // 定义敏感字段常量数组
-    private static final String[] SENSITIVE_KEYS = {"password"};
+    private static final String[] SENSITIVE_KEYS = {"password", "pwd", "jdbcUrl"};
 
     @Override
     public PageResult<SysLog> queryAll(SysLogQueryCriteria criteria, Page<SysLog> page) {

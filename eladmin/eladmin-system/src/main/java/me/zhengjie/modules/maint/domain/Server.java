@@ -15,6 +15,8 @@
  */
 package me.zhengjie.modules.maint.domain;
 
+import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.bean.copier.CopyOptions;
 import com.baomidou.mybatisplus.annotation.IdType;
@@ -54,6 +56,8 @@ public class Server extends BaseEntity implements Serializable {
     private String account;
 
     @ApiModelProperty(value = "密码")
+    @JSONField(serialize = false)
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     public void copy(Server source){

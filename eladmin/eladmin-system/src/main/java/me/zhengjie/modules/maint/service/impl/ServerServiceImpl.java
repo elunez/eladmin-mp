@@ -15,9 +15,11 @@
  */
 package me.zhengjie.modules.maint.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.maint.domain.Server;
 import me.zhengjie.modules.maint.domain.dto.ServerQueryCriteria;
 import me.zhengjie.modules.maint.mapper.DeployServerMapper;
@@ -62,9 +64,17 @@ public class ServerServiceImpl extends ServiceImpl<ServerMapper, Server> impleme
 
     @Override
     public Boolean testConnect(Server resources) {
+        Server connection = resources;
+        if (resources.getId() != null && StrUtil.isEmpty(resources.getPassword())) {
+            connection = getById(resources.getId());
+            if (connection == null) {
+                throw new BadRequestException("服务器配置不存在");
+            }
+            validateStoredConnection(connection, resources);
+        }
         ExecuteShellUtil executeShellUtil = null;
         try {
-            executeShellUtil = new ExecuteShellUtil(resources.getIp(), resources.getAccount(), resources.getPassword(),resources.getPort());
+            executeShellUtil = new ExecuteShellUtil(connection.getIp(), connection.getAccount(), connection.getPassword(), connection.getPort());
             return executeShellUtil.execute("ls")==0;
         } catch (Exception e) {
             return false;
@@ -84,9 +94,24 @@ public class ServerServiceImpl extends ServiceImpl<ServerMapper, Server> impleme
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(Server resources) {
-        Server server = getById(resources.getId());
+        Server server = lambdaQuery().eq(Server::getId, resources.getId()).last("FOR UPDATE").one();
+        if (server == null) {
+            throw new BadRequestException("服务器配置不存在");
+        }
+        if (StrUtil.isEmpty(resources.getPassword())) {
+            validateStoredConnection(server, resources);
+            resources.setPassword(null);
+        }
         server.copy(resources);
-        saveOrUpdate(server);
+        updateById(server);
+    }
+
+    private void validateStoredConnection(Server saved, Server resources) {
+        if ((resources.getIp() != null && !Objects.equals(resources.getIp(), saved.getIp()))
+                || (resources.getPort() != null && !Objects.equals(resources.getPort(), saved.getPort()))
+                || (resources.getAccount() != null && !Objects.equals(resources.getAccount(), saved.getAccount()))) {
+            throw new BadRequestException("修改服务器地址、端口或账号时，请重新填写密码");
+        }
     }
 
     @Override
