@@ -5,7 +5,7 @@
 
 **开发文档：**  [https://eladmin.vip](https://eladmin.vip)
 
-**体验地址：**  [https://eladmin.vip/demo](https://eladmin.vip/demo)
+**体验地址** [在线演示（MyBatis-Plus 版）](https://eladmin.vip/demo/)
 
 **账号密码：** `admin / 123456`
 
