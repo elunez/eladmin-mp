@@ -14,10 +14,10 @@
         </div>
         <!--表格渲染-->
         <el-table ref="table" v-loading="crud.loading" :data="crud.data" highlight-current-row stripe style="width: 100%">
-          <el-table-column :show-overflow-tooltip="true" prop="name" min-width="130" label="数据库名称" />
+          <el-table-column :show-overflow-tooltip="true" prop="name" min-width="140" label="数据库名称" />
           <el-table-column :show-overflow-tooltip="true" prop="jdbcUrl" min-width="260" label="连接地址" />
-          <el-table-column :show-overflow-tooltip="true" prop="userName" min-width="120" label="用户名" />
-          <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="创建日期" />
+          <el-table-column :show-overflow-tooltip="true" prop="userName" min-width="130" label="用户名" />
+          <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="175" label="创建日期" />
         </el-table>
         <!--分页组件-->
         <pagination />

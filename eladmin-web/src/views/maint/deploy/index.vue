@@ -14,7 +14,7 @@
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" highlight-current-row stripe style="width: 100%">
       <el-table-column :show-overflow-tooltip="true" prop="app.name" min-width="160" label="应用名称" />
       <el-table-column :show-overflow-tooltip="true" prop="servers" min-width="220" label="服务器列表" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="部署日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="175" label="部署日期" />
     </el-table>
     <!--分页组件-->
     <pagination />

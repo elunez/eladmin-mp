@@ -20,7 +20,7 @@
       <el-table-column :show-overflow-tooltip="true" prop="address" min-width="120" label="IP来源" />
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="180" label="描述" />
       <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="175" label="浏览器" />
-      <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
+      <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="175" label="创建日期" />
     </el-table>
     <!--分页组件-->
     <pagination />

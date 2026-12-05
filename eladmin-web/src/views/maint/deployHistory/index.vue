@@ -15,7 +15,7 @@
       <el-table-column :show-overflow-tooltip="true" prop="appName" min-width="160" label="应用名称" />
       <el-table-column :show-overflow-tooltip="true" prop="ip" min-width="135" label="部署IP" />
       <el-table-column :show-overflow-tooltip="true" prop="deployUser" min-width="110" label="部署人员" />
-      <el-table-column :show-overflow-tooltip="true" prop="deployDate" min-width="165" label="部署时间" />
+      <el-table-column :show-overflow-tooltip="true" prop="deployDate" min-width="175" label="部署时间" />
     </el-table>
     <!--分页组件-->
     <pagination />
