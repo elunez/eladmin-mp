@@ -183,6 +183,82 @@ class GeneratorDefaultsTest {
                 .andExpect(jsonPath("$.message").value("字段 shape 的数据库类型不受支持：geometry"));
     }
 
+    @Test
+    void downloadsSavedAndUnconfiguredTablesTogetherAndIgnoresDuplicateSelections() throws Exception {
+        GenConfig saved = savedConfig("report", "system/reports");
+        when(configs.findByTableName("report")).thenReturn(saved);
+        when(columns.findByTableNameOrderByIdAsc("report")).thenReturn(Collections.singletonList(
+                column("report_id", true, "bigint", "", "PRI", "")));
+        when(columns.getColumns("people")).thenReturn(Collections.singletonList(
+                column("id", true, "bigint", "", "PRI", "auto_increment")));
+        ReflectionTestUtils.setField(generatorController, "generatorEnabled", false);
+
+        byte[] zip = downloadBatch("[\"people\",\"report\",\"people\"]").andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=eladmin-batch.zip"))
+                .andReturn().getResponse().getContentAsByteArray();
+        Set<String> entries = zipEntries(zip);
+        assertTrue(entries.contains("eladmin/eladmin-system/src/main/java/me/zhengjie/modules/generated/domain/People.java"));
+        assertTrue(entries.contains("eladmin/eladmin-system/src/main/java/me/zhengjie/modules/report/domain/Report.java"));
+        assertTrue(entries.contains("eladmin/eladmin-system/src/main/resources/mapper/PeopleMapper.xml"));
+        assertTrue(entries.contains("eladmin-web/src/views/generated/people/index.vue"));
+        assertTrue(entries.contains("eladmin-web/src/views/system/reports/index.vue"));
+        assertTrue(entries.contains("eladmin-web/src/api/people.js"));
+        assertTrue(entries.contains("eladmin-web/src/api/report.js"));
+        verify(configs).findTableComment("people");
+        verify(configService, never()).saveOrUpdate(any(GenConfig.class));
+        verify(generatorService, never()).saveBatch(anyList());
+    }
+
+    @Test
+    void rejectsAnEmptyOversizedOrInvalidBatch() throws Exception {
+        downloadBatch("[]").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("请选择 1 至 100 张表"));
+        downloadBatch("[" + String.join(",", Collections.nCopies(101, "\"people\"")) + "]")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("请选择 1 至 100 张表"));
+        downloadBatch("[null]").andExpect(status().isBadRequest());
+        verifyNoInteractions(columns);
+    }
+
+    @Test
+    void reportsTheTableThatCannotRenderWithoutSendingAPartialZip() throws Exception {
+        when(configs.findTableComment("report")).thenReturn("");
+        when(columns.findByTableNameOrderByIdAsc("report")).thenReturn(Collections.singletonList(
+                column("shape", false, "geometry", "", "PRI", "")));
+        when(columns.getColumns("people")).thenReturn(Collections.singletonList(
+                column("id", true, "bigint", "", "PRI", "")));
+
+        downloadBatch("[\"people\",\"report\"]").andExpect(status().isBadRequest())
+                .andExpect(header().doesNotExist("Content-Disposition"))
+                .andExpect(jsonPath("$.message").value("表 report 导出失败：字段 shape 的数据库类型不受支持：geometry"));
+    }
+
+    @Test
+    void rejectsPathsThatCollideOnACaseInsensitiveFileSystem() throws Exception {
+        GenConfig saved = savedConfig("report", "Generated/PEOPLE");
+        when(configs.findByTableName("report")).thenReturn(saved);
+        when(columns.getColumns(anyString())).thenAnswer(invocation -> Collections.singletonList(
+                column("id", true, "bigint", "", "PRI", "")));
+
+        downloadBatch("[\"people\",\"report\"]").andExpect(status().isBadRequest())
+                .andExpect(header().doesNotExist("Content-Disposition"))
+                .andExpect(jsonPath("$.message").value(containsString("表 report 导出失败：批量下载路径冲突")));
+    }
+
+    private GenConfig savedConfig(String table, String path) {
+        when(configs.findTableComment(table)).thenReturn("");
+        GenConfig config = new GenConfig(table);
+        config.setId(6L);
+        config.setModuleName("eladmin-system");
+        config.setPack("me.zhengjie.modules." + table);
+        config.setPath(path);
+        return config;
+    }
+
+    private ResultActions downloadBatch(String body) throws Exception {
+        return mvc.perform(post("/api/generator/download/batch").contentType(MediaType.APPLICATION_JSON)
+                .characterEncoding("UTF-8").content(body));
+    }
+
     private static ColumnInfo column(String name, boolean required, String type, String remark, String key, String extra) {
         ColumnInfo column = new ColumnInfo();
         column.setColumnName(name);
