@@ -6,7 +6,7 @@
         <div class="head-container">
           <div v-if="crud.props.searchToggle">
             <!-- 搜索 -->
-            <el-input v-model="query.name" clearable placeholder="输入名称搜索" style="width: 200px" class="filter-item" @keyup.enter.native="crud.toQuery" />
+            <el-input v-model="query.name" clearable size="small" placeholder="输入名称搜索" style="width: 200px" class="filter-item" @keyup.enter.native="crud.toQuery" />
             <date-range-picker v-model="query.createTime" class="date-item" />
             <rrOperation />
           </div>
@@ -14,12 +14,12 @@
         </div>
         <!--表格渲染-->
         <el-table ref="table" v-loading="crud.loading" :data="crud.data" highlight-current-row style="width: 100%">
-          <el-table-column prop="name" label="应用名称" />
-          <el-table-column prop="port" label="端口号" />
-          <el-table-column prop="uploadPath" label="上传目录" />
-          <el-table-column prop="deployPath" label="部署目录" />
-          <el-table-column prop="backupPath" label="备份目录" />
-          <el-table-column prop="createTime" label="创建日期" />
+          <el-table-column :show-overflow-tooltip="true" prop="name" min-width="130" label="应用名称" />
+          <el-table-column prop="port" width="85" align="center" label="端口号" />
+          <el-table-column :show-overflow-tooltip="true" prop="uploadPath" min-width="150" label="上传目录" />
+          <el-table-column :show-overflow-tooltip="true" prop="deployPath" min-width="150" label="部署目录" />
+          <el-table-column :show-overflow-tooltip="true" prop="backupPath" min-width="150" label="备份目录" />
+          <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
         </el-table>
         <!--分页组件-->
         <pagination />

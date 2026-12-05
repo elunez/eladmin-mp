@@ -24,6 +24,8 @@ import lombok.Setter;
 import me.zhengjie.base.BaseEntity;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
+import javax.validation.groups.Default;
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -44,6 +46,11 @@ public class Job extends BaseEntity implements Serializable {
     @NotBlank
     @ApiModelProperty(value = "岗位名称")
     private String name;
+
+    @Pattern(regexp = "(?:[A-Za-z][A-Za-z0-9_-]{0,31})?", groups = {Default.class, Update.class},
+            message = "岗位编码须以字母开头，最多 32 位，可包含字母、数字、下划线和连字符")
+    @ApiModelProperty(value = "岗位编码", example = "hr")
+    private String jobCode;
 
     @NotNull
     @ApiModelProperty(value = "岗位排序")

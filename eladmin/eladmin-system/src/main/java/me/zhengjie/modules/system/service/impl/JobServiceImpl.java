@@ -15,6 +15,7 @@
  */
 package me.zhengjie.modules.system.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,7 @@ import me.zhengjie.modules.system.domain.dto.JobQueryCriteria;
 import me.zhengjie.utils.*;
 import me.zhengjie.modules.system.mapper.JobMapper;
 import me.zhengjie.modules.system.service.JobService;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import javax.servlet.http.HttpServletResponse;
@@ -73,7 +75,15 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, Job> implements JobSe
         if(job != null){
             throw new EntityExistException(Job.class,"name",resources.getName());
         }
-        save(resources);
+        checkJobCode(resources);
+        if ("".equals(resources.getJobCode())) {
+            resources.setJobCode(null);
+        }
+        try {
+            save(resources);
+        } catch (DuplicateKeyException e) {
+            throw new BadRequestException("岗位名称或编码已存在");
+        }
     }
 
     @Override
@@ -84,10 +94,34 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, Job> implements JobSe
         if(old != null && !old.getId().equals(resources.getId())){
             throw new EntityExistException(Job.class,"name",resources.getName());
         }
-        resources.setId(job.getId());
-        saveOrUpdate(resources);
+        if (job == null) {
+            throw new BadRequestException("岗位不存在");
+        }
+        checkJobCode(resources);
+        try {
+            if ("".equals(resources.getJobCode())) {
+                // 显式清空编码。旧客户端省略该字段时保留原值。
+                resources.setJobCode(null);
+                jobMapper.update(resources, Wrappers.lambdaUpdate(Job.class)
+                        .eq(Job::getId, resources.getId()).set(Job::getJobCode, null));
+            } else {
+                updateById(resources);
+            }
+        } catch (DuplicateKeyException e) {
+            throw new BadRequestException("岗位名称或编码已存在");
+        }
         // 删除缓存
         delCaches(resources.getId());
+    }
+
+    private void checkJobCode(Job resources) {
+        if (StringUtils.isEmpty(resources.getJobCode())) {
+            return;
+        }
+        Job existing = jobMapper.findByJobCode(resources.getJobCode());
+        if (existing != null && !existing.getId().equals(resources.getId())) {
+            throw new BadRequestException("岗位编码已存在");
+        }
     }
 
     @Override
@@ -104,6 +138,7 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, Job> implements JobSe
         for (Job job : jobs) {
             Map<String,Object> map = new LinkedHashMap<>();
             map.put("岗位名称", job.getName());
+            map.put("岗位编码", job.getJobCode());
             map.put("岗位状态", job.getEnabled() ? "启用" : "停用");
             map.put("创建日期", job.getCreateTime());
             list.add(map);

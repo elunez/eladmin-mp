@@ -9,13 +9,13 @@
     </div>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;">
-      <el-table-column :show-overflow-tooltip="true" prop="sessionId" min-width="140" label="会话编号" />
-      <el-table-column :show-overflow-tooltip="true" prop="userName" min-width="85" label="用户名" />
-      <el-table-column :show-overflow-tooltip="true" prop="nickName" min-width="90" label="用户昵称" />
-      <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="90" label="部门" />
-      <el-table-column :show-overflow-tooltip="true" prop="ip" min-width="105" label="登录 IP（脱敏）" />
-      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="85" label="登录地点" />
-      <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="185" label="浏览器" />
+      <el-table-column :show-overflow-tooltip="true" prop="sessionId" min-width="180" label="会话编号" />
+      <el-table-column :show-overflow-tooltip="true" prop="userName" width="90" label="用户名" />
+      <el-table-column :show-overflow-tooltip="true" prop="nickName" width="90" label="用户昵称" />
+      <el-table-column :show-overflow-tooltip="true" prop="dept" min-width="80" label="部门" />
+      <el-table-column :show-overflow-tooltip="true" prop="ip" width="130" label="登录 IP（脱敏）" />
+      <el-table-column :show-overflow-tooltip="true" prop="address" min-width="80" label="登录地点" />
+      <el-table-column :show-overflow-tooltip="true" prop="browser" width="185" label="浏览器" />
       <el-table-column :show-overflow-tooltip="true" prop="loginTime" width="165" label="登录时间" />
     </el-table>
     <!--分页组件-->
@@ -36,7 +36,7 @@ export default {
     return CRUD({
       url: 'auth/online',
       title: '在线用户',
-      optShow: { add: false, edit: false, del: false, download: true }
+      optShow: { add: false, edit: false, del: false, download: true, reset: true }
     })
   },
   mixins: [presenter(), header()]
