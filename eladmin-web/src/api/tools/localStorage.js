@@ -10,17 +10,17 @@ export function add(data) {
 
 export function del(ids) {
   return request({
-    url: 'api/localStorage/',
+    url: 'api/localStorage',
     method: 'delete',
     data: ids
   })
 }
 
-export function edit(data) {
+export function edit({ id, name }) {
   return request({
     url: 'api/localStorage',
     method: 'put',
-    data
+    data: { id, name }
   })
 }
 

@@ -25,9 +25,9 @@
     </div>
     <!--表单组件-->
     <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.add ? '文件上传' : '编辑文件'" width="500px">
-      <el-form ref="form" :model="form" size="small" label-width="80px">
-        <el-form-item label="文件名">
-          <el-input v-model="form.name" style="width: 370px;" />
+      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="80px">
+        <el-form-item label="文件名" prop="name">
+          <el-input v-model.trim="form.name" maxlength="255" style="width: 370px;" />
         </el-form-item>
         <!--   上传文件   -->
         <el-form-item v-if="crud.status.add" label="上传">
@@ -96,6 +96,11 @@
       <el-table-column :show-overflow-tooltip="true" prop="size" width="100" label="大小" />
       <el-table-column :show-overflow-tooltip="true" prop="operate" min-width="100" label="操作人" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
+      <el-table-column v-if="checkPer(['admin','storage:edit','storage:del'])" label="操作" width="134" align="center" fixed="right">
+        <template slot-scope="scope">
+          <udOperation :data="scope.row" :permission="permission" />
+        </template>
+      </el-table-column>
     </el-table>
     <!--分页组件-->
     <pagination />
@@ -110,11 +115,12 @@ import CRUD, { presenter, header, form, crud } from '@crud/crud'
 import rrOperation from '@crud/RR.operation'
 import crudOperation from '@crud/CRUD.operation'
 import pagination from '@crud/Pagination'
+import udOperation from '@crud/UD.operation'
 import DateRangePicker from '@/components/DateRangePicker'
 
 const defaultForm = { id: null, name: '' }
 export default {
-  components: { pagination, crudOperation, rrOperation, DateRangePicker },
+  components: { pagination, crudOperation, rrOperation, udOperation, DateRangePicker },
   cruds() {
     return CRUD({ title: '文件', url: 'api/localStorage', crudMethod: { ...crudFile }})
   },
@@ -124,6 +130,9 @@ export default {
       delAllLoading: false,
       loading: false,
       headers: { 'Authorization': getToken() },
+      rules: {
+        name: [{ required: true, whitespace: true, max: 255, message: '请输入文件名，最多 255 个字符', trigger: 'blur' }]
+      },
       permission: {
         edit: ['admin', 'storage:edit'],
         del: ['admin', 'storage:del']

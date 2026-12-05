@@ -8,9 +8,9 @@
           </div>
           <div>
             <div style="text-align: center">
-              <div class="el-upload">
+              <button type="button" class="avatar-trigger" aria-label="修改头像" @click="showAvatarNotice">
                 <img :src="user.avatarName ? baseApi + '/avatar/' + user.avatarName : Avatar" alt="用户头像" class="avatar">
-              </div>
+              </button>
             </div>
             <ul class="user-info">
               <li>
@@ -167,6 +167,9 @@ export default {
     store.dispatch('GetInfo').then(() => {})
   },
   methods: {
+    showAvatarNotice() {
+      this.$message.warning('演示环境不支持修改头像')
+    },
     handleClick(tab, event) {
       if (tab.name === 'second') {
         this.init()
@@ -197,6 +200,13 @@ export default {
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>
+  .avatar-trigger {
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
   .avatar {
     width: 104px;
     height: 104px;

@@ -18,9 +18,11 @@ package me.zhengjie.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import me.zhengjie.config.properties.FileProperties;
 import me.zhengjie.domain.LocalStorage;
 import me.zhengjie.domain.dto.LocalStorageQueryCriteria;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.mapper.LocalStorageMapper;
 import me.zhengjie.utils.*;
 import me.zhengjie.service.LocalStorageService;
@@ -28,7 +30,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +48,7 @@ import javax.servlet.http.HttpServletResponse;
 * @date 2019-09-05
 */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class LocalStorageServiceImpl extends ServiceImpl<LocalStorageMapper, LocalStorage> implements LocalStorageService {
 
@@ -84,18 +93,51 @@ public class LocalStorageServiceImpl extends ServiceImpl<LocalStorageMapper, Loc
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(LocalStorage resources) {
-        LocalStorage localStorage = getById(resources.getId());
-        localStorage.copy(resources);
-        saveOrUpdate(localStorage);
+        String name = StringUtils.trim(resources.getName());
+        if (StringUtils.isBlank(name) || name.length() > 255) {
+            throw new BadRequestException("请输入文件名，最多 255 个字符");
+        }
+        LocalStorage update = new LocalStorage();
+        update.setId(resources.getId());
+        update.setName(name);
+        if (update.getId() == null || !updateById(update)) {
+            throw new BadRequestException("文件记录不存在");
+        }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteAll(Long[] ids) {
-        for (Long id : ids) {
-            LocalStorage storage = getById(id);
-            FileUtil.del(storage.getPath());
-            removeById(storage);
+        if (ids.length == 0) {
+            return;
+        }
+        List<LocalStorage> records = listByIds(Arrays.asList(ids));
+        List<Path> files = new ArrayList<>();
+        try {
+            for (LocalStorage storage : records) {
+                if (StringUtils.isBlank(storage.getPath())) {
+                    continue;
+                }
+                Path stored = Paths.get(storage.getPath());
+                if (Files.notExists(stored, LinkOption.NOFOLLOW_LINKS)) {
+                    continue;
+                }
+                Path root = Paths.get(properties.getPath().getPath()).toRealPath();
+                Path file = stored.toRealPath();
+                if (!file.startsWith(root) || !Files.isRegularFile(stored, LinkOption.NOFOLLOW_LINKS)) {
+                    throw new BadRequestException("只能删除本地存储目录内的普通文件");
+                }
+                files.add(file);
+            }
+            for (Path file : files) {
+                Files.deleteIfExists(file);
+            }
+        } catch (IOException | InvalidPathException e) {
+            log.warn("删除本地存储文件失败", e);
+            throw new BadRequestException("删除文件失败");
+        }
+        for (LocalStorage storage : records) {
+            removeById(storage.getId());
         }
     }
 

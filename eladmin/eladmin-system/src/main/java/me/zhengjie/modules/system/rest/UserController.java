@@ -206,7 +206,7 @@ public class UserController {
     @ApiOperation("修改头像")
     @PostMapping(value = "/updateAvatar")
     public ResponseEntity<Object> updateUserAvatar(@RequestParam MultipartFile avatar){
-        throw new BadRequestException("演示环境不可操作");
+        throw new BadRequestException("演示环境不支持修改头像");
     }
 
     @Log("修改邮箱")
