@@ -24,4 +24,9 @@
         FROM code_config
         WHERE table_name = #{tableName}
     </select>
+    <select id="findTableComment" resultType="java.lang.String">
+        SELECT COALESCE(table_comment, '')
+        FROM information_schema.tables
+        WHERE table_schema = DATABASE() AND table_name = #{tableName}
+    </select>
 </mapper>
