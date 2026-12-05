@@ -42,6 +42,7 @@
         <el-table-column v-if="checkPer(['admin','dict:edit','dict:del'])" label="操作" width="130px" align="center" fixed="right">
           <template slot-scope="scope">
             <udOperation
+              v-if="scope.row.id > 6"
               :data="scope.row"
               :permission="permission"
             />

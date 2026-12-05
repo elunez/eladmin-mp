@@ -8,31 +8,7 @@
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
-      <crudOperation :permission="permission">
-        <template slot="left">
-          <!-- 上传 -->
-          <el-button v-permission="['admin', 'storage:add']" class="filter-item" size="small" type="primary" plain icon="el-icon-upload2" @click="dialog = true">上传</el-button>
-        </template>
-      </crudOperation>
-      <!-- 文件上传 -->
-      <el-dialog :visible.sync="dialog" :close-on-click-modal="false" append-to-body width="500px" @close="doSubmit">
-        <el-upload
-          :before-remove="handleBeforeRemove"
-          :on-success="handleSuccess"
-          :on-error="handleError"
-          :file-list="fileList"
-          :headers="headers"
-          :action="s3UploadApi"
-          class="upload-demo"
-          multiple
-        >
-          <el-button size="small" type="primary">点击上传</el-button>
-          <div slot="tip" style="display: block;" class="el-upload__tip">请勿上传违法文件，且文件不超过15M</div>
-        </el-upload>
-        <div slot="footer" class="dialog-footer">
-          <el-button type="primary" @click="doSubmit">确认</el-button>
-        </div>
-      </el-dialog>
+      <crudOperation :permission="permission" />
       <!--表格渲染-->
       <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
         <el-table-column type="selection" width="55" />
@@ -54,8 +30,6 @@
 
 <script>
 import s3Storage from '@/api/tools/s3Storage'
-import { mapGetters } from 'vuex'
-import { getToken } from '@/utils/auth'
 import CRUD, { presenter, header, crud } from '@crud/crud'
 import rrOperation from '@crud/RR.operation'
 import crudOperation from '@crud/CRUD.operation'
@@ -73,16 +47,9 @@ export default {
       permission: {
         del: ['admin', 'storage:del']
       },
-      title: '文件', dialog: false,
       icon: 'el-icon-refresh',
-      url: '', headers: { 'Authorization': getToken() },
-      dialogImageUrl: '', dialogVisible: false, fileList: [], files: [], newWin: null
+      url: '', newWin: null
     }
-  },
-  computed: {
-    ...mapGetters([
-      's3UploadApi'
-    ])
   },
   watch: {
     url(newVal, oldVal) {
@@ -100,36 +67,6 @@ export default {
     this.crud.optShow.edit = false
   },
   methods: {
-    handleSuccess(response, file, fileList) {
-      const uid = file.uid
-      const id = response.id
-      this.files.push({ uid, id })
-    },
-    handleBeforeRemove(file, fileList) {
-      for (let i = 0; i < this.files.length; i++) {
-        if (this.files[i].uid === file.uid) {
-          s3Storage.del([this.files[i].id]).then(res => {})
-          return true
-        }
-      }
-    },
-    handlePictureCardPreview(file) {
-      this.dialogImageUrl = file.url
-      this.dialogVisible = true
-    },
-    // 刷新列表数据
-    doSubmit() {
-      this.fileList = []
-      this.dialogVisible = false
-      this.dialogImageUrl = ''
-      this.dialog = false
-      this.crud.toQuery()
-    },
-    // 监听上传失败
-    handleError(e, file, fileList) {
-      const msg = JSON.parse(e.message)
-      this.crud.notify(msg.message, CRUD.NOTIFICATION_TYPE.ERROR)
-    },
     // 下载文件
     download(id) {
       this.downloadLoading = true

@@ -3,11 +3,11 @@
 <mapper namespace="me.zhengjie.mapper.SysLogMapper">
 
     <sql id="info_column">
-        log_id id,description,method,params,request_ip,time,username,address,browser,exception_detail,create_time
+        log_id id,description,method,request_ip,time,username,address,browser,create_time
     </sql>
 
     <sql id="error_column">
-        log_id id,description,method,params,request_ip,username,address,browser,exception_detail,create_time
+        log_id id,description,method,request_ip,username,address,browser,create_time
     </sql>
 
     <sql id="user_column">
@@ -22,9 +22,7 @@
                 username like concat('%',#{criteria.blurry},'%')
                 or description like concat('%',#{criteria.blurry},'%')
                 or address like concat('%',#{criteria.blurry},'%')
-                or request_ip like concat('%',#{criteria.blurry},'%')
                 or method like concat('%',#{criteria.blurry},'%')
-                or params like concat('%',#{criteria.blurry},'%')
                 )
             </if>
             <if test="criteria.username != null and criteria.username != ''">
@@ -63,7 +61,4 @@
         delete from sys_log where log_type = #{logType}
     </delete>
 
-    <select id="getExceptionDetails" resultType="java.lang.String">
-        select exception_detail from sys_log where log_id = #{id}
-    </select>
 </mapper>

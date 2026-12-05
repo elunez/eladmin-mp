@@ -105,7 +105,9 @@ public class OnlineUserService {
             }
             OnlineUserDto user = session.getUser();
             if (StringUtils.isBlank(username) || user.getUserName().contains(username)) {
-                users.add(user);
+                users.add(new OnlineUserDto(user.getSessionId(), user.getUserName(), user.getNickName(),
+                        user.getDept(), user.getBrowser(), StringUtils.maskIp(user.getIp()), user.getAddress(),
+                        user.getLoginTime()));
             }
         }
         users.sort(Comparator.comparing(OnlineUserDto::getLoginTime).reversed());

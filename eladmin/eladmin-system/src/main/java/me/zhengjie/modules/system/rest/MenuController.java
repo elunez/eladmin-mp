@@ -132,6 +132,9 @@ public class MenuController {
     @PutMapping
     @PreAuthorize("@el.check('menu:edit')")
     public ResponseEntity<Object> updateMenu(@Validated(Menu.Update.class) @RequestBody Menu resources){
+        if (resources.getId() <= 117L) {
+            throw new BadRequestException("演示环境不可操作");
+        }
         menuService.update(resources);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
@@ -143,6 +146,9 @@ public class MenuController {
     public ResponseEntity<Object> deleteMenu(@RequestBody Set<Long> ids){
         Set<Menu> menuSet = new HashSet<>();
         for (Long id : ids) {
+            if (id <= 117L) {
+                throw new BadRequestException("演示环境不可操作");
+            }
             List<Menu> menuList = menuService.getMenus(id);
             menuSet.add(menuService.getById(id));
             menuSet = menuService.getChildMenus(menuList, menuSet);

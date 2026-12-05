@@ -15,6 +15,7 @@
  */
 package me.zhengjie.utils;
 
+import cn.hutool.core.lang.PatternPool;
 import cn.hutool.http.useragent.UserAgent;
 import cn.hutool.http.useragent.UserAgentUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -169,6 +170,21 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
             }
         }
         return ip;
+    }
+
+    /**
+     * 演示页面仅显示 IPv4 的前两段，其他非空 IP 值全部遮盖。
+     */
+    public static String maskIp(String ip) {
+        if (isBlank(ip)) {
+            return ip;
+        }
+        String address = ip.trim();
+        if (!PatternPool.IPV4.matcher(address).matches()) {
+            return "***";
+        }
+        String[] segments = address.split("\\.", 3);
+        return segments[0] + "." + segments[1] + ".*.*";
     }
 
     /**

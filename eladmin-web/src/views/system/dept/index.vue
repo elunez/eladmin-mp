@@ -72,7 +72,7 @@
         <template slot-scope="scope">
           <el-switch
             v-model="scope.row.enabled"
-            :disabled="scope.row.id === 1"
+            :disabled="scope.row.id <= 17"
             inactive-color="#dcdfe6"
             @change="changeEnabled(scope.row, scope.row.enabled,)"
           />
@@ -82,9 +82,9 @@
       <el-table-column v-if="checkPer(['admin','dept:edit','dept:del'])" label="操作" width="130px" align="center" fixed="right">
         <template slot-scope="scope">
           <udOperation
+            v-if="scope.row.id > 17"
             :data="scope.row"
             :permission="permission"
-            :disabled-dle="scope.row.id === 1"
             msg="确定删除吗,如果存在下级节点则一并删除，此操作不能撤销！"
           />
         </template>
@@ -234,7 +234,7 @@ export default {
       })
     },
     checkboxT(row) {
-      return row.id !== 1
+      return row.id > 17
     }
   }
 }

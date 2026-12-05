@@ -101,7 +101,7 @@
       @select-all="crud.selectAllChange"
       @selection-change="crud.selectionChangeHandler"
     >
-      <el-table-column type="selection" width="48" />
+      <el-table-column :selectable="row => row.id > 117" type="selection" width="48" />
       <el-table-column :show-overflow-tooltip="true" label="菜单标题" width="125px" prop="title" />
       <el-table-column prop="icon" label="图标" align="center" width="56px">
         <template slot-scope="scope">
@@ -137,6 +137,7 @@
       <el-table-column v-if="checkPer(['admin','menu:edit','menu:del'])" label="操作" width="132px" align="center" fixed="right">
         <template slot-scope="scope">
           <udOperation
+            v-if="scope.row.id > 117"
             :data="scope.row"
             :permission="permission"
             msg="确定删除吗,如果存在下级节点则一并删除，此操作不能撤销！"

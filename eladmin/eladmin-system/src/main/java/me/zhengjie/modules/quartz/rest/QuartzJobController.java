@@ -47,7 +47,6 @@ import java.util.Set;
 @Api(tags = "系统:定时任务管理")
 public class QuartzJobController {
 
-    private static final String ENTITY_NAME = "quartzJob";
     private final QuartzJobService quartzJobService;
 
     @ApiOperation("查询定时任务")
@@ -85,11 +84,7 @@ public class QuartzJobController {
     @PostMapping
     @PreAuthorize("@el.check('timing:add')")
     public ResponseEntity<Object> createQuartzJob(@Validated @RequestBody QuartzJob resources){
-        if (resources.getId() != null) {
-            throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
-        }
-        quartzJobService.create(resources);
-        return new ResponseEntity<>(HttpStatus.CREATED);
+        throw new BadRequestException("演示环境不支持新增任务");
     }
 
     @Log("修改定时任务")
@@ -97,8 +92,7 @@ public class QuartzJobController {
     @PutMapping
     @PreAuthorize("@el.check('timing:edit')")
     public ResponseEntity<Object> updateQuartzJob(@Validated(QuartzJob.Update.class) @RequestBody QuartzJob resources){
-        quartzJobService.update(resources);
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        throw new BadRequestException("演示环境不支持编辑任务");
     }
 
     @Log("更改定时任务状态")
@@ -106,8 +100,7 @@ public class QuartzJobController {
     @PutMapping(value = "/{id}")
     @PreAuthorize("@el.check('timing:edit')")
     public ResponseEntity<Object> updateQuartzJobStatus(@PathVariable Long id){
-        quartzJobService.updateIsPause(quartzJobService.getById(id));
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        throw new BadRequestException("演示环境请使用执行按钮运行任务");
     }
 
     @Log("执行定时任务")
@@ -124,7 +117,6 @@ public class QuartzJobController {
     @DeleteMapping
     @PreAuthorize("@el.check('timing:del')")
     public ResponseEntity<Object> deleteQuartzJob(@RequestBody Set<Long> ids){
-        quartzJobService.delete(ids);
-        return new ResponseEntity<>(HttpStatus.OK);
+        throw new BadRequestException("演示环境不支持删除定时任务");
     }
 }

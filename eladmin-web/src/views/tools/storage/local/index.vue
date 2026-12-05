@@ -42,7 +42,7 @@
             :action="fileUploadApi + '?name=' + form.name"
           >
             <div class="eladmin-upload"><i class="el-icon-upload" /> 添加文件</div>
-            <div slot="tip" class="el-upload__tip">可上传任意格式文件，且不超过100M</div>
+            <div slot="tip" class="el-upload__tip">演示环境单个文件上限约 50 KB</div>
           </el-upload>
         </el-form-item>
       </el-form>
@@ -145,14 +145,13 @@ export default {
       this.$refs.upload.submit()
     },
     beforeUpload(file) {
-      let isLt2M = true
-      isLt2M = file.size / 1024 / 1024 < 100
-      if (!isLt2M) {
+      const allowed = file.size <= Math.floor(1024 * 1024 * 0.05)
+      if (!allowed) {
         this.loading = false
-        this.$message.error('上传文件大小不能超过 100MB!')
+        this.$message.error('演示环境单个文件上限约 50 KB')
       }
       this.form.name = file.name
-      return isLt2M
+      return allowed
     },
     handleSuccess(response, file, fileList) {
       this.crud.notify('上传成功', CRUD.NOTIFICATION_TYPE.SUCCESS)

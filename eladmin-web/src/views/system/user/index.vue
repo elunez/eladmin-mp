@@ -216,7 +216,7 @@
             <template slot-scope="scope">
               <el-switch
                 v-model="scope.row.enabled"
-                :disabled="user.id === scope.row.id"
+                :disabled="scope.row.id <= 1 || user.id === scope.row.id"
                 inactive-color="#dcdfe6"
                 @change="changeEnabled(scope.row, scope.row.enabled)"
               />
@@ -234,7 +234,8 @@
               <udOperation
                 :data="scope.row"
                 :permission="permission"
-                :disabled-dle="scope.row.id === user.id"
+                :disabled-edit="scope.row.id <= 1"
+                :disabled-dle="scope.row.id <= 1 || scope.row.id === user.id"
               />
             </template>
           </el-table-column>
@@ -580,10 +581,14 @@ export default {
       }).catch(() => { })
     },
     checkboxT(row, rowIndex) {
-      return row.id !== this.user.id
+      return row.id > 1 && row.id !== this.user.id
     },
     async resetPwd(users) {
       if (this.resetPwdLoading || !users.length) return
+      if (users.some(user => user.id <= 1)) {
+        this.$message.warning('演示环境不能重置管理员密码')
+        return
+      }
       this.resetPwdLoading = true
       const route = this.$route
       try {

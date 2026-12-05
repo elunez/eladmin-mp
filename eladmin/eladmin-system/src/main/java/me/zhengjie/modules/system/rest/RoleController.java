@@ -106,6 +106,9 @@ public class RoleController {
     @PutMapping
     @PreAuthorize("@el.check('roles:edit')")
     public ResponseEntity<Object> updateRole(@Validated(Role.Update.class) @RequestBody Role resources){
+        if (resources.getId() <= 1L) {
+            throw new BadRequestException("演示环境不可操作");
+        }
         Role role = roleService.getById(resources.getId());
         checkLevel(role.getLevel());
         checkLevel(resources.getLevel());
@@ -118,6 +121,9 @@ public class RoleController {
     @PutMapping(value = "/menu")
     @PreAuthorize("@el.check('roles:edit')")
     public ResponseEntity<Object> updateRoleMenu(@RequestBody Role resources){
+        if (resources.getId() <= 1L) {
+            throw new BadRequestException("演示环境不可操作");
+        }
         Role role = roleService.getById(resources.getId());
         checkLevel(role.getLevel());
         roleService.updateMenu(resources);
@@ -130,6 +136,9 @@ public class RoleController {
     @PreAuthorize("@el.check('roles:del')")
     public ResponseEntity<Object> deleteRole(@RequestBody Set<Long> ids){
         for (Long id : ids) {
+            if (id <= 1L) {
+                throw new BadRequestException("演示环境不可操作");
+            }
             Role role = roleService.getById(id);
             checkLevel(role.getLevel());
         }

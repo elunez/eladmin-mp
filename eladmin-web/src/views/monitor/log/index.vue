@@ -2,20 +2,7 @@
   <div class="app-container">
     <div class="head-container">
       <Search />
-      <crudOperation>
-        <el-button
-          slot="left"
-          class="filter-item"
-          type="danger"
-          plain
-          icon="el-icon-delete"
-          size="small"
-          :loading="crud.delAllLoading"
-          @click="confirmDelAll()"
-        >
-          清空
-        </el-button>
-      </crudOperation>
+      <crudOperation />
     </div>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
@@ -25,14 +12,11 @@
             <el-form-item label="请求方法">
               <span>{{ props.row.method }}</span>
             </el-form-item>
-            <el-form-item label="请求参数">
-              <span>{{ props.row.params }}</span>
-            </el-form-item>
           </el-form>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="username" min-width="90" label="用户名" />
-      <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="125" label="IP" />
+      <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="125" label="IP（脱敏）" />
       <el-table-column :show-overflow-tooltip="true" prop="address" min-width="110" label="IP来源" />
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="140" label="描述" />
       <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="180" label="浏览器" />
@@ -52,7 +36,6 @@
 
 <script>
 import Search from './search'
-import { delAllInfo } from '@/api/monitor/log'
 import CRUD, { presenter } from '@crud/crud'
 import crudOperation from '@crud/CRUD.operation'
 import pagination from '@crud/Pagination'
@@ -61,38 +44,13 @@ export default {
   name: 'Log',
   components: { Search, crudOperation, pagination },
   cruds() {
-    return CRUD({ title: '日志', url: 'api/logs' })
+    return CRUD({
+      title: '日志',
+      url: 'api/logs',
+      optShow: { add: false, edit: false, del: false, download: true }
+    })
   },
-  mixins: [presenter()],
-  created() {
-    this.crud.optShow = {
-      add: false,
-      edit: false,
-      del: false,
-      download: true
-    }
-  },
-  methods: {
-    confirmDelAll() {
-      this.$confirm(`确认清空所有操作日志吗?`, '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }).then(() => {
-        this.crud.delAllLoading = true
-        delAllInfo().then(res => {
-          this.crud.delAllLoading = false
-          this.crud.dleChangePage(1)
-          this.crud.delSuccessNotify()
-          this.crud.toQuery()
-        }).catch(err => {
-          this.crud.delAllLoading = false
-          console.log(err.response.data.message)
-        })
-      }).catch(() => {
-      })
-    }
-  }
+  mixins: [presenter()]
 }
 </script>
 

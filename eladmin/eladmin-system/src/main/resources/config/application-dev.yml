@@ -119,7 +119,7 @@ file:
     path: C:\eladmin\file\
     avatar: C:\eladmin\avatar\
   # 文件大小 /M
-  maxSize: 100
+  maxSize: 1
   avatarMaxSize: 5
 
 # 亚马逊S3协议云存储配置

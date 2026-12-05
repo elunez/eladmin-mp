@@ -72,7 +72,7 @@
             <el-table-column v-if="checkPer(['admin','roles:edit','roles:del'])" label="操作" width="134" align="center" fixed="right">
               <template slot-scope="scope">
                 <udOperation
-                  v-if="scope.row.level >= level"
+                  v-if="scope.row.id > 1 && scope.row.level >= level"
                   :data="scope.row"
                   :permission="permission"
                 />
@@ -92,7 +92,7 @@
             </el-tooltip>
             <el-button
               v-permission="['admin','roles:edit']"
-              :disabled="!showButton"
+              :disabled="!showButton || currentId <= 1"
               :loading="menuLoading"
               icon="el-icon-check"
               size="mini"
@@ -337,7 +337,7 @@ export default {
       }
     },
     checkboxT(row) {
-      return row.level >= this.level
+      return row.id > 1 && (row.level >= this.level)
     }
   }
 }

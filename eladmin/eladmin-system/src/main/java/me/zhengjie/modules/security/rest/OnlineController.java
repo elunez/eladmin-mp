@@ -19,6 +19,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import me.zhengjie.annotation.AllowedSortFields;
+import me.zhengjie.exception.BadRequestException;
 import me.zhengjie.modules.security.service.OnlineUserService;
 import me.zhengjie.modules.security.service.dto.OnlineUserDto;
 import me.zhengjie.utils.PageResult;
@@ -46,7 +47,7 @@ public class OnlineController {
     @GetMapping
     @PreAuthorize("@el.check()")
     public ResponseEntity<PageResult<OnlineUserDto>> queryOnlineUser(String username,
-            @AllowedSortFields({"id", "userName", "nickName", "dept", "browser", "ip", "address", "loginTime"})
+            @AllowedSortFields({"id", "userName", "nickName", "dept", "browser", "address", "loginTime"})
             Pageable pageable){
         return new ResponseEntity<>(onlineUserService.getAll(username, pageable),HttpStatus.OK);
     }
@@ -62,7 +63,6 @@ public class OnlineController {
     @DeleteMapping
     @PreAuthorize("@el.check()")
     public ResponseEntity<Object> deleteOnlineUser(@RequestBody Set<String> sessionIds) {
-        onlineUserService.kickOutSessions(sessionIds);
-        return new ResponseEntity<>(HttpStatus.OK);
+        throw new BadRequestException("演示环境不可操作");
     }
 }

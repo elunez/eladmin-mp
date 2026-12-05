@@ -29,6 +29,7 @@ import me.zhengjie.domain.dto.SysLogQueryCriteria;
 import me.zhengjie.utils.*;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
+import org.springframework.beans.BeanUtils;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,7 +56,7 @@ public class SysLogServiceImpl extends ServiceImpl<SysLogMapper, SysLog> impleme
 
     @Override
     public PageResult<SysLog> queryAll(SysLogQueryCriteria criteria, Page<SysLog> page) {
-        return PageUtil.toPage(sysLogMapper.queryAll(criteria, page));
+        return PageUtil.toPage(sysLogMapper.queryAll(criteria, page).convert(this::toDemoLog));
     }
 
     @Override
@@ -65,7 +66,15 @@ public class SysLogServiceImpl extends ServiceImpl<SysLogMapper, SysLog> impleme
 
     @Override
     public PageResult<SysLog> queryAllByUser(SysLogQueryCriteria criteria, Page<SysLog> page) {
-        return PageUtil.toPage(sysLogMapper.queryAllByUser(criteria, page));
+        return PageUtil.toPage(sysLogMapper.queryAllByUser(criteria, page).convert(this::toDemoLog));
+    }
+
+    private SysLog toDemoLog(SysLog source) {
+        SysLog result = new SysLog();
+        // 原始参数和异常堆栈可能包含完整 IP。
+        BeanUtils.copyProperties(source, result, "requestIp", "params", "exceptionDetail");
+        result.setRequestIp(StringUtils.maskIp(source.getRequestIp()));
+        return result;
     }
 
     @Async
@@ -151,8 +160,7 @@ public class SysLogServiceImpl extends ServiceImpl<SysLogMapper, SysLog> impleme
 
     @Override
     public Object findByErrDetail(Long id) {
-        String details = sysLogMapper.getExceptionDetails(id);
-        return Dict.create().set("exception", details);
+        return Dict.create().set("exception", "演示环境不公开异常堆栈");
     }
 
     @Override
@@ -161,12 +169,11 @@ public class SysLogServiceImpl extends ServiceImpl<SysLogMapper, SysLog> impleme
         for (SysLog sysLog : sysLogs) {
             Map<String, Object> map = new LinkedHashMap<>();
             map.put("用户名", sysLog.getUsername());
-            map.put("IP", sysLog.getRequestIp());
+            map.put("IP", StringUtils.maskIp(sysLog.getRequestIp()));
             map.put("IP来源", sysLog.getAddress());
             map.put("描述", sysLog.getDescription());
             map.put("浏览器", sysLog.getBrowser());
             map.put("请求耗时/毫秒", sysLog.getTime());
-            map.put("异常详情", sysLog.getExceptionDetail());
             map.put("创建日期", sysLog.getCreateTime());
             list.add(map);
         }

@@ -43,6 +43,11 @@ import java.util.*;
 @EnableGlobalMethodSecurity(prePostEnabled = true, securedEnabled = true)
 public class SpringSecurityConfig {
 
+    private static final String[] DEMO_READ_ONLY_PATHS = {
+            "/api/app/**", "/api/database/**", "/api/deploy/**",
+            "/api/deployHistory/**", "/api/serverDeploy/**"
+    };
+
     private final TokenProvider tokenProvider;
     private final CorsFilter corsFilter;
     private final JwtAuthenticationEntryPoint authenticationErrorHandler;
@@ -90,14 +95,22 @@ public class SpringSecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 .and()
                 .authorizeRequests()
+                // 演示环境的限制优先于匿名访问规则，对管理员同样生效。
+                .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .antMatchers(HttpMethod.GET, DEMO_READ_ONLY_PATHS).authenticated()
+                .antMatchers(HttpMethod.HEAD, DEMO_READ_ONLY_PATHS).authenticated()
+                .antMatchers(DEMO_READ_ONLY_PATHS).denyAll()
+                .antMatchers(
+                        "/webSocket/**", "/api/email/**", "/api/aliPay/**",
+                        "/api/code/**", "/api/users/updateEmail/**", "/api/logs/del/**"
+                ).denyAll()
                 // 静态资源等等
                 .antMatchers(
                         HttpMethod.GET,
                         "/*.html",
                         "/**/*.html",
                         "/**/*.css",
-                        "/**/*.js",
-                        "/webSocket/**"
+                        "/**/*.js"
                 ).permitAll()
                 // swagger 文档
                 .antMatchers("/swagger-ui.html").permitAll()
@@ -109,8 +122,6 @@ public class SpringSecurityConfig {
                 .antMatchers("/file/**").permitAll()
                 // 阿里巴巴 druid
                 .antMatchers("/druid/**").permitAll()
-                // 放行OPTIONS请求
-                .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // 自定义匿名访问所有url放行：允许匿名和带Token访问，细腻化到每个 Request 类型
                 // GET
                 .antMatchers(HttpMethod.GET, anonymousUrls.get(RequestMethodEnum.GET.getType()).toArray(new String[0])).permitAll()

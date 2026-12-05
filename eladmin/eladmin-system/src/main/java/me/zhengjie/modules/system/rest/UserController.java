@@ -130,6 +130,9 @@ public class UserController {
     @PutMapping
     @PreAuthorize("@el.check('user:edit')")
     public ResponseEntity<Object> updateUser(@Validated(User.Update.class) @RequestBody User resources) throws Exception {
+        if (resources.getId() <= 1L) {
+            throw new BadRequestException("演示环境不可操作");
+        }
         if (resources.getRoles() == null || resources.getRoles().isEmpty()
                 || resources.getRoles().stream().anyMatch(role -> role == null || role.getId() == null)) {
             throw new BadRequestException("请选择有效的用户角色");
@@ -156,6 +159,9 @@ public class UserController {
     @PreAuthorize("@el.check('user:del')")
     public ResponseEntity<Object> deleteUser(@RequestBody Set<Long> ids){
         for (Long id : ids) {
+            if (id <= 1L) {
+                throw new BadRequestException("演示环境不可操作");
+            }
             Integer currentLevel =  Collections.min(roleService.findByUsersId(SecurityUtils.getCurrentUserId()).stream().map(Role::getLevel).collect(Collectors.toList()));
             Integer optLevel =  Collections.min(roleService.findByUsersId(id).stream().map(Role::getLevel).collect(Collectors.toList()));
             if (currentLevel > optLevel) {
@@ -172,6 +178,9 @@ public class UserController {
         String oldPass = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey,passVo.getOldPass());
         String newPass = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey,passVo.getNewPass());
         User user = userService.findByName(SecurityUtils.getCurrentUsername());
+        if ("admin".equals(user.getUsername())) {
+            throw new BadRequestException("演示环境不可操作");
+        }
         if(!passwordEncoder.matches(oldPass, user.getPassword())){
             throw new BadRequestException("修改失败，旧密码错误");
         }
@@ -186,6 +195,9 @@ public class UserController {
     @PutMapping(value = "/resetPwd")
     @PreAuthorize("@el.check('user:edit')")
     public ResponseEntity<List<PasswordResetResult>> resetPwd(@RequestBody Set<Long> ids, HttpServletResponse response) {
+        if (ids != null && ids.stream().anyMatch(id -> id != null && id <= 1L)) {
+            throw new BadRequestException("演示环境不能重置管理员密码");
+        }
         List<PasswordResetResult> result = userService.resetPwd(ids);
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         return ResponseEntity.ok(result);
@@ -194,7 +206,7 @@ public class UserController {
     @ApiOperation("修改头像")
     @PostMapping(value = "/updateAvatar")
     public ResponseEntity<Object> updateUserAvatar(@RequestParam MultipartFile avatar){
-        return new ResponseEntity<>(userService.updateAvatar(avatar), HttpStatus.OK);
+        throw new BadRequestException("演示环境不可操作");
     }
 
     @Log("修改邮箱")
