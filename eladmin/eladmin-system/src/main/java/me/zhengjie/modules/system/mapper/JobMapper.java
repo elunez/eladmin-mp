@@ -35,6 +35,9 @@ public interface JobMapper extends BaseMapper<Job> {
     @Select("select job_id as id from sys_job where name = #{name}")
     Job findByName(@Param("name") String name);
 
+    @Select("select job_id as id from sys_job where job_code = #{jobCode}")
+    Job findByJobCode(@Param("jobCode") String jobCode);
+
     List<Job> findAll(@Param("criteria") JobQueryCriteria criteria);
 
     IPage<Job> findAll(@Param("criteria") JobQueryCriteria criteria, Page<Object> page);

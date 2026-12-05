@@ -4,6 +4,7 @@
     <resultMap id="BaseResultMap" type="me.zhengjie.modules.system.domain.Job">
         <id column="job_id" property="id"/>
         <result column="name" property="name"/>
+        <result column="job_code" property="jobCode"/>
         <result column="job_sort" property="jobSort"/>
         <result column="enabled" property="enabled"/>
         <result column="create_by" property="createBy"/>
@@ -13,7 +14,7 @@
     </resultMap>
     
     <sql id="Base_Column_List">
-        job_id, name, job_sort, enabled, create_by, update_by, create_time, update_time
+        job_id, name, job_code, job_sort, enabled, create_by, update_by, create_time, update_time
     </sql>
 
     <select id="findAll" resultMap="BaseResultMap">
