@@ -22,6 +22,7 @@ import vip.eladmin.modules.system.domain.DictDetail;
 import vip.eladmin.modules.system.domain.dto.DictDetailQueryCriteria;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -33,6 +34,8 @@ import java.util.Set;
 public interface DictDetailMapper extends BaseMapper<DictDetail> {
 
     List<DictDetail> findByDictName(@Param("name") String name);
+
+    List<DictDetail> findByDictIds(@Param("dictIds") Collection<Long> dictIds);
 
     IPage<DictDetail> findAll(@Param("criteria") DictDetailQueryCriteria criteria, Page<Object> page);
 

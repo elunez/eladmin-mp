@@ -31,6 +31,9 @@ public class DictDetailQueryCriteria {
     @ApiModelProperty(value = "字典名称")
     private String dictName;
 
+    @ApiModelProperty(value = "状态")
+    private Boolean enabled;
+
     @ApiModelProperty(value = "页码", example = "1")
     private Integer page = 1;
 

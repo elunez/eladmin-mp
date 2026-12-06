@@ -60,7 +60,10 @@ public class DictDetailController {
         String[] names = dictName.split("[,，]");
         Map<String, List<DictDetail>> dictMap = new HashMap<>(16);
         for (String name : names) {
-            dictMap.put(name, dictDetailService.getDictByName(name));
+            String trimmed = name.trim();
+            if (!trimmed.isEmpty()) {
+                dictMap.put(trimmed, dictDetailService.getDictByName(trimmed));
+            }
         }
         return new ResponseEntity<>(dictMap, HttpStatus.OK);
     }

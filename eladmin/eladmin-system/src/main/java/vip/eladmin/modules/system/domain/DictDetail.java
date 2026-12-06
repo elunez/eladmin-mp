@@ -15,6 +15,7 @@
  */
 package vip.eladmin.modules.system.domain;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -23,6 +24,7 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.base.BaseEntity;
+import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 
@@ -48,12 +50,21 @@ public class DictDetail extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "字典")
     private Dict dict;
 
+    @NotBlank
     @ApiModelProperty(value = "字典标签")
     private String label;
 
+    @NotBlank
     @ApiModelProperty(value = "字典值")
     private String value;
 
+    @TableField(value = "tag_type", updateStrategy = FieldStrategy.IGNORED)
+    @ApiModelProperty(value = "标签样式")
+    private String tagType;
+
     @ApiModelProperty(value = "排序")
     private Integer dictSort = 999;
+
+    @ApiModelProperty(value = "状态：1启用、0停用")
+    private Boolean enabled = true;
 }
