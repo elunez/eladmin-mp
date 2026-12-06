@@ -27,12 +27,13 @@
     <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.add ? '文件上传' : '编辑文件'" width="500px">
       <el-form ref="form" :model="form" :rules="rules" size="small" label-width="80px">
         <el-form-item label="文件名" prop="name">
-          <el-input v-model.trim="form.name" maxlength="255" style="width: 370px;" />
+          <el-input v-model.trim="form.name" maxlength="255" />
         </el-form-item>
         <!--   上传文件   -->
-        <el-form-item v-if="crud.status.add" label="上传">
+        <el-form-item v-if="crud.status.add" label="上传" style="margin-bottom: 0;">
           <el-upload
             ref="upload"
+            class="storage-upload"
             :limit="1"
             :before-upload="beforeUpload"
             :auto-upload="false"
@@ -55,6 +56,7 @@
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
       <el-table-column type="selection" width="48" />
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column prop="name" min-width="180" label="文件名">
         <template slot-scope="scope">
           <el-popover
@@ -189,5 +191,11 @@ export default {
   }
  ::v-deep .el-image-viewer__wrapper{
     top: 55px;
+  }
+ .storage-upload ::v-deep .el-upload {
+    width: 100%;
+  }
+ .storage-upload .eladmin-upload {
+    width: 100%;
   }
 </style>

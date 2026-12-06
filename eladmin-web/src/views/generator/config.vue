@@ -46,6 +46,7 @@
           </span>
           <el-form size="small">
             <el-table v-loading="loading" :data="data" :max-height="tableHeight" size="small" style="width: 100%;">
+              <el-table-column type="index" label="序号" width="72" />
               <el-table-column :show-overflow-tooltip="true" prop="columnName" min-width="120" label="字段名称" />
               <el-table-column :show-overflow-tooltip="true" prop="columnType" width="115" label="字段类型" />
               <el-table-column prop="remark" min-width="140" label="字段描述">
@@ -126,8 +127,8 @@
               </el-col>
               <el-col :xs="24" :md="12">
                 <el-form-item label="项目包名" prop="pack">
-                  <el-input v-model="form.pack" placeholder="例如：me.zhengjie.modules.system" />
-                  <div class="config-hint">项目包的名称，如：me.zhengjie</div>
+                  <el-input v-model="form.pack" placeholder="例如：vip.eladmin.modules.system" />
+                  <div class="config-hint">项目包的名称，如：vip.eladmin</div>
                 </el-form-item>
               </el-col>
               <el-col :xs="24" :md="12">

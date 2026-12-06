@@ -33,6 +33,14 @@ export function edit(data) {
   })
 }
 
+export function assignRoles(id, roleIds) {
+  return request({
+    url: 'api/users/' + id + '/roles',
+    method: 'put',
+    data: { roleIds }
+  })
+}
+
 export function editUser(data) {
   return request({
     url: 'api/users/center',
@@ -65,5 +73,4 @@ export function updateEmail(form) {
   })
 }
 
-export default { add, edit, del, resetPwd }
-
+export default { add, edit, del, resetPwd, assignRoles }

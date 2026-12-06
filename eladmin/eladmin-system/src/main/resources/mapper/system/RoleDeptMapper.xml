@@ -1,12 +1,39 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
-<mapper namespace="me.zhengjie.modules.system.mapper.RoleDeptMapper">
+<mapper namespace="vip.eladmin.modules.system.mapper.RoleDeptMapper">
+
+    <select id="findDeptIdsByRoleId" resultType="java.lang.Long">
+        select dept_id
+        from sys_roles_depts
+        where role_id = #{roleId}
+        order by dept_id asc
+    </select>
+
+    <select id="findDeptIdsByRoleIds" resultType="java.lang.Long">
+        select distinct dept_id
+        from sys_roles_depts
+        where role_id in
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+        order by dept_id asc
+    </select>
+
+    <select id="findRoleDeptPairsByRoleIds" resultType="java.util.HashMap">
+        select role_id as roleId, dept_id as deptId
+        from sys_roles_depts
+        where role_id in
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+        order by role_id asc, dept_id asc
+    </select>
 
     <insert id="insertData">
         insert into sys_roles_depts (role_id, dept_id)
         values
-        <foreach collection="depts" item="item" open="(" separator="),(" close=")">
-            #{roleId}, #{item.id}
+        <foreach collection="deptIds" item="deptId" separator=",">
+            (#{roleId}, #{deptId})
         </foreach>
     </insert>
 
@@ -18,8 +45,17 @@
     <delete id="deleteByRoleIds">
         delete from sys_roles_depts
         where role_id in
-        <foreach collection="roleIds" item="id" open="(" separator="," close=")">
-            #{id}
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
         </foreach>
     </delete>
+
+    <select id="countByDeptIds" resultType="int">
+        select count(*)
+        from sys_roles_depts
+        where dept_id in
+        <foreach collection="deptIds" item="deptId" open="(" separator="," close=")">
+            #{deptId}
+        </foreach>
+    </select>
 </mapper>

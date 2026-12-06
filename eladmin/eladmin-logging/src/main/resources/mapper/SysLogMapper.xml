@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
-<mapper namespace="me.zhengjie.mapper.SysLogMapper">
+<mapper namespace="vip.eladmin.mapper.SysLogMapper">
 
     <sql id="info_column">
         log_id id,description,method,request_ip,time,username,address,browser,create_time
@@ -38,7 +38,7 @@
         order by log_id desc
     </sql>
 
-    <select id="queryAll" resultType="me.zhengjie.domain.SysLog">
+    <select id="queryAll" resultType="vip.eladmin.domain.SysLog">
         select
         <choose>
             <when test="criteria.logType == 'ERROR'">
@@ -51,7 +51,7 @@
         <include refid="query"/>
     </select>
 
-    <select id="queryAllByUser" resultType="me.zhengjie.domain.SysLog">
+    <select id="queryAllByUser" resultType="vip.eladmin.domain.SysLog">
         select
         <include refid="user_column"/>
         <include refid="query"/>

@@ -15,6 +15,7 @@
       <crudOperation :permission="permission" />
     </div>
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" empty-text="暂无样例配置" style="width: 100%;">
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column prop="name" label="名称" min-width="140" />
       <el-table-column prop="location" :label="fields.location" min-width="180" show-overflow-tooltip />
       <el-table-column v-if="fields.port" prop="port" label="端口" width="105" />

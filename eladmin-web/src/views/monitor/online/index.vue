@@ -9,6 +9,7 @@
     </div>
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;">
+      <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="sessionId" min-width="180" label="会话编号" />
       <el-table-column :show-overflow-tooltip="true" prop="userName" width="90" label="用户名" />
       <el-table-column :show-overflow-tooltip="true" prop="nickName" width="90" label="用户昵称" />
