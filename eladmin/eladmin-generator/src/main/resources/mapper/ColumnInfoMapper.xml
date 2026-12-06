@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
-<mapper namespace="me.zhengjie.mapper.ColumnInfoMapper">
-    <resultMap id="BaseResultMap" type="me.zhengjie.domain.ColumnInfo">
+<mapper namespace="vip.eladmin.mapper.ColumnInfoMapper">
+    <resultMap id="BaseResultMap" type="vip.eladmin.domain.ColumnInfo">
         <id column="column_id" property="id"/>
         <result column="table_name" property="tableName"/>
         <result column="column_name" property="columnName"/>
@@ -21,7 +21,7 @@
         column_id, table_name, column_name, column_type, key_type, extra, remark, not_null, list_show, form_show, form_type, query_type, dict_name
     </sql>
 
-    <select id="getTables" resultType="me.zhengjie.domain.dto.TableInfo">
+    <select id="getTables" resultType="vip.eladmin.domain.dto.TableInfo">
         select table_name, create_time, engine, table_collation as coding, table_comment as remark
         from information_schema.tables
         where table_schema = (select database())

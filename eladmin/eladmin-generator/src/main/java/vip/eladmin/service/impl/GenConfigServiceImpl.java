@@ -1,0 +1,73 @@
+/*
+ *  Copyright 2019-2025 Zheng Jie
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+package vip.eladmin.service.impl;
+
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
+import vip.eladmin.domain.GenConfig;
+import vip.eladmin.exception.BadRequestException;
+import vip.eladmin.mapper.GenConfigMapper;
+import vip.eladmin.service.GenConfigService;
+import vip.eladmin.utils.GeneratorPaths;
+import vip.eladmin.utils.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+/**
+ * @author Zheng Jie
+ * @date 2019-01-14
+ */
+@Service
+@RequiredArgsConstructor
+@SuppressWarnings({"unchecked","all"})
+public class GenConfigServiceImpl extends ServiceImpl<GenConfigMapper, GenConfig> implements GenConfigService {
+
+    private final GenConfigMapper genConfigMapper;
+
+    @Value("${generator.default-author:ELADMIN}")
+    private String defaultAuthor;
+
+    @Override
+    public GenConfig find(String tableName) {
+        GeneratorPaths.validateTableName(tableName);
+        String comment = genConfigMapper.findTableComment(tableName);
+        if (comment == null) {
+            throw new BadRequestException("表 " + tableName + " 不存在");
+        }
+        GenConfig genConfig = genConfigMapper.findByTableName(tableName);
+        if (genConfig != null) {
+            return genConfig;
+        }
+        genConfig = new GenConfig(tableName);
+        genConfig.setApiAlias(StringUtils.defaultIfBlank(comment, tableName));
+        genConfig.setModuleName("eladmin-system");
+        genConfig.setPack("vip.eladmin.modules.generated");
+        genConfig.setPath("generated/" + tableName);
+        genConfig.setApiPath(GeneratorPaths.FRONTEND_API_PATH);
+        genConfig.setAuthor(defaultAuthor);
+        genConfig.setPrefix("");
+        return genConfig;
+    }
+
+    @Override
+    public GenConfig update(String tableName, GenConfig genConfig) {
+        GeneratorPaths.validateConfig(genConfig);
+        genConfig.setPath(GeneratorPaths.frontendViewPath(genConfig.getPath()));
+        genConfig.setApiPath(GeneratorPaths.FRONTEND_API_PATH);
+        saveOrUpdate(genConfig);
+        return genConfig;
+    }
+}
