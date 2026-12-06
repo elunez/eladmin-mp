@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.system.domain.Dept;
 import vip.eladmin.modules.system.domain.User;
+import vip.eladmin.modules.system.domain.dto.DeptExportVo;
 import vip.eladmin.modules.system.domain.dto.DeptQueryCriteria;
 import vip.eladmin.modules.system.mapper.DeptMapper;
 import vip.eladmin.modules.system.mapper.RoleDeptMapper;
@@ -253,15 +254,15 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
      */
     @Override
     public void download(List<Dept> depts, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<DeptExportVo> list = new ArrayList<>();
         for (Dept dept : depts) {
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("部门名称", dept.getName());
-            map.put("部门状态", dept.getEnabled() ? "启用" : "停用");
-            map.put("创建日期", dept.getCreateTime());
-            list.add(map);
+            DeptExportVo vo = new DeptExportVo();
+            vo.setName(dept.getName());
+            vo.setEnabled(Boolean.TRUE.equals(dept.getEnabled()) ? "启用" : "停用");
+            vo.setCreateTime(dept.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, DeptExportVo.class, response);
     }
 
     /**

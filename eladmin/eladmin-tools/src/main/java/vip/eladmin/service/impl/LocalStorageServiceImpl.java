@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.config.properties.FileProperties;
 import vip.eladmin.domain.LocalStorage;
+import vip.eladmin.domain.dto.LocalStorageExportVo;
 import vip.eladmin.domain.dto.LocalStorageQueryCriteria;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.mapper.LocalStorageMapper;
@@ -37,9 +38,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletResponse;
 
@@ -143,17 +142,17 @@ public class LocalStorageServiceImpl extends ServiceImpl<LocalStorageMapper, Loc
 
     @Override
     public void download(List<LocalStorage> queryAll, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<LocalStorageExportVo> list = new ArrayList<>();
         for (LocalStorage localStorage : queryAll) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("文件名", localStorage.getRealName());
-            map.put("备注名", localStorage.getName());
-            map.put("文件类型", localStorage.getType());
-            map.put("文件大小", localStorage.getSize());
-            map.put("创建者", localStorage.getCreateBy());
-            map.put("创建日期", localStorage.getCreateTime());
-            list.add(map);
+            LocalStorageExportVo vo = new LocalStorageExportVo();
+            vo.setRealName(localStorage.getRealName());
+            vo.setName(localStorage.getName());
+            vo.setType(localStorage.getType());
+            vo.setSize(localStorage.getSize());
+            vo.setCreateBy(localStorage.getCreateBy());
+            vo.setCreateTime(localStorage.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, LocalStorageExportVo.class, response);
     }
 }

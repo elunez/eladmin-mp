@@ -23,6 +23,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.domain.SysLog;
+import vip.eladmin.domain.dto.SysLogExportVo;
 import vip.eladmin.mapper.SysLogMapper;
 import vip.eladmin.service.SysLogService;
 import vip.eladmin.domain.dto.SysLogQueryCriteria;
@@ -165,19 +166,20 @@ public class SysLogServiceImpl extends ServiceImpl<SysLogMapper, SysLog> impleme
 
     @Override
     public void download(List<SysLog> sysLogs, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<SysLogExportVo> list = new ArrayList<>();
         for (SysLog sysLog : sysLogs) {
-            Map<String, Object> map = new LinkedHashMap<>();
-            map.put("用户名", sysLog.getUsername());
-            map.put("IP", StringUtils.maskIp(sysLog.getRequestIp()));
-            map.put("IP来源", sysLog.getAddress());
-            map.put("描述", sysLog.getDescription());
-            map.put("浏览器", sysLog.getBrowser());
-            map.put("请求耗时/毫秒", sysLog.getTime());
-            map.put("创建日期", sysLog.getCreateTime());
-            list.add(map);
+            SysLogExportVo vo = new SysLogExportVo();
+            vo.setUsername(sysLog.getUsername());
+            // 演示环境对 IP 脱敏且不导出异常堆栈
+            vo.setRequestIp(StringUtils.maskIp(sysLog.getRequestIp()));
+            vo.setAddress(sysLog.getAddress());
+            vo.setDescription(sysLog.getDescription());
+            vo.setBrowser(sysLog.getBrowser());
+            vo.setTime(sysLog.getTime());
+            vo.setCreateTime(sysLog.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, SysLogExportVo.class, response);
     }
 
     @Override

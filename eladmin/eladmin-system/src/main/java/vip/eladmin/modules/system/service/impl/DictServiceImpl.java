@@ -26,6 +26,7 @@ import vip.eladmin.exception.EntityNotFoundException;
 import vip.eladmin.modules.system.domain.Dict;
 import vip.eladmin.modules.system.domain.DictDetail;
 import vip.eladmin.modules.system.mapper.DictDetailMapper;
+import vip.eladmin.modules.system.domain.dto.DictExportVo;
 import vip.eladmin.modules.system.domain.dto.DictQueryCriteria;
 import vip.eladmin.utils.*;
 import vip.eladmin.modules.system.mapper.DictMapper;
@@ -120,32 +121,29 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
         if (CollectionUtil.isNotEmpty(dicts) && dicts.stream().anyMatch(d -> d.getDictDetails() == null)) {
             attachDictDetails(dicts);
         }
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<DictExportVo> list = new ArrayList<>();
         for (Dict dict : dicts) {
             List<DictDetail> dictDetails = dict.getDictDetails();
-            if(CollectionUtil.isNotEmpty(dictDetails)){
+            if (CollectionUtil.isNotEmpty(dictDetails)) {
                 for (DictDetail dictDetail : dictDetails) {
-                    Map<String,Object> map = new LinkedHashMap<>();
-                    map.put("字典编码", dict.getName());
-                    map.put("字典名称", dict.getDescription());
-                    map.put("字典标签", dictDetail.getLabel());
-                    map.put("字典值", dictDetail.getValue());
-                    map.put("状态", Boolean.FALSE.equals(dictDetail.getEnabled()) ? "停用" : "启用");
-                    map.put("创建日期", dictDetail.getCreateTime());
-                    list.add(map);
+                    DictExportVo vo = new DictExportVo();
+                    vo.setName(dict.getName());
+                    vo.setDescription(dict.getDescription());
+                    vo.setLabel(dictDetail.getLabel());
+                    vo.setValue(dictDetail.getValue());
+                    vo.setEnabled(Boolean.FALSE.equals(dictDetail.getEnabled()) ? "停用" : "启用");
+                    vo.setCreateTime(dictDetail.getCreateTime());
+                    list.add(vo);
                 }
             } else {
-                Map<String,Object> map = new LinkedHashMap<>();
-                map.put("字典编码", dict.getName());
-                map.put("字典名称", dict.getDescription());
-                map.put("字典标签", null);
-                map.put("字典值", null);
-                map.put("状态", null);
-                map.put("创建日期", dict.getCreateTime());
-                list.add(map);
+                DictExportVo vo = new DictExportVo();
+                vo.setName(dict.getName());
+                vo.setDescription(dict.getDescription());
+                vo.setCreateTime(dict.getCreateTime());
+                list.add(vo);
             }
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, DictExportVo.class, response);
     }
 
     private void attachDictDetails(List<Dict> dicts) {

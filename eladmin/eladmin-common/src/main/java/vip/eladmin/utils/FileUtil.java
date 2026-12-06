@@ -15,16 +15,10 @@
  */
 package vip.eladmin.utils;
 
-import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.poi.excel.BigExcelWriter;
-import cn.hutool.poi.excel.ExcelUtil;
 import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.exception.BadRequestException;
-import org.apache.poi.util.IOUtils;
-import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.*;
@@ -37,7 +31,6 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.text.DecimalFormat;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * File工具类，扩展 hutool 工具包
@@ -215,7 +208,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
             Path destination = Files.createTempFile(directory, name.replace(".", "") + "-", filename.substring(name.length()));
             try (InputStream input = file.getInputStream();
                  OutputStream output = Files.newOutputStream(destination, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)) {
-                IOUtils.copy(input, output);
+                copyStream(input, output);
             } catch (IOException | RuntimeException e) {
                 try {
                     Files.deleteIfExists(destination);
@@ -255,46 +248,36 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
     }
 
     /**
-     * 导出excel
+     * 防止 CSV/XLSX 注入（CWE-1236）
+     * <p>
+     * 当单元格值以 {@code = + - @ \t \r} 开头时，电子表格软件可能将其解释为公式。
+     * 本方法在这类值前添加单引号前缀，并转义值中已有的单引号，防止公式注入攻击。
+     * </p>
+     *
+     * @param value 原始单元格值
+     * @return 经过安全处理的单元格值
+     * @see <a href="https://owasp.org/www-community/attacks/CSV_Injection">OWASP CSV Injection</a>
      */
+    public static String sanitizeCellValue(String value) {
+        if (value == null || value.isEmpty()) {
+            return value;
+        }
+        char first = value.charAt(0);
+        if (first == '=' || first == '+' || first == '-' || first == '@'
+                || first == '\t' || first == '\r') {
+            return "'" + value.replace("'", "''");
+        }
+        return value;
+    }
+
+    /**
+     * 导出 Excel（兼容历史动态 Map 调用，新业务请直接使用 {@link ExcelUtil#exportExcel(List, Class, HttpServletResponse)}）
+     *
+     * @deprecated 请改用 {@link ExcelUtil#exportExcel(List, Class, HttpServletResponse)} 配合 {@code @ExcelProperty} 模型导出
+     */
+    @Deprecated
     public static void downloadExcel(List<Map<String, Object>> list, HttpServletResponse response) throws IOException {
-        String tempPath = SYS_TEM_DIR + IdUtil.fastSimpleUUID() + ".xlsx";
-        File file = new File(tempPath);
-        BigExcelWriter writer = ExcelUtil.getBigWriter(file);
-        // 处理数据以防止CSV注入
-        List<Map<String, Object>> sanitizedList = list.parallelStream().map(map -> {
-            Map<String, Object> sanitizedMap = new LinkedHashMap<>();
-            map.forEach((key, value) -> {
-                if (value instanceof String) {
-                    String strValue = (String) value;
-                    // 检查并处理以特殊字符开头的值
-                    if (strValue.startsWith("=") || strValue.startsWith("+") || strValue.startsWith("-") || strValue.startsWith("@")) {
-                        strValue = "'" + strValue; // 添加单引号前缀
-                    }
-                    sanitizedMap.put(key, strValue);
-                } else {
-                    sanitizedMap.put(key, value);
-                }
-            });
-            return sanitizedMap;
-        }).collect(Collectors.toList());
-        // 一次性写出内容，使用默认样式，强制输出标题
-        writer.write(sanitizedList, true);
-        SXSSFSheet sheet = (SXSSFSheet)writer.getSheet();
-        //上面需要强转SXSSFSheet  不然没有trackAllColumnsForAutoSizing方法
-        sheet.trackAllColumnsForAutoSizing();
-        //列宽自适应
-        writer.autoSizeColumnAll();
-        //response为HttpServletResponse对象
-        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8");
-        //test.xls是弹出下载对话框的文件名，不能为中文，中文请自行编码
-        response.setHeader("Content-Disposition", "attachment;filename=file.xlsx");
-        ServletOutputStream out = response.getOutputStream();
-        // 终止后删除临时文件
-        file.deleteOnExit();
-        writer.flush(out, true);
-        //此处记得关闭输出Servlet流
-        IoUtil.close(out);
+        ExcelUtil.exportDynamicExcel(list, response);
     }
 
     public static String getFileType(String type) {
@@ -402,7 +385,7 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
         try {
             fis = new FileInputStream(file);
             response.setHeader("Content-Disposition", "attachment; filename=" + file.getName());
-            IOUtils.copy(fis, response.getOutputStream());
+            copyStream(fis, response.getOutputStream());
             response.flushBuffer();
         } catch (Exception e) {
             log.error(e.getMessage(), e);
@@ -459,5 +442,13 @@ public class FileUtil extends cn.hutool.core.io.FileUtil {
 
     public static String getMd5(File file) {
         return getMd5(getByte(file));
+    }
+
+    private static void copyStream(InputStream input, OutputStream output) throws IOException {
+        byte[] buffer = new byte[8192];
+        int bytesRead;
+        while ((bytesRead = input.read(buffer)) != -1) {
+            output.write(buffer, 0, bytesRead);
+        }
     }
 }

@@ -27,8 +27,16 @@ import java.math.BigDecimal;
 </#if>
 <#assign notBlankUsed = false>
 <#assign notNullUsed = false>
+<#assign hasExportColumn = false>
+<#assign hasExportTimestamp = false>
 <#if columns??>
     <#list columns as column>
+        <#if column.columnKey != 'PRI'>
+            <#assign hasExportColumn = true>
+            <#if column.columnType = 'Timestamp'>
+                <#assign hasExportTimestamp = true>
+            </#if>
+        </#if>
         <#if column.istNotNull && column.columnKey != 'PRI'>
             <#if column.columnType = 'String'>
                 <#assign notBlankUsed = true>
@@ -50,6 +58,13 @@ import com.baomidou.mybatisplus.annotation.IdType;
 </#if>
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import org.apache.fesod.sheet.annotation.ExcelIgnoreUnannotated;
+<#if hasExportColumn>
+import org.apache.fesod.sheet.annotation.ExcelProperty;
+</#if>
+<#if hasExportTimestamp>
+import org.apache.fesod.sheet.annotation.format.DateTimeFormat;
+</#if>
 
 /**
 * @description /
@@ -57,6 +72,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 * @date ${date}
 **/
 @Data
+@ExcelIgnoreUnannotated
 @TableName("${tableName}")
 public class ${className} implements Serializable {
 <#if columns??>
@@ -76,6 +92,16 @@ public class ${className} implements Serializable {
     @ApiModelProperty(value = "${column.remark?j_string}")
     <#else>
     @ApiModelProperty(value = "${column.changeColumnName}")
+    </#if>
+    <#if column.columnKey != 'PRI'>
+    <#if column.remark != ''>
+    @ExcelProperty("${column.remark?j_string}")
+    <#else>
+    @ExcelProperty("${column.changeColumnName}")
+    </#if>
+    <#if column.columnType = 'Timestamp'>
+    @DateTimeFormat("yyyy-MM-dd HH:mm:ss")
+    </#if>
     </#if>
     private ${column.columnType} ${column.changeColumnName};
     </#list>

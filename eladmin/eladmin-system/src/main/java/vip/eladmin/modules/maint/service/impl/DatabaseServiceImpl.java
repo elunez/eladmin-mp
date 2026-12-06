@@ -22,11 +22,12 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.maint.domain.Database;
+import vip.eladmin.modules.maint.domain.dto.DatabaseExportVo;
 import vip.eladmin.modules.maint.domain.dto.DatabaseQueryCriteria;
 import vip.eladmin.modules.maint.mapper.DatabaseMapper;
 import vip.eladmin.modules.maint.service.DatabaseService;
 import vip.eladmin.modules.maint.util.SqlUtils;
-import vip.eladmin.utils.FileUtil;
+import vip.eladmin.utils.ExcelUtil;
 import vip.eladmin.utils.PageResult;
 import vip.eladmin.utils.PageUtil;
 import org.springframework.stereotype.Service;
@@ -124,15 +125,15 @@ public class DatabaseServiceImpl extends ServiceImpl<DatabaseMapper, Database> i
 
     @Override
     public void download(List<Database> databases, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<DatabaseExportVo> list = new ArrayList<>();
         for (Database database : databases) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("数据库名称", database.getName());
-            map.put("数据库连接地址", sqlUtils.visibleJdbcUrl(database.getJdbcUrl()));
-            map.put("用户名", database.getUserName());
-            map.put("创建日期", database.getCreateTime());
-            list.add(map);
+            DatabaseExportVo vo = new DatabaseExportVo();
+            vo.setName(database.getName());
+            vo.setJdbcUrl(sqlUtils.visibleJdbcUrl(database.getJdbcUrl()));
+            vo.setUserName(database.getUserName());
+            vo.setCreateTime(database.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, DatabaseExportVo.class, response);
     }
 }
