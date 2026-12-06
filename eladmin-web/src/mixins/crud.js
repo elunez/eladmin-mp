@@ -92,6 +92,12 @@ export default {
       this.page = e
       this.init()
     },
+    // 计算跨页连续行序号（从 1 开始，MP 页码从 1 起始）
+    getRowIndex(index) {
+      const page = Math.max(Number(this.page) || 1, 1)
+      const size = Number(this.size) || 10
+      return (page - 1) * size + index + 1
+    },
     // 改变每页显示数
     sizeChange(e) {
       this.page = 1
