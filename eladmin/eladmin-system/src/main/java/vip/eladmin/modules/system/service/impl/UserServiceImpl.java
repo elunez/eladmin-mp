@@ -671,6 +671,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (!updateSupport) {
             throw new BadRequestException("用户名 [" + username + "] 已存在，如需覆盖更新请勾选对应选项");
         }
+        if (Boolean.TRUE.equals(existing.getIsAdmin())) {
+            throw new BadRequestException("不允许通过批量导入覆盖超级管理员账号");
+        }
+        if (operator != null && Objects.equals(operator.getId(), existing.getId())) {
+            throw new BadRequestException("不允许通过批量导入覆盖当前登录账号");
+        }
 
         User candidate = new User();
         candidate.setId(existing.getId());
