@@ -20,11 +20,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.modules.maint.domain.DeployHistory;
+import vip.eladmin.modules.maint.domain.dto.DeployHistoryExportVo;
 import vip.eladmin.modules.maint.domain.dto.DeployHistoryQueryCriteria;
 import vip.eladmin.modules.maint.mapper.DeployHistoryMapper;
 import vip.eladmin.modules.maint.service.DeployHistoryService;
 import vip.eladmin.utils.DateUtil;
-import vip.eladmin.utils.FileUtil;
+import vip.eladmin.utils.ExcelUtil;
 import vip.eladmin.utils.PageResult;
 import vip.eladmin.utils.PageUtil;
 import org.springframework.stereotype.Service;
@@ -72,16 +73,16 @@ public class DeployHistoryServiceImpl extends ServiceImpl<DeployHistoryMapper, D
 
     @Override
     public void download(List<DeployHistory> deployHistories, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<DeployHistoryExportVo> list = new ArrayList<>();
         for (DeployHistory deployHistory : deployHistories) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("部署编号", deployHistory.getDeployId());
-            map.put("应用名称", deployHistory.getAppName());
-            map.put("部署IP", deployHistory.getIp());
-            map.put("部署时间", deployHistory.getDeployDate());
-            map.put("部署人员", deployHistory.getDeployUser());
-            list.add(map);
+            DeployHistoryExportVo vo = new DeployHistoryExportVo();
+            vo.setDeployId(deployHistory.getDeployId());
+            vo.setAppName(deployHistory.getAppName());
+            vo.setIp(deployHistory.getIp());
+            vo.setDeployDate(deployHistory.getDeployDate());
+            vo.setDeployUser(deployHistory.getDeployUser());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, DeployHistoryExportVo.class, response);
     }
 }

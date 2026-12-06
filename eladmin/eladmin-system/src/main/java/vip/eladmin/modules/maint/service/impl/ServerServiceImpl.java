@@ -21,12 +21,13 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.maint.domain.Server;
+import vip.eladmin.modules.maint.domain.dto.ServerExportVo;
 import vip.eladmin.modules.maint.domain.dto.ServerQueryCriteria;
 import vip.eladmin.modules.maint.mapper.DeployServerMapper;
 import vip.eladmin.modules.maint.mapper.ServerMapper;
 import vip.eladmin.modules.maint.service.ServerService;
 import vip.eladmin.modules.maint.util.ExecuteShellUtil;
-import vip.eladmin.utils.FileUtil;
+import vip.eladmin.utils.ExcelUtil;
 import vip.eladmin.utils.PageResult;
 import vip.eladmin.utils.PageUtil;
 import org.springframework.stereotype.Service;
@@ -124,16 +125,16 @@ public class ServerServiceImpl extends ServiceImpl<ServerMapper, Server> impleme
 
     @Override
     public void download(List<Server> servers, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<ServerExportVo> list = new ArrayList<>();
         for (Server deploy : servers) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("服务器名称", deploy.getName());
-            map.put("服务器IP", deploy.getIp());
-            map.put("端口", deploy.getPort());
-            map.put("账号", deploy.getAccount());
-            map.put("创建日期", deploy.getCreateTime());
-            list.add(map);
+            ServerExportVo vo = new ServerExportVo();
+            vo.setName(deploy.getName());
+            vo.setIp(deploy.getIp());
+            vo.setPort(deploy.getPort());
+            vo.setAccount(deploy.getAccount());
+            vo.setCreateTime(deploy.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, ServerExportVo.class, response);
     }
 }

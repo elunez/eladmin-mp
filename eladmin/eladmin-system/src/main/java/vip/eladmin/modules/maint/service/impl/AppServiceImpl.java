@@ -22,13 +22,14 @@ import lombok.RequiredArgsConstructor;
 import vip.eladmin.config.AuthorityConfig;
 import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.maint.domain.App;
+import vip.eladmin.modules.maint.domain.dto.AppExportVo;
 import vip.eladmin.modules.maint.domain.dto.AppQueryCriteria;
 import vip.eladmin.modules.maint.mapper.AppMapper;
 import vip.eladmin.modules.maint.mapper.DeployMapper;
 import vip.eladmin.modules.maint.mapper.DeployServerMapper;
 import vip.eladmin.modules.maint.service.AppService;
 import vip.eladmin.modules.maint.util.DeployFilePaths;
-import vip.eladmin.utils.FileUtil;
+import vip.eladmin.utils.ExcelUtil;
 import vip.eladmin.utils.PageResult;
 import vip.eladmin.utils.PageUtil;
 import org.springframework.http.HttpStatus;
@@ -124,19 +125,19 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Override
     public void download(List<App> apps, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<AppExportVo> list = new ArrayList<>();
         for (App app : apps) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("应用名称", app.getName());
-            map.put("端口", app.getPort());
-            map.put("上传目录", app.getUploadPath());
-            map.put("部署目录", app.getDeployPath());
-            map.put("备份目录", app.getBackupPath());
-            map.put("启动脚本", app.getStartScript());
-            map.put("部署脚本", app.getDeployScript());
-            map.put("创建日期", app.getCreateTime());
-            list.add(map);
+            AppExportVo vo = new AppExportVo();
+            vo.setName(app.getName());
+            vo.setPort(app.getPort());
+            vo.setUploadPath(app.getUploadPath());
+            vo.setDeployPath(app.getDeployPath());
+            vo.setBackupPath(app.getBackupPath());
+            vo.setStartScript(app.getStartScript());
+            vo.setDeployScript(app.getDeployScript());
+            vo.setCreateTime(app.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, AppExportVo.class, response);
     }
 }

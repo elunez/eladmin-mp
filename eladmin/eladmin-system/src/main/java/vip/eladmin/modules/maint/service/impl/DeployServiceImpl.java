@@ -26,6 +26,7 @@ import vip.eladmin.modules.maint.domain.App;
 import vip.eladmin.modules.maint.domain.Deploy;
 import vip.eladmin.modules.maint.domain.DeployHistory;
 import vip.eladmin.modules.maint.domain.Server;
+import vip.eladmin.modules.maint.domain.dto.DeployExportVo;
 import vip.eladmin.modules.maint.domain.dto.DeployQueryCriteria;
 import vip.eladmin.modules.maint.mapper.DeployMapper;
 import vip.eladmin.modules.maint.mapper.DeployServerMapper;
@@ -38,7 +39,7 @@ import vip.eladmin.modules.maint.util.ScpClientUtil;
 import vip.eladmin.modules.maint.domain.enums.MsgType;
 import vip.eladmin.modules.maint.service.websocket.SocketMsg;
 import vip.eladmin.modules.maint.service.websocket.WebSocketServer;
-import vip.eladmin.utils.FileUtil;
+import vip.eladmin.utils.ExcelUtil;
 import vip.eladmin.utils.PageResult;
 import vip.eladmin.utils.PageUtil;
 import vip.eladmin.utils.SecurityUtils;
@@ -481,14 +482,14 @@ public class DeployServiceImpl extends ServiceImpl<DeployMapper, Deploy> impleme
 
 	@Override
 	public void download(List<Deploy> deploys, HttpServletResponse response) throws IOException {
-		List<Map<String, Object>> list = new ArrayList<>();
+		List<DeployExportVo> list = new ArrayList<>();
 		for (Deploy deploy : deploys) {
-			Map<String,Object> map = new LinkedHashMap<>();
-			map.put("应用名称", deploy.getApp().getName());
-			map.put("服务器", deploy.getServers());
-			map.put("部署日期", deploy.getCreateTime());
-			list.add(map);
+			DeployExportVo vo = new DeployExportVo();
+			vo.setAppName(deploy.getApp() == null ? "" : deploy.getApp().getName());
+			vo.setServers(deploy.getServers());
+			vo.setCreateTime(deploy.getCreateTime());
+			list.add(vo);
 		}
-		FileUtil.downloadExcel(list, response);
+		ExcelUtil.exportExcel(list, DeployExportVo.class, response);
 	}
 }

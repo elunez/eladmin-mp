@@ -19,6 +19,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import vip.eladmin.modules.system.domain.User;
 import vip.eladmin.modules.system.domain.dto.PasswordResetResult;
+import vip.eladmin.modules.system.domain.dto.UserImportResultVo;
 import vip.eladmin.modules.system.domain.dto.UserQueryCriteria;
 import vip.eladmin.utils.PageResult;
 import org.springframework.web.multipart.MultipartFile;
@@ -128,6 +129,23 @@ public interface UserService extends IService<User> {
      * @throws IOException /
      */
     void download(List<User> queryAll, HttpServletResponse response) throws IOException;
+
+    /**
+     * 下载用户批量导入模板
+     *
+     * @param response HTTP 响应对象
+     * @throws IOException 写入响应流失败时抛出
+     */
+    void downloadImportTemplate(HttpServletResponse response) throws IOException;
+
+    /**
+     * 批量导入用户（支持按用户名覆盖更新）
+     *
+     * @param file          上传的 Excel 文件
+     * @param updateSupport 是否覆盖更新已存在的用户
+     * @return 导入结果汇总与逐行失败明细
+     */
+    UserImportResultVo importUsers(MultipartFile file, boolean updateSupport);
 
     /**
      * 用户自助修改资料

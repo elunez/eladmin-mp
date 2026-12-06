@@ -23,6 +23,7 @@ import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.exception.EntityExistException;
 import vip.eladmin.modules.system.domain.Job;
 import vip.eladmin.modules.system.mapper.UserMapper;
+import vip.eladmin.modules.system.domain.dto.JobExportVo;
 import vip.eladmin.modules.system.domain.dto.JobQueryCriteria;
 import vip.eladmin.utils.*;
 import vip.eladmin.modules.system.mapper.JobMapper;
@@ -134,16 +135,16 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, Job> implements JobSe
 
     @Override
     public void download(List<Job> jobs, HttpServletResponse response) throws IOException {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<JobExportVo> list = new ArrayList<>();
         for (Job job : jobs) {
-            Map<String,Object> map = new LinkedHashMap<>();
-            map.put("岗位名称", job.getName());
-            map.put("岗位编码", job.getJobCode());
-            map.put("岗位状态", job.getEnabled() ? "启用" : "停用");
-            map.put("创建日期", job.getCreateTime());
-            list.add(map);
+            JobExportVo vo = new JobExportVo();
+            vo.setName(job.getName());
+            vo.setJobCode(job.getJobCode());
+            vo.setEnabled(Boolean.TRUE.equals(job.getEnabled()) ? "启用" : "停用");
+            vo.setCreateTime(job.getCreateTime());
+            list.add(vo);
         }
-        FileUtil.downloadExcel(list, response);
+        ExcelUtil.exportExcel(list, JobExportVo.class, response);
     }
 
     @Override
