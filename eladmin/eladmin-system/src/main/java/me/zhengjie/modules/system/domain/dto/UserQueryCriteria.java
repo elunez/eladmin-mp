@@ -33,7 +33,7 @@ public class UserQueryCriteria implements Serializable {
     @ApiModelProperty(value = "ID")
     private Long id;
 
-    @ApiModelProperty(value = "多个ID")
+    @ApiModelProperty(value = "前端筛选展开后的部门ID集合", hidden = true)
     private Set<Long> deptIds = new HashSet<>();
 
     @ApiModelProperty(value = "模糊查询")
@@ -55,5 +55,5 @@ public class UserQueryCriteria implements Serializable {
     private Integer size = 10;
 
     @ApiModelProperty(value = "偏移量", hidden = true)
-    private long offset;
+    private Long offset;
 }

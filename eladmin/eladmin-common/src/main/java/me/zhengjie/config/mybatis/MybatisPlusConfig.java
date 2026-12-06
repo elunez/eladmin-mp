@@ -18,24 +18,39 @@ package me.zhengjie.config.mybatis;
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
+import me.zhengjie.utils.datascope.DataScopeProvider;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
  * @author Zheng Jie
- * @description
+ * @description MyBatis-Plus 拦截器配置（数据权限拦截器须位于分页拦截器之前）
  * @date 2023-06-12
  **/
 @Configuration
 public class MybatisPlusConfig {
 
     /**
-     * MyBatisPlus拦截器（用于分页）
+     * 注册 Mapper 方法 {@link me.zhengjie.annotation.DataScope} 注解元数据缓存
+     *
+     * @return 数据权限注解缓存实例
      */
     @Bean
-    public MybatisPlusInterceptor paginationInterceptor() {
+    public DataScopeMetadataCache dataScopeMetadataCache() {
+        return new DataScopeMetadataCache();
+    }
+
+    /**
+     * MyBatisPlus 拦截器链：先执行带 @DataScope 白名单的数据权限拦截，再执行分页拦截
+     */
+    @Bean
+    public MybatisPlusInterceptor paginationInterceptor(DataScopeMetadataCache metadataCache,
+                                                        ObjectProvider<DataScopeProvider> dataScopeProvider) {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
-        //添加MySQL的分页拦截器
+        ElDataPermissionHandler dataPermissionHandler = new ElDataPermissionHandler(metadataCache, dataScopeProvider);
+        interceptor.addInnerInterceptor(new AnnotationDataPermissionInterceptor(dataPermissionHandler, metadataCache));
+        // 添加 MySQL 分页拦截器
         interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
         return interceptor;
     }

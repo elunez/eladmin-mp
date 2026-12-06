@@ -72,13 +72,6 @@ public interface DeptService extends IService<Dept> {
     List<Dept> findByPid(long pid);
 
     /**
-     * 根据角色ID查询
-     * @param id /
-     * @return /
-     */
-    Set<Dept> findByRoleId(Long id);
-
-    /**
      * 导出数据
      * @param depts 待导出的数据
      * @param response /
@@ -101,6 +94,15 @@ public interface DeptService extends IService<Dept> {
      * @return /
      */
     List<Dept> getSuperior(Dept dept, List<Dept> depts);
+
+    /**
+     * 按当前操作权限范围获取同级与上级部门树
+     * @param ids 当前选中部门ID列表
+     * @param exclude 是否排除自身及下级
+     * @param permission 权限场景（如 user:edit / dept:list）
+     * @return 树形结果
+     */
+    Object getSuperiorTree(List<Long> ids, Boolean exclude, String permission);
 
     /**
      * 构建树形数据

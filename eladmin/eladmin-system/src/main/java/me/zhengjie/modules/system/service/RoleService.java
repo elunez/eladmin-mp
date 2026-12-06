@@ -22,7 +22,6 @@ import me.zhengjie.modules.system.domain.Role;
 import me.zhengjie.modules.system.domain.User;
 import me.zhengjie.modules.system.domain.dto.RoleQueryCriteria;
 import me.zhengjie.utils.PageResult;
-
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
@@ -48,13 +47,13 @@ public interface RoleService extends IService<Role> {
     Role findById(long id);
 
     /**
-     * 创建
+     * 一站式创建角色（基础信息、数据权限、自定义部门、可分配角色、菜单权限）
      * @param resources /
      */
     void create(Role resources);
 
     /**
-     * 编辑
+     * 一站式更新角色（基础信息、数据权限、自定义部门、可分配角色、菜单权限）
      * @param resources /
      */
     void update(Role resources);
@@ -71,19 +70,6 @@ public interface RoleService extends IService<Role> {
      * @return /
      */
     List<Role> findByUsersId(Long userId);
-
-    /**
-     * 根据角色查询角色级别
-     * @param roles /
-     * @return /
-     */
-    Integer findByRoles(Set<Role> roles);
-
-    /**
-     * 修改绑定的菜单
-     * @param resources /
-     */
-    void updateMenu(Role resources);
 
     /**
      * 待条件分页查询

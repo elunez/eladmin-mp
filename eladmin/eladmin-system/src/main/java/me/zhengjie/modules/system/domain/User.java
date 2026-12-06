@@ -102,6 +102,22 @@ public class User extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "最后修改密码的时间", hidden = true)
     private Date pwdResetTime;
 
+    @TableField(exist = false)
+    @ApiModelProperty(value = "当前操作者是否允许编辑该用户", hidden = true)
+    private Boolean canEdit;
+
+    @TableField(exist = false)
+    @ApiModelProperty(value = "当前操作者是否允许删除该用户", hidden = true)
+    private Boolean canDelete;
+
+    @TableField(exist = false)
+    @ApiModelProperty(value = "当前操作者是否允许为该用户分配角色", hidden = true)
+    private Boolean canAssignRole;
+
+    @TableField(exist = false)
+    @ApiModelProperty(value = "当前操作者是否允许重置该用户密码", hidden = true)
+    private Boolean canResetPwd;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {

@@ -107,6 +107,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         if (CollUtil.isEmpty(menus)){
             List<Role> roles = roleService.findByUsersId(currentUserId);
             Set<Long> roleIds = roles.stream().map(Role::getId).collect(Collectors.toSet());
+            if (CollUtil.isEmpty(roleIds)) {
+                return Collections.emptyList();
+            }
             menus = new ArrayList<>(menuMapper.findByRoleIdsAndTypeNot(roleIds, 2));
             redisUtils.set(key, menus, 1, TimeUnit.DAYS);
         }

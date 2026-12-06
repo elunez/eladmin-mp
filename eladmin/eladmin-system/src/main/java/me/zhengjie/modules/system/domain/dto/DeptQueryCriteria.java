@@ -25,10 +25,13 @@ import java.util.List;
 * @date 2019-03-25
 */
 @Data
-public class DeptQueryCriteria{
+public class DeptQueryCriteria {
 
     @ApiModelProperty(value = "部门id集合")
     private List<Long> ids;
+
+    @ApiModelProperty(value = "查询场景对应的操作权限码（如 user:list/user:add/user:edit/dept:list）")
+    private String permission;
 
     @ApiModelProperty(value = "部门名称")
     private String name;

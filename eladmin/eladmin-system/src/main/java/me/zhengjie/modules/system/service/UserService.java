@@ -56,6 +56,13 @@ public interface UserService extends IService<User> {
     void update(User resources) throws Exception;
 
     /**
+     * 独立分配用户角色
+     * @param userId 目标用户ID
+     * @param roleIds 目标角色ID集合
+     */
+    void assignRoles(Long userId, Set<Long> roleIds);
+
+    /**
      * 删除用户
      * @param ids /
      */

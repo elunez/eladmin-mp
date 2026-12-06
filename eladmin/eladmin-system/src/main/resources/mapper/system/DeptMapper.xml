@@ -61,10 +61,4 @@
         from sys_dept
         where pid is null
     </select>
-
-    <select id="findByRoleId" resultType="me.zhengjie.modules.system.domain.Dept">
-        select d.dept_id as id, d.name, d.pid, d.sub_count, d.create_time, d.update_time, d.create_by, d.update_by, d.enabled, d.dept_sort
-        from sys_dept d, sys_roles_depts r
-        where d.dept_id = r.dept_id and r.role_id = #{roleId}
-    </select>
 </mapper>

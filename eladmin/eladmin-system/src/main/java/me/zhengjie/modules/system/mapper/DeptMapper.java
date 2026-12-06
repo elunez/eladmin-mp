@@ -22,7 +22,6 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import java.util.List;
-import java.util.Set;
 
 /**
 * @author Zheng Jie
@@ -36,8 +35,6 @@ public interface DeptMapper extends BaseMapper<Dept> {
     List<Dept> findByPid(@Param("pid") Long pid);
 
     List<Dept> findByPidIsNull();
-
-    Set<Dept> findByRoleId(@Param("roleId") Long roleId);
 
     @Select("select count(*) from sys_dept where pid = #{pid}")
     int countByPid(@Param("pid") Long pid);

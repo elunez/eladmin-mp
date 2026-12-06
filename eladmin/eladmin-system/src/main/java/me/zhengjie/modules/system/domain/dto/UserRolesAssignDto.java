@@ -13,22 +13,22 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-package me.zhengjie.modules.system.service;
+package me.zhengjie.modules.system.domain.dto;
 
-import me.zhengjie.modules.system.domain.User;
-import java.util.List;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+import javax.validation.constraints.NotNull;
+import java.io.Serializable;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
- * 数据权限服务类
- * @author Zheng Jie
- * @date 2020-05-07
+ * 用户角色分配请求体
  */
-public interface DataService {
+@Data
+public class UserRolesAssignDto implements Serializable {
 
-    /**
-     * 获取数据权限
-     * @param user /
-     * @return /
-     */
-    List<Long> getDeptIds(User user);
+    @NotNull(message = "角色ID集合不能为空")
+    @ApiModelProperty(value = "目标角色ID集合")
+    private Set<Long> roleIds = new LinkedHashSet<>();
 }

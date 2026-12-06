@@ -15,18 +15,19 @@
  */
 package me.zhengjie.modules.system.rest;
 
-import cn.hutool.core.lang.Dict;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import me.zhengjie.annotation.Log;
-import me.zhengjie.modules.system.domain.Role;
 import me.zhengjie.exception.BadRequestException;
-import me.zhengjie.modules.system.service.RoleService;
+import me.zhengjie.modules.system.domain.Role;
+import me.zhengjie.modules.system.domain.User;
 import me.zhengjie.modules.system.domain.dto.RoleQueryCriteria;
+import me.zhengjie.modules.system.service.AuthorizationService;
+import me.zhengjie.modules.system.service.DataScopePermissions;
+import me.zhengjie.modules.system.service.RoleService;
 import me.zhengjie.utils.PageResult;
-import me.zhengjie.utils.SecurityUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,10 +35,9 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * @author Zheng Jie
@@ -50,108 +50,88 @@ import java.util.stream.Collectors;
 public class RoleController {
 
     private final RoleService roleService;
+    private final AuthorizationService authorizationService;
 
     private static final String ENTITY_NAME = "role";
 
     @ApiOperation("获取单个role")
     @GetMapping(value = "/{id}")
     @PreAuthorize("@el.check('roles:list')")
-    public ResponseEntity<Role> findRoleById(@PathVariable Long id){
+    public ResponseEntity<Role> findRoleById(@PathVariable Long id) {
         return new ResponseEntity<>(roleService.findById(id), HttpStatus.OK);
     }
 
     @ApiOperation("导出角色数据")
     @GetMapping(value = "/download")
-    @PreAuthorize("@el.check('role:list')")
+    @PreAuthorize("@el.check('roles:list')")
     public void exportRole(HttpServletResponse response, RoleQueryCriteria criteria) throws IOException {
         roleService.download(roleService.queryAll(criteria), response);
     }
 
     @ApiOperation("返回全部的角色")
     @GetMapping(value = "/all")
-    @PreAuthorize("@el.check('roles:list','user:add','user:edit')")
-    public ResponseEntity<List<Role>> queryAllRole(){
-        return new ResponseEntity<>(roleService.queryAll(),HttpStatus.OK);
+    @PreAuthorize("@el.check('roles:list')")
+    public ResponseEntity<List<Role>> queryAllRole() {
+        return new ResponseEntity<>(roleService.queryAll(), HttpStatus.OK);
+    }
+
+    @ApiOperation("返回当前用户允许分配的目标角色列表")
+    @GetMapping(value = "/assignable")
+    @PreAuthorize("@el.check('user:add','user:edit','user:assignRole','roles:list')")
+    public ResponseEntity<List<Role>> queryAssignableRoles() {
+        User operator = authorizationService.getCurrentOperator();
+        return new ResponseEntity<>(authorizationService.getAssignableRoles(operator), HttpStatus.OK);
+    }
+
+    @ApiOperation("获取可选数据范围枚举")
+    @GetMapping(value = "/data-scopes")
+    @PreAuthorize("@el.check('roles:list')")
+    public ResponseEntity<List<Map<String, String>>> getDataScopeOptions() {
+        return new ResponseEntity<>(DataScopePermissions.getDataScopeOptions(), HttpStatus.OK);
     }
 
     @ApiOperation("查询角色")
     @GetMapping
     @PreAuthorize("@el.check('roles:list')")
-    public ResponseEntity<PageResult<Role>> queryRole(RoleQueryCriteria criteria){
+    public ResponseEntity<PageResult<Role>> queryRole(RoleQueryCriteria criteria) {
         Page<Object> page = new Page<>(criteria.getPage(), criteria.getSize());
-        return new ResponseEntity<>(roleService.queryAll(criteria, page),HttpStatus.OK);
-    }
-
-    @ApiOperation("获取用户级别")
-    @GetMapping(value = "/level")
-    public ResponseEntity<Object> getRoleLevel(){
-        return new ResponseEntity<>(Dict.create().set("level", getLevels()),HttpStatus.OK);
+        return new ResponseEntity<>(roleService.queryAll(criteria, page), HttpStatus.OK);
     }
 
     @Log("新增角色")
-    @ApiOperation("新增角色")
+    @ApiOperation("一站式新增角色（首版仅超级管理员维护）")
     @PostMapping
     @PreAuthorize("@el.check('roles:add')")
-    public ResponseEntity<Object> createRole(@Validated @RequestBody Role resources){
+    public ResponseEntity<Object> createRole(@Validated @RequestBody Role resources) {
+        authorizationService.requireAdmin(authorizationService.getCurrentOperator());
         if (resources.getId() != null) {
-            throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
+            throw new BadRequestException("A new " + ENTITY_NAME + " cannot already have an ID");
         }
-        checkLevel(resources.getLevel());
         roleService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
     @Log("修改角色")
-    @ApiOperation("修改角色")
+    @ApiOperation("一站式修改角色（首版仅超级管理员维护）")
     @PutMapping
     @PreAuthorize("@el.check('roles:edit')")
-    public ResponseEntity<Object> updateRole(@Validated(Role.Update.class) @RequestBody Role resources){
-        Role role = roleService.getById(resources.getId());
-        checkLevel(role.getLevel());
-        checkLevel(resources.getLevel());
+    public ResponseEntity<Object> updateRole(@Validated(Role.Update.class) @RequestBody Role resources) {
+        authorizationService.requireAdmin(authorizationService.getCurrentOperator());
         roleService.update(resources);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
-    @Log("修改角色菜单")
-    @ApiOperation("修改角色菜单")
-    @PutMapping(value = "/menu")
-    @PreAuthorize("@el.check('roles:edit')")
-    public ResponseEntity<Object> updateRoleMenu(@RequestBody Role resources){
-        Role role = roleService.getById(resources.getId());
-        checkLevel(role.getLevel());
-        roleService.updateMenu(resources);
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-    }
-
     @Log("删除角色")
-    @ApiOperation("删除角色")
+    @ApiOperation("删除角色（首版仅超级管理员维护）")
     @DeleteMapping
     @PreAuthorize("@el.check('roles:del')")
-    public ResponseEntity<Object> deleteRole(@RequestBody Set<Long> ids){
-        for (Long id : ids) {
-            Role role = roleService.getById(id);
-            checkLevel(role.getLevel());
+    public ResponseEntity<Object> deleteRole(@RequestBody Set<Long> ids) {
+        authorizationService.requireAdmin(authorizationService.getCurrentOperator());
+        if (ids == null || ids.isEmpty()) {
+            throw new BadRequestException("请选择需要删除的角色");
         }
-        // 验证是否被用户关联
         roleService.verification(ids);
         roleService.delete(ids);
         return new ResponseEntity<>(HttpStatus.OK);
-    }
-
-    /**
-     * 获取用户的角色级别
-     * @return /
-     */
-    private int getLevels(){
-        List<Integer> levels = roleService.findByUsersId(SecurityUtils.getCurrentUserId()).stream().map(Role::getLevel).collect(Collectors.toList());
-        return Collections.min(levels);
-    }
-
-    private void checkLevel(Integer level){
-        int min = getLevels();
-        if(level == null || level < min){
-            throw new BadRequestException("权限不足，你的角色级别：" + min + "，低于操作的角色级别：" + level);
-        }
     }
 }
