@@ -96,9 +96,8 @@ export default {
             this.appNames = ''
             this.$parent.crud.toQuery()
           })
-          .catch(err => {
+          .catch(() => {
             this.submitLoading = false
-            console.log('error:' + err.response.data.message)
           })
       }
     }

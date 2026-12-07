@@ -2,6 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.system.mapper.UserRoleMapper">
 
+    <!-- 批量写入关联关系记录 -->
     <insert id="insertData">
         insert into sys_users_roles (user_id, role_id)
         values
@@ -10,11 +11,13 @@
         </foreach>
     </insert>
 
+    <!-- 按单个用户 ID 删除关联记录 -->
     <delete id="deleteByUserId">
         delete from sys_users_roles
         where user_id = #{userId}
     </delete>
 
+    <!-- 按用户 ID 集合批量删除关联记录 -->
     <delete id="deleteByUserIds">
         delete from sys_users_roles
         where user_id in

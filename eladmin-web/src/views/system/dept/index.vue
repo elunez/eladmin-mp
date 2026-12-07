@@ -236,9 +236,8 @@ export default {
       }).then(() => {
         crudDept.edit(data).then(() => {
           this.crud.notify(this.dict.label.dept_status[val] + '成功', CRUD.NOTIFICATION_TYPE.SUCCESS)
-        }).catch(err => {
+        }).catch(() => {
           data.enabled = !data.enabled
-          console.log(err.response.data.message)
         })
       }).catch(() => {
         data.enabled = !data.enabled

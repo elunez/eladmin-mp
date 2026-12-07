@@ -2,6 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.system.mapper.RoleMenuMapper">
 
+    <!-- 批量写入关联关系记录 -->
     <insert id="insertData">
         insert into sys_roles_menus (role_id, menu_id)
         values
@@ -10,11 +11,13 @@
         </foreach>
     </insert>
 
+    <!-- 按单个角色 ID 删除关联记录 -->
     <delete id="deleteByRoleId">
         delete from sys_roles_menus
         where role_id = #{roleId}
     </delete>
 
+    <!-- 按角色 ID 集合批量删除关联记录 -->
     <delete id="deleteByRoleIds">
         delete from sys_roles_menus
         where role_id in
@@ -23,6 +26,7 @@
         </foreach>
     </delete>
 
+    <!-- 按菜单 ID 删除关联记录 -->
     <delete id="deleteByMenuId">
         delete from sys_roles_menus
         where menu_id = #{menuId}

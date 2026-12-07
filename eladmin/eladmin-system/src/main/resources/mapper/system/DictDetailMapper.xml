@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.system.mapper.DictDetailMapper">
+<!-- 实体基础结果映射 -->
 <resultMap id="BaseResultMap" type="vip.eladmin.modules.system.domain.DictDetail">
         <id column="detail_id" property="id" jdbcType="BIGINT"/>
         <result column="dict_id" property="dictId" jdbcType="BIGINT"/>
@@ -19,11 +20,13 @@
         </association>
     </resultMap>
 
+    <!-- 表通用查询列 -->
     <sql id="Base_Column_List">
         dd.detail_id, dd.dict_id, dd.label, dd.`value`, dd.tag_type, dd.`dict_sort`, dd.enabled,
         dd.create_by, dd.update_by, dd.create_time, dd.update_time, d.name
     </sql>
 
+    <!-- 按多条件动态查询列表 -->
     <select id="findAll" resultMap="BaseResultMap">
         select <include refid="Base_Column_List"/>
         from sys_dict_detail dd
@@ -42,6 +45,7 @@
         order by dd.dict_sort asc, dd.detail_id asc
     </select>
 
+    <!-- 按字典名称查询全部字典详情 -->
     <select id="findByDictName" resultMap="BaseResultMap">
         select <include refid="Base_Column_List"/>
         from sys_dict_detail dd
@@ -54,6 +58,7 @@
         order by dd.dict_sort asc, dd.detail_id asc
     </select>
 
+    <!-- 按字典 ID 集合批量查询字典详情 -->
     <select id="findByDictIds" resultMap="BaseResultMap">
         select <include refid="Base_Column_List"/>
         from sys_dict_detail dd
@@ -65,6 +70,7 @@
         order by dd.dict_id asc, dd.dict_sort asc, dd.detail_id asc
     </select>
 
+    <!-- 按字典 ID 集合批量删除字典明细 -->
     <delete id="deleteByDictBatchIds">
         delete from sys_dict_detail
         where dict_id in
