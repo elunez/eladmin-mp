@@ -23,11 +23,6 @@ import org.springframework.stereotype.Component;
 import java.sql.Timestamp;
 
 /**
- * @author Zheng Jie
- * @description
- * @date 2023-06-13
- **/
-/**
  * MyBatis-Plus 公共审计字段自动填充处理器（负责插入与更新时的操作人与时间）
  *
  * @author Zheng Jie
