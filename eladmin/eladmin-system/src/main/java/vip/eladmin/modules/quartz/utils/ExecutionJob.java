@@ -27,9 +27,7 @@ import vip.eladmin.utils.ThrowableUtil;
 import org.quartz.JobExecutionContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.scheduling.quartz.QuartzJobBean;
-import java.util.concurrent.*;
 
 /**
  * 参考人人开源，<a href="https://gitee.com/renrenio/renren-security">...</a>
@@ -41,9 +39,6 @@ public class ExecutionJob extends QuartzJobBean {
     private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
     private static final long SUB_JOB_STATUS_TTL_SECONDS = 300L;
-
-    // 此处仅供参考，可根据任务执行情况自定义线程池参数
-    private final ThreadPoolTaskExecutor executor = SpringBeanHolder.getBean("taskAsync");
 
     @Override
     public void executeInternal(JobExecutionContext context) {
@@ -64,10 +59,9 @@ public class ExecutionJob extends QuartzJobBean {
         long startTime = System.currentTimeMillis();
         log.setCronExpression(quartzJob.getCronExpression());
         try {
-            // 执行任务
+            // 直接在当前 Quartz 工作线程执行，避免二次提交 taskAsync 再阻塞 future.get() 导致双倍线程占用与死锁
             QuartzTaskRegistry taskRegistry = SpringBeanHolder.getBean(QuartzTaskRegistry.class);
-            Future<?> future = executor.submit(taskRegistry.resolve(quartzJob));
-            future.get();
+            taskRegistry.resolve(quartzJob).call();
             long times = System.currentTimeMillis() - startTime;
             log.setTime(times);
             if (StringUtils.isNotBlank(uuid)) {
