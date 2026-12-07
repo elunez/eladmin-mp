@@ -22,6 +22,7 @@ import vip.eladmin.config.properties.FileProperties;
 import vip.eladmin.domain.LocalStorage;
 import vip.eladmin.domain.dto.LocalStorageExportVo;
 import vip.eladmin.domain.dto.LocalStorageQueryCriteria;
+import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.mapper.LocalStorageMapper;
 import vip.eladmin.utils.*;
 import vip.eladmin.service.LocalStorageService;
@@ -84,6 +85,9 @@ public class LocalStorageServiceImpl extends ServiceImpl<LocalStorageMapper, Loc
     @Transactional(rollbackFor = Exception.class)
     public void update(LocalStorage resources) {
         LocalStorage localStorage = getById(resources.getId());
+        if (localStorage == null) {
+            throw new BadRequestException("文件记录不存在");
+        }
         localStorage.copy(resources);
         saveOrUpdate(localStorage);
     }
@@ -93,8 +97,11 @@ public class LocalStorageServiceImpl extends ServiceImpl<LocalStorageMapper, Loc
     public void deleteAll(Long[] ids) {
         for (Long id : ids) {
             LocalStorage storage = getById(id);
-            FileUtil.del(storage.getPath());
+            if (storage == null) {
+                continue;
+            }
             removeById(storage);
+            FileUtil.del(storage.getPath());
         }
     }
 

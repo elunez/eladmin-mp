@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.system.mapper.DeptMapper">
+
+    <!-- 部门基础结果映射 -->
     <resultMap id="BaseResultMap" type="vip.eladmin.modules.system.domain.Dept">
         <id column="dept_id" property="id"/>
         <result column="dept_sort" property="deptSort"/>
@@ -14,13 +16,15 @@
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
-    <sql id="BaseResultMap">
+    <!-- 部门通用查询列 -->
+    <sql id="Base_Column_List">
         dept_id, name, pid, sub_count, create_time, update_time, create_by, update_by, enabled, dept_sort
     </sql>
 
+    <!-- 按多条件动态查询部门列表 -->
     <select id="findAll" resultMap="BaseResultMap">
         select
-        <include refid="BaseResultMap"/>
+        <include refid="Base_Column_List"/>
         from sys_dept
         <where>
             <if test="criteria.ids != null and criteria.ids.size() > 0">
@@ -38,27 +42,31 @@
             <if test="criteria.pid != null">
                 and pid = #{criteria.pid}
             </if>
-            <if test="criteria.pidIsNull != null">
+            <if test="criteria.pidIsNull != null and criteria.pidIsNull">
                 and pid is null
             </if>
-            <if test="criteria.createTime != null and criteria.createTime.size() != 0">
+            <if test="criteria.createTime != null and criteria.createTime.size() >= 2">
                 and create_time between #{criteria.createTime[0]} and #{criteria.createTime[1]}
             </if>
         </where>
         order by dept_sort
     </select>
 
+    <!-- 按父部门 ID 查询下级部门（按排序号升序） -->
     <select id="findByPid" resultMap="BaseResultMap">
         select
-        <include refid="BaseResultMap"/>
+        <include refid="Base_Column_List"/>
         from sys_dept
         where pid = #{pid}
+        order by dept_sort
     </select>
 
+    <!-- 查询全部顶级部门（按排序号升序） -->
     <select id="findByPidIsNull" resultMap="BaseResultMap">
         select
-        <include refid="BaseResultMap"/>
+        <include refid="Base_Column_List"/>
         from sys_dept
         where pid is null
+        order by dept_sort
     </select>
 </mapper>

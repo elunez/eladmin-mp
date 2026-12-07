@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!DOCTYPE mapper PUBLIC "-//mybatis_deploy.org//DTD Mapper 3.0//EN" "http://mybatis_deploy.org/dtd/mybatis-3-mapper.dtd" >
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.maint.mapper.DeployMapper">
+
+    <!-- 部署详情结果映射（一对一关联应用、一对多关联服务器集群） -->
     <resultMap id="BaseResultMap" type="vip.eladmin.modules.maint.domain.Deploy">
         <id column="d_deploy_id" property="id"/>
         <result column="d_app_id" property="appId"/>
@@ -28,26 +30,30 @@
         </collection>
     </resultMap>
 
+    <!-- 部署与关联应用查询列 -->
     <sql id="Base_Column_List">
         deploy.deploy_id as d_deploy_id, deploy.app_id as d_app_id,deploy.create_by as d_create_by,deploy.update_by as d_update_by,deploy.create_time as d_create_time,deploy.update_time as d_update_time,
         app.app_id as a_app_id,app.name as a_name,app.port as a_port,app.upload_path as a_upload_path,app.deploy_path as a_deploy_path,app.backup_path as a_backup_path,app.start_script as a_start_script,app.deploy_script as a_deploy_script
     </sql>
 
+    <!-- 关联服务器查询列 -->
     <sql id="Server_Column_List">
         server.server_id as s_server_id,server.name as s_name,server.ip as s_ip,server.port as s_port,server.account as s_account,server.password as s_password
     </sql>
 
+    <!-- 部署动态过滤条件 -->
     <sql id="Where_sql">
         <where>
             <if test="criteria.appName != null and criteria.appName != ''">
                 and app.name like concat('%',#{criteria.appName},'%')
             </if>
-            <if test="criteria.createTime != null and criteria.createTime.size() != 0">
+            <if test="criteria.createTime != null and criteria.createTime.size() >= 2">
                 and deploy.create_time between #{criteria.createTime[0]} and #{criteria.createTime[1]}
             </if>
         </where>
     </sql>
 
+    <!-- 先按主表分页再左联服务器表，避免一对多联表造成分页行数膨胀 -->
     <select id="findAll" resultMap="BaseResultMap">
         select t.*,
         <include refid="Server_Column_List"/>
@@ -66,6 +72,7 @@
         order by t.d_deploy_id desc
     </select>
 
+    <!-- 统计符合条件的部署总数 -->
     <select id="countAll" resultType="java.lang.Long">
         select count(*)
         from mnt_deploy deploy
@@ -73,6 +80,7 @@
         <include refid="Where_sql"/>
     </select>
 
+    <!-- 按应用 ID 集合查询关联的部署 ID -->
     <select id="getIdByAppIds" resultType="java.lang.Long">
         select deploy.deploy_id
         from mnt_deploy deploy
@@ -82,6 +90,7 @@
         </foreach>
     </select>
 
+    <!-- 按部署 ID 查询完整部署、应用与服务器列表 -->
     <select id="getDeployById" resultMap="BaseResultMap">
         select
         <include refid="Base_Column_List"/>,

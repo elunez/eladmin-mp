@@ -27,29 +27,41 @@ import java.sql.Timestamp;
  * @description
  * @date 2023-06-13
  **/
+/**
+ * MyBatis-Plus 公共审计字段自动填充处理器（负责插入与更新时的操作人与时间）
+ *
+ * @author Zheng Jie
+ * @date 2023-06-12
+ */
 @Component
 public class MyMetaObjectHandler implements MetaObjectHandler {
 
     @Override
     public void insertFill(MetaObject metaObject) {
-        /* 创建时间 */
-        this.strictInsertFill(metaObject, "createTime", Timestamp.class, DateTime.now().toTimestamp());
-        this.strictInsertFill(metaObject, "updateTime", Timestamp.class, DateTime.now().toTimestamp());
-        /* 操作人 */
-        String username = "System";
-        try {username = SecurityUtils.getCurrentUsername();}catch (Exception ignored){}
+        Timestamp now = DateTime.now().toTimestamp();
+        String username = resolveCurrentUsername();
+        this.strictInsertFill(metaObject, "createTime", Timestamp.class, now);
+        this.strictInsertFill(metaObject, "updateTime", Timestamp.class, now);
         this.strictInsertFill(metaObject, "createBy", String.class, username);
         this.strictInsertFill(metaObject, "updateBy", String.class, username);
     }
 
     @Override
     public void updateFill(MetaObject metaObject) {
-        /* 更新时间 */
-        this.strictUpdateFill(metaObject, "updateTime", Timestamp.class, DateTime.now().toTimestamp());
-        /* 操作人 */
-        String username = "System";
-        try {username = SecurityUtils.getCurrentUsername();}catch (Exception ignored){}
-        this.strictUpdateFill(metaObject, "updateBy", String.class, username);
+        // 使用 setFieldValByName 强制覆盖，避免先查后改时原值非空导致 strictUpdateFill 静默跳过
+        this.setFieldValByName("updateTime", DateTime.now().toTimestamp(), metaObject);
+        this.setFieldValByName("updateBy", resolveCurrentUsername(), metaObject);
+    }
+
+    /**
+     * 获取当前认证用户名，非请求线程回退为 System
+     */
+    private String resolveCurrentUsername() {
+        try {
+            return SecurityUtils.getCurrentUsername();
+        } catch (Exception ignored) {
+            return "System";
+        }
     }
 }
 

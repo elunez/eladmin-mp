@@ -50,8 +50,10 @@ public class MybatisPlusConfig {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
         ElDataPermissionHandler dataPermissionHandler = new ElDataPermissionHandler(metadataCache, dataScopeProvider);
         interceptor.addInnerInterceptor(new AnnotationDataPermissionInterceptor(dataPermissionHandler, metadataCache));
-        // 添加 MySQL 分页拦截器
-        interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+        // 添加 MySQL 分页拦截器并限制单页最大条数，防止超大分页打爆内存
+        PaginationInnerInterceptor paginationInnerInterceptor = new PaginationInnerInterceptor(DbType.MYSQL);
+        paginationInnerInterceptor.setMaxLimit(1000L);
+        interceptor.addInnerInterceptor(paginationInnerInterceptor);
         return interceptor;
     }
 }

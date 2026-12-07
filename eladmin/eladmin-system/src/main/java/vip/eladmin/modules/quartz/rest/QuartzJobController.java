@@ -106,7 +106,11 @@ public class QuartzJobController {
     @PutMapping(value = "/{id}")
     @PreAuthorize("@el.check('timing:edit')")
     public ResponseEntity<Object> updateQuartzJobStatus(@PathVariable Long id){
-        quartzJobService.updateIsPause(quartzJobService.getById(id));
+        QuartzJob job = quartzJobService.getById(id);
+        if (job == null) {
+            throw new BadRequestException("定时任务不存在");
+        }
+        quartzJobService.updateIsPause(job);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
@@ -115,7 +119,11 @@ public class QuartzJobController {
     @PutMapping(value = "/exec/{id}")
     @PreAuthorize("@el.check('timing:edit')")
     public ResponseEntity<Object> executionQuartzJob(@PathVariable Long id){
-        quartzJobService.execution(quartzJobService.getById(id));
+        QuartzJob job = quartzJobService.getById(id);
+        if (job == null) {
+            throw new BadRequestException("定时任务不存在");
+        }
+        quartzJobService.execution(job);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 

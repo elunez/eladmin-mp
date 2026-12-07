@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.system.mapper.UserMapper">
+    <!-- 实体基础结果映射 -->
     <resultMap id="BaseResultMap" type="vip.eladmin.modules.system.domain.User">
         <id column="user_user_id" property="id"/>
         <result column="user_dept_id" property="deptId"/>
@@ -33,6 +34,7 @@
         </collection>
     </resultMap>
 
+    <!-- 表通用查询列 -->
     <sql id="Base_Column_List">
         u.user_id as user_user_id, u.dept_id as user_dept_id, u.username as user_username,
         u.nick_name as user_nick_name, u.email as user_email, u.phone as user_phone,
@@ -43,14 +45,17 @@
         d.dept_id as dept_id, d.name as dept_name
     </sql>
 
+    <!-- 可复用 SQL 片段：Job_Column_List -->
     <sql id="Job_Column_List">
         j.job_id as job_id, j.name as job_name
     </sql>
 
+    <!-- 可复用 SQL 片段：Role_Column_List -->
     <sql id="Role_Column_List">
         r.role_id as role_id, r.name as role_name
     </sql>
 
+    <!-- 可复用 SQL 片段：Whrer_Sql -->
     <sql id="Whrer_Sql">
         <where>
             <if test="criteria.id != null">
@@ -72,12 +77,13 @@
                 or u.email like concat('%', #{criteria.blurry}, '%')
                 )
             </if>
-            <if test="criteria.createTime != null and criteria.createTime.size() != 0">
+            <if test="criteria.createTime != null and criteria.createTime.size() >= 2">
                 and u.create_time between #{criteria.createTime[0]} and #{criteria.createTime[1]}
             </if>
         </where>
     </sql>
 
+    <!-- 按多条件动态查询列表 -->
     <select id="findAll" resultMap="BaseResultMap">
         select u.*,
         <include refid="Job_Column_List"/>,
@@ -100,12 +106,14 @@
         order by u.user_user_id desc
     </select>
 
+    <!-- 统计符合条件的记录总数 -->
     <select id="countAll" resultType="java.lang.Long">
         select count(*)
         from sys_user u
         <include refid="Whrer_Sql"/>
     </select>
 
+    <!-- 按用户名精确查询用户（含部门/角色/岗位关联） -->
     <select id="findByUsername" resultMap="BaseResultMap">
         select
         u.password user_password,
@@ -115,28 +123,33 @@
         where u.username = #{username}
     </select>
 
+    <!-- 按邮箱精确查询用户 -->
     <select id="findByEmail" resultType="vip.eladmin.modules.system.domain.User">
         select user_id as id, username from sys_user
         where email = #{email}
     </select>
 
+    <!-- 按手机号精确查询用户 -->
     <select id="findByPhone" resultType="vip.eladmin.modules.system.domain.User">
         select user_id as id, username from sys_user
         where phone = #{phone}
     </select>
 
+    <!-- 按角色 ID 查询关联数据 -->
     <select id="findByRoleId" resultType="vip.eladmin.modules.system.domain.User">
         SELECT u.user_id as id, u.username FROM sys_user u, sys_users_roles r
         WHERE u.user_id = r.user_id AND r.role_id = #{roleId}
         group by u.user_id
     </select>
 
+    <!-- 按菜单 ID 查询关联数据 -->
     <select id="findByMenuId" resultType="vip.eladmin.modules.system.domain.User">
         SELECT u.user_id as id, u.username FROM sys_user u, sys_users_roles ur, sys_roles_menus rm
         WHERE u.user_id = ur.user_id AND ur.role_id = rm.role_id AND rm.menu_id = #{menuId}
         group by u.user_id
     </select>
 
+    <!-- 统计引用指定岗位集合的用户数量 -->
     <select id="countByJobs" resultType="int">
         SELECT count(*) FROM sys_user u, sys_users_jobs j
         WHERE u.user_id = j.user_id AND j.job_id IN
@@ -145,6 +158,7 @@
         </foreach>
     </select>
 
+    <!-- 统计归属指定部门集合的用户数量 -->
     <select id="countByDepts" resultType="int">
         SELECT count(*) FROM sys_user u
         WHERE u.dept_id IN
@@ -153,6 +167,7 @@
         </foreach>
     </select>
 
+    <!-- 统计绑定指定角色集合的用户数量 -->
     <select id="countByRoles" resultType="int">
         SELECT count(*) FROM sys_user u, sys_users_roles r
         WHERE u.user_id = r.user_id AND r.role_id in
@@ -161,6 +176,7 @@
         </foreach>
     </select>
 
+    <!-- 批量重置指定用户的加密密码 -->
     <update id="resetPwd">
         update sys_user set password = #{password}, pwd_reset_time = #{resetTime}
         where user_id = #{id}
