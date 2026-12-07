@@ -113,6 +113,13 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
+        <!--Redisson 分布式锁（仅引入核心客户端，避免接管 Lettuce RedisConnectionFactory）-->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson</artifactId>
+            <version>3.17.1</version>
+        </dependency>
+
         <!-- Spring boot websocket -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -18,7 +18,6 @@ package vip.eladmin.modules.system.service.impl;
 import cn.hutool.core.date.BetweenFormatter.Level;
 import cn.hutool.core.date.DateUtil;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -63,7 +62,6 @@ import java.util.regex.Pattern;
  * @author Zheng Jie
  * @date 2020-05-02
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MonitorServiceImpl implements MonitorService {
