@@ -125,7 +125,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
      * @return 用户信息
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public User findById(long id) {
         String key = CacheKey.USER_ID + id;
         User user = redisUtils.get(key, User.class);
@@ -267,6 +266,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Transactional(rollbackFor = Exception.class)
     public void updateCenter(User resources) {
         User user = getById(resources.getId());
+        if (user == null) {
+            throw new BadRequestException("用户不存在");
+        }
         User user1 = userMapper.findByPhone(resources.getPhone());
         if (user1 != null && !user.getId().equals(user1.getId())) {
             throw new EntityExistException(User.class, "phone", resources.getPhone());

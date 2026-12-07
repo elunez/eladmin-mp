@@ -219,15 +219,33 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
         }
         Long oldPid = existing.getPid();
         Long newPid = resources.getPid();
-        if (resources.getPid() != null && resources.getId().equals(resources.getPid())) {
+        if (newPid != null && resources.getId().equals(newPid)) {
             throw new BadRequestException("上级不能为自己");
         }
-        Dept dept = getById(resources.getId());
-        resources.setId(dept.getId());
+        // 多级成环校验：防止将上级设置为自身任意后代节点导致递归栈溢出
+        Long parentId = newPid;
+        Set<Long> visited = new HashSet<>();
+        while (parentId != null) {
+            if (parentId.equals(resources.getId()) || !visited.add(parentId)) {
+                throw new BadRequestException("部门上级不能形成循环");
+            }
+            Dept parent = getById(parentId);
+            if (parent == null) {
+                break;
+            }
+            parentId = parent.getPid();
+        }
+        resources.setId(existing.getId());
         saveOrUpdate(resources);
         updateSubCnt(oldPid);
         updateSubCnt(newPid);
         delCaches(resources.getId());
+        if (oldPid != null) {
+            delCaches(oldPid);
+        }
+        if (newPid != null && !newPid.equals(oldPid)) {
+            delCaches(newPid);
+        }
     }
 
     /**
@@ -282,27 +300,6 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
             }
         }
         return deptSet;
-    }
-
-    /**
-     * 递归收集所有处于启用状态的部门及后代部门 ID
-     *
-     * @param deptList 起始部门列表
-     * @return 启用状态的部门 ID 列表
-     */
-    @Override
-    public List<Long> getDeptChildren(List<Dept> deptList) {
-        List<Long> list = new ArrayList<>();
-        deptList.forEach(dept -> {
-            if (dept != null && Boolean.TRUE.equals(dept.getEnabled())) {
-                List<Dept> depts = deptMapper.findByPid(dept.getId());
-                if (CollUtil.isNotEmpty(depts)) {
-                    list.addAll(getDeptChildren(depts));
-                }
-                list.add(dept.getId());
-            }
-        });
-        return list;
     }
 
     /**

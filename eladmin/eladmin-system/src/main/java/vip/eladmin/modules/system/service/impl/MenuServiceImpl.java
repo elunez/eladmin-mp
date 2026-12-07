@@ -20,6 +20,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import vip.eladmin.modules.security.service.UserCacheManager;
 import vip.eladmin.modules.system.domain.Menu;
 import vip.eladmin.modules.system.domain.Role;
 import vip.eladmin.modules.system.domain.User;
@@ -56,6 +57,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     private final UserMapper userMapper;
     private final RoleService roleService;
     private final RedisUtils redisUtils;
+    private final UserCacheManager userCacheManager;
 
     private static final String HTTP_PRE = "http://";
     private static final String HTTPS_PRE = "https://";
@@ -136,9 +138,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
                 throw new BadRequestException(BAD_REQUEST);
             }
         }
-        save(resources);
-        // 计算子节点数目
+        // 初始子节点数目为 0（须在落库前赋值）
         resources.setSubCount(0);
+        save(resources);
         // 更新父节点菜单数目
         updateSubCnt(resources.getPid());
     }
@@ -150,6 +152,9 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
             throw new BadRequestException("上级不能为自己");
         }
         Menu menu = getById(resources.getId());
+        if (menu == null) {
+            throw new BadRequestException("菜单不存在");
+        }
         if(resources.getIFrame()){
             if (!(resources.getPath().toLowerCase().startsWith(HTTP_PRE)||resources.getPath().toLowerCase().startsWith(HTTPS_PRE))) {
                 throw new BadRequestException(BAD_REQUEST);
@@ -278,7 +283,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
                 }
             }
         }
-        if(CollUtil.isNotEmpty(trees)){
+        if (CollUtil.isEmpty(trees)) {
             trees = menus.stream().filter(s -> !ids.contains(s.getId())).collect(Collectors.toList());
         }
         return trees;
@@ -334,7 +339,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         for (Menu menu : menus) {
             MenuExportVo vo = new MenuExportVo();
             vo.setTitle(menu.getTitle());
-            vo.setType(menu.getType() == null ? "目录" : menu.getType() == 1 ? "菜单" : "按钮");
+            vo.setType(menu.getType() == null || menu.getType() == 0 ? "目录" : menu.getType() == 1 ? "菜单" : "按钮");
             vo.setPermission(menu.getPermission());
             vo.setIFrame(Boolean.TRUE.equals(menu.getIFrame()) ? YES_STR : NO_STR);
             vo.setVisible(Boolean.TRUE.equals(menu.getHidden()) ? NO_STR : YES_STR);
@@ -358,8 +363,11 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
      */
     public void delCaches(Long id){
         List<User> users = userMapper.findByMenuId(id);
+        Set<Long> userIds = users.stream().map(User::getId).collect(Collectors.toSet());
         redisUtils.del(CacheKey.MENU_ID + id);
-        redisUtils.delByKeys(CacheKey.MENU_USER, users.stream().map(User::getId).collect(Collectors.toSet()));
+        redisUtils.delByKeys(CacheKey.MENU_USER, userIds);
+        redisUtils.delByKeys(CacheKey.ROLE_AUTH, userIds);
+        users.forEach(user -> userCacheManager.cleanUserCache(user.getUsername()));
         // 清除 Role 缓存
         List<Role> roles = roleService.findByMenuId(id);
         redisUtils.delByKeys(CacheKey.ROLE_ID, roles.stream().map(Role::getId).collect(Collectors.toSet()));

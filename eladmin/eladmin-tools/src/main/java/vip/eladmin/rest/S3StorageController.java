@@ -19,7 +19,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.annotation.Log;
 import vip.eladmin.config.AmzS3Config;
 import vip.eladmin.domain.S3Storage;
@@ -43,7 +42,6 @@ import java.util.Map;
  * @author 郑杰
  * @date 2025-06-19
  */
-@Slf4j
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/s3Storage")
@@ -78,6 +76,7 @@ public class S3StorageController {
     @Log("下载文件")
     @ApiOperation("下载文件")
     @GetMapping(value = "/download/{id}")
+    @PreAuthorize("@el.check('storage:list')")
     public ResponseEntity<Object> downloadS3Storage(@PathVariable Long id){
         Map<String,Object> map = new HashMap<>(1);
         S3Storage storage = s3StorageService.getById(id);

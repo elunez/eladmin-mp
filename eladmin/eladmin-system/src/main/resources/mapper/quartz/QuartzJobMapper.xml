@@ -2,6 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.quartz.mapper.QuartzJobMapper">
 
+    <!-- 定时任务基础结果映射 -->
     <resultMap id="BaseResultMap" type="vip.eladmin.modules.quartz.domain.QuartzJob">
         <id column="job_id" property="id" jdbcType="BIGINT"/>
         <result column="job_name" property="jobName" jdbcType="VARCHAR"/>
@@ -21,10 +22,12 @@
         <result column="update_by" property="updateBy" jdbcType="VARCHAR"/>
     </resultMap>
 
+    <!-- 通用查询列 -->
     <sql id="Base_Column_List">
         job_id, job_name, bean_name, method_name, params, cron_expression, is_pause, person_in_charge, email, sub_task, pause_after_failure, description, create_time, update_time, create_by, update_by
     </sql>
 
+    <!-- 按任务名称与创建时间范围查询定时任务 -->
     <select id="findAll" resultMap="BaseResultMap">
         SELECT
         <include refid="Base_Column_List"/>
@@ -33,13 +36,14 @@
             <if test="criteria.jobName != null and criteria.jobName != ''">
                 AND job_name LIKE CONCAT('%',#{criteria.jobName},'%')
             </if>
-            <if test="criteria.createTime != null and criteria.createTime.size() > 0">
-                AND update_time BETWEEN #{criteria.createTime[0]} AND #{criteria.createTime[1]}
+            <if test="criteria.createTime != null and criteria.createTime.size() >= 2">
+                AND create_time BETWEEN #{criteria.createTime[0]} AND #{criteria.createTime[1]}
             </if>
         </where>
         ORDER BY job_id DESC
     </select>
 
+    <!-- 查询所有未暂停的启停状态任务，供启动时恢复调度 -->
     <select id="findByIsPauseIsFalse" resultMap="BaseResultMap">
         SELECT
         <include refid="Base_Column_List"/>

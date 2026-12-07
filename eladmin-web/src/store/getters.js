@@ -1,3 +1,6 @@
+/**
+ * Vuex 全局快捷 Getters 映射
+ */
 const getters = {
   deployUploadApi: state => state.api.deployUploadApi,
   databaseUploadApi: state => state.api.databaseUploadApi,
@@ -10,7 +13,6 @@ const getters = {
   roles: state => state.user.roles,
   user: state => state.user.user,
   loadMenus: state => state.user.loadMenus,
-  addRouters: state => state.permission.addRouters,
   imagesUploadApi: state => state.api.imagesUploadApi,
   baseApi: state => state.api.baseApi,
   fileUploadApi: state => state.api.fileUploadApi,

@@ -269,22 +269,38 @@ public class DeployServiceImpl extends ServiceImpl<DeployMapper, Deploy> impleme
 
 	@Override
 	public String serverStatus(Deploy resources) {
-		Set<Server> servers = resources.getDeploys();
-		App app = resources.getApp();
+		if (resources == null || resources.getId() == null || resources.getId() < 1) {
+			throw new BadRequestException("请选择要查询的部署");
+		}
+		Deploy deployment = deployMapper.getDeployById(resources.getId());
+		if (deployment == null) {
+			throw new BadRequestException("部署信息不存在");
+		}
+		App app = deployment.getApp();
+		if (app == null || app.getPort() < 1 || app.getPort() > 65535) {
+			throw new BadRequestException("应用端口配置无效");
+		}
+		Set<Server> servers = deployment.getDeploys();
+		validateServers(servers);
 		for (Server server : servers) {
-			StringBuilder sb = new StringBuilder();
-			ExecuteShellUtil executeShellUtil = getExecuteShellUtil(server.getIp());
-			sb.append("服务器:").append(server.getName()).append("<br>应用:").append(app.getName());
-			boolean result = checkIsRunningStatus(app.getPort(), executeShellUtil);
-			if (result) {
-				sb.append("<br>正在运行");
-				sendMsg(sb.toString(), MsgType.INFO);
-			} else {
-				sb.append("<br>已停止!");
-				sendMsg(sb.toString(), MsgType.ERROR);
+			ExecuteShellUtil executeShellUtil = new ExecuteShellUtil(
+					server.getIp(), server.getAccount(), server.getPassword(), server.getPort());
+			try {
+				StringBuilder sb = new StringBuilder();
+				sb.append("服务器:").append(HtmlUtils.htmlEscape(Objects.toString(server.getName(), "")))
+						.append("<br>应用:").append(HtmlUtils.htmlEscape(Objects.toString(app.getName(), "")));
+				boolean result = checkIsRunningStatus(app.getPort(), executeShellUtil);
+				if (result) {
+					sb.append("<br>正在运行");
+					sendMsg(sb.toString(), MsgType.INFO);
+				} else {
+					sb.append("<br>已停止!");
+					sendMsg(sb.toString(), MsgType.ERROR);
+				}
+				log.info(sb.toString());
+			} finally {
+				executeShellUtil.close();
 			}
-			log.info(sb.toString());
-			executeShellUtil.close();
 		}
 		return "执行完毕";
 	}
@@ -342,32 +358,48 @@ public class DeployServiceImpl extends ServiceImpl<DeployMapper, Deploy> impleme
 	}
 
 	/**
-	 * 停止服务
-	 * @param resources /
-	 * @return /
+	 * 停止服务（仅信任数据库中的部署、应用端口与受管服务器配置）
+	 * @param resources 部署请求对象（仅使用 id）
+	 * @return 执行结果
 	 */
 	@Override
 	public String stopServer(Deploy resources) {
-		Set<Server> deploys = resources.getDeploys();
-		App app = resources.getApp();
+		if (resources == null || resources.getId() == null || resources.getId() < 1) {
+			throw new BadRequestException("请选择要停止的部署");
+		}
+		Deploy deployment = deployMapper.getDeployById(resources.getId());
+		if (deployment == null) {
+			throw new BadRequestException("部署信息不存在");
+		}
+		App app = deployment.getApp();
+		if (app == null || app.getPort() < 1 || app.getPort() > 65535) {
+			throw new BadRequestException("应用端口配置无效");
+		}
+		Set<Server> deploys = deployment.getDeploys();
+		validateServers(deploys);
 		for (Server deploy : deploys) {
-			StringBuilder sb = new StringBuilder();
-			ExecuteShellUtil executeShellUtil = getExecuteShellUtil(deploy.getIp());
-			sb.append("服务器:").append(deploy.getName()).append("<br>应用:").append(app.getName());
-			sendMsg("下发停止命令", MsgType.INFO);
-			//停止应用
-			stopApp(app.getPort(), executeShellUtil);
-			sleep(1);
-			boolean result = checkIsRunningStatus(app.getPort(), executeShellUtil);
-			if (result) {
-				sb.append("<br>关闭失败!");
-				sendMsg(sb.toString(), MsgType.ERROR);
-			} else {
-				sb.append("<br>关闭成功!");
-				sendMsg(sb.toString(), MsgType.INFO);
+			ExecuteShellUtil executeShellUtil = new ExecuteShellUtil(
+					deploy.getIp(), deploy.getAccount(), deploy.getPassword(), deploy.getPort());
+			try {
+				StringBuilder sb = new StringBuilder();
+				sb.append("服务器:").append(HtmlUtils.htmlEscape(Objects.toString(deploy.getName(), "")))
+						.append("<br>应用:").append(HtmlUtils.htmlEscape(Objects.toString(app.getName(), "")));
+				sendMsg("下发停止命令", MsgType.INFO);
+				// 停止应用
+				stopApp(app.getPort(), executeShellUtil);
+				sleep(1);
+				boolean result = checkIsRunningStatus(app.getPort(), executeShellUtil);
+				if (result) {
+					sb.append("<br>关闭失败!");
+					sendMsg(sb.toString(), MsgType.ERROR);
+				} else {
+					sb.append("<br>关闭成功!");
+					sendMsg(sb.toString(), MsgType.INFO);
+				}
+				log.info(sb.toString());
+			} finally {
+				executeShellUtil.close();
 			}
-			log.info(sb.toString());
-			executeShellUtil.close();
 		}
 		return "执行完毕";
 	}

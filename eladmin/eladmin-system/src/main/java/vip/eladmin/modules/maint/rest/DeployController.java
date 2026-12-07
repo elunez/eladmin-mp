@@ -19,7 +19,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.annotation.Log;
+import vip.eladmin.exception.BadRequestException;
 import vip.eladmin.modules.maint.domain.Deploy;
 import vip.eladmin.modules.maint.domain.dto.DeployQueryCriteria;
 import vip.eladmin.modules.maint.domain.dto.DeployRollbackRequest;
@@ -40,13 +42,14 @@ import java.io.File;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 /**
+* 运维部署管理接口
 * @author zhanghouying
 * @date 2019-08-24
 */
+@Slf4j
 @RestController
 @Api(tags = "运维：部署管理")
 @RequiredArgsConstructor
@@ -58,7 +61,7 @@ public class DeployController {
 
 	@ApiOperation("导出部署数据")
 	@GetMapping(value = "/download")
-	@PreAuthorize("@el.check('database:list')")
+	@PreAuthorize("@el.check('deploy:list')")
 	public void exportDeployData(HttpServletResponse response, DeployQueryCriteria criteria) throws IOException {
 		deployService.download(deployService.queryAll(criteria), response);
 	}
@@ -102,24 +105,30 @@ public class DeployController {
 	@ApiOperation(value = "上传文件部署")
 	@PostMapping(value = "/upload")
 	@PreAuthorize("@el.check('deploy:edit')")
-	public ResponseEntity<Object> uploadDeploy(@RequestBody MultipartFile file, HttpServletRequest request)throws Exception{
-		Long id = Long.valueOf(request.getParameter("id"));
-		String fileName = "";
-		if(file != null){
-			fileName = FileUtil.verifyFilename(file.getOriginalFilename());
-			File deployFile = new File(fileSavePath+fileName);
-			FileUtil.del(deployFile);
-			file.transferTo(deployFile);
-			//文件下一步要根据文件名字来
-			deployService.deploy(fileSavePath+fileName ,id);
-		}else{
-			System.out.println("没有找到相对应的文件");
+	public ResponseEntity<Object> uploadDeploy(@RequestParam("file") MultipartFile file, HttpServletRequest request) throws Exception {
+		if (file == null || file.isEmpty()) {
+			throw new BadRequestException("请上传部署文件");
 		}
-		System.out.println("文件上传的原名称为:"+ Objects.requireNonNull(file).getOriginalFilename());
-		Map<String,Object> map = new HashMap<>(2);
-		map.put("errno",0);
-		map.put("id",fileName);
-		return new ResponseEntity<>(map,HttpStatus.OK);
+		String idParam = request.getParameter("id");
+		if (idParam == null || idParam.trim().isEmpty()) {
+			throw new BadRequestException("缺少部署 ID");
+		}
+		Long id = Long.valueOf(idParam.trim());
+		String fileName = FileUtil.verifyFilename(file.getOriginalFilename());
+		File deployFile = new File(fileSavePath + fileName);
+		FileUtil.del(deployFile);
+		try {
+			file.transferTo(deployFile);
+			// 下一步根据文件名执行远程部署
+			deployService.deploy(fileSavePath + fileName, id);
+		} finally {
+			FileUtil.del(deployFile);
+		}
+		log.debug("部署文件上传完成: {}", fileName);
+		Map<String, Object> map = new HashMap<>(2);
+		map.put("errno", 0);
+		map.put("id", fileName);
+		return new ResponseEntity<>(map, HttpStatus.OK);
 	}
 
 	@Log("系统还原")

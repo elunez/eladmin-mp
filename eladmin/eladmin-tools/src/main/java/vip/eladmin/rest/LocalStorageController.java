@@ -63,6 +63,7 @@ public class LocalStorageController {
 
     @PostMapping
     @ApiOperation("上传文件")
+    @PreAuthorize("@el.check('storage:add')")
     public ResponseEntity<Object> createFile(@RequestParam String name, @RequestParam("file") MultipartFile file){
         localStorageService.create(name, file);
         return new ResponseEntity<>(HttpStatus.CREATED);

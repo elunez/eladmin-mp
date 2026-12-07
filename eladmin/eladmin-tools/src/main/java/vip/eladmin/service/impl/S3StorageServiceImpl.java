@@ -83,7 +83,7 @@ public class S3StorageServiceImpl extends ServiceImpl<S3StorageMapper, S3Storage
         for (Long id : ids) {
             String filePath = s3StorageMapper.selectFilePathById(id);
             if (filePath == null) {
-                System.err.println("未找到 ID 为 " + id + " 的文件记录，无法删除。");
+                log.warn("未找到 ID 为 {} 的文件记录，跳过删除", id);
                 continue;
             }
             try {
@@ -97,8 +97,8 @@ public class S3StorageServiceImpl extends ServiceImpl<S3StorageMapper, S3Storage
                 // 删除数据库数据
                 s3StorageMapper.deleteById(id);
             } catch (S3Exception e) {
-                // 处理 AWS 特定的异常
                 log.error("从 S3 删除文件时出错: {}", e.awsErrorDetails().errorMessage(), e);
+                throw new BadRequestException("从 S3 删除文件失败: " + e.awsErrorDetails().errorMessage());
             }
         }
     }
@@ -131,9 +131,9 @@ public class S3StorageServiceImpl extends ServiceImpl<S3StorageMapper, S3Storage
                 .build();
         // 创建 S3Storage 实例
         S3Storage s3Storage = new S3Storage();
-        try {
-            // 上传文件到 S3
-            s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+        try (java.io.InputStream inputStream = file.getInputStream()) {
+            // 上传文件到 S3（try-with-resources 确保输入流关闭）
+            s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(inputStream, file.getSize()));
             // 设置 S3Storage 属性
             s3Storage.setFileMimeType(FileUtil.getMimeType(originalName));
             s3Storage.setFileName(originalName);
@@ -144,7 +144,7 @@ public class S3StorageServiceImpl extends ServiceImpl<S3StorageMapper, S3Storage
             // 保存入库
             s3StorageMapper.insert(s3Storage);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new BadRequestException("上传文件失败: " + e.getMessage());
         }
         // 设置地址
         return s3Storage;
@@ -170,6 +170,7 @@ public class S3StorageServiceImpl extends ServiceImpl<S3StorageMapper, S3Storage
         ExcelUtil.exportExcel(list, S3StorageExportVo.class, response);
     }
 
+    @Override
     public Map<String, String> privateDownload(Long id) {
         S3Storage storage = s3StorageMapper.selectById(id);
         if (storage == null) {
@@ -182,26 +183,17 @@ public class S3StorageServiceImpl extends ServiceImpl<S3StorageMapper, S3Storage
                 .build();
         String base64Data;
         // 使用 try-with-resources 确保流能被自动关闭
-        // s3Client.getObject() 返回一个 ResponseInputStream，它是一个包含S3对象数据的输入流
         try (ResponseInputStream<GetObjectResponse> s3InputStream = s3Client.getObject(getObjectRequest)) {
-            // 使用 IOUtils.toByteArray 将输入流直接转换为字节数组
             byte[] fileBytes = IOUtils.toByteArray(s3InputStream);
-            // 使用 Java 内置的 Base64 编码器将字节数组转换为 Base64 字符串
             base64Data = Base64.getEncoder().encodeToString(fileBytes);
         } catch (S3Exception e) {
-            // 处理 AWS 特定的异常
             throw new BadRequestException("从 S3 下载文件时出错: " + e.awsErrorDetails().errorMessage());
         } catch (IOException e) {
-            // 处理通用的 IO 异常 (IOUtils.toByteArray 可能会抛出)
             throw new BadRequestException("读取 S3 输入流时出错: " + e.getMessage());
         }
-        // 构造返回数据
         Map<String, String> responseData = new HashMap<>();
-        // 文件名
         responseData.put("fileName", storage.getFileName());
-        // 文件类型
         responseData.put("fileMimeType", storage.getFileMimeType());
-        // 文件内容
         responseData.put("base64Data", base64Data);
         return responseData;
     }
@@ -234,9 +226,7 @@ public class S3StorageServiceImpl extends ServiceImpl<S3StorageMapper, S3Storage
      * @param bucketName 存储桶名称
      */
     private boolean createBucket(String bucketName) {
-        try {
-            // 使用 S3Waiter 等待存储桶创建完成
-            S3Waiter s3Waiter = s3Client.waiter();
+        try (S3Waiter s3Waiter = s3Client.waiter()) {
             CreateBucketRequest bucketRequest = CreateBucketRequest.builder()
                     .bucket(bucketName)
                     .acl(BucketCannedACL.PRIVATE)

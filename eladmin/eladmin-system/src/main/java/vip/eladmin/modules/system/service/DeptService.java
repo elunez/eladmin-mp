@@ -112,13 +112,6 @@ public interface DeptService extends IService<Dept> {
     Object buildTree(List<Dept> depts);
 
     /**
-     * 获取
-     * @param deptList 、
-     * @return 、
-     */
-    List<Long> getDeptChildren(List<Dept> deptList);
-
-    /**
      * 验证是否被角色或用户关联
      * @param depts /
      */

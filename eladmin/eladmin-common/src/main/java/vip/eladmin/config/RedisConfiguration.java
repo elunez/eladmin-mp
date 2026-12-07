@@ -19,9 +19,6 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONFactory;
 import com.alibaba.fastjson2.JSONWriter;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.codec.digest.MurmurHash3;
-import org.springframework.boot.autoconfigure.AutoConfigureBefore;
-import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.cache.Cache;
 import org.springframework.cache.annotation.CachingConfigurerSupport;
 import org.springframework.cache.annotation.EnableCaching;
@@ -50,7 +47,6 @@ import java.util.Map;
 @Slf4j
 @Configuration
 @EnableCaching
-@AutoConfigureBefore(RedisAutoConfiguration.class)
 public class RedisConfiguration extends CachingConfigurerSupport {
 
     // 自动识别json对象白名单配置（仅允许解析的包名，范围越小越安全）
@@ -119,10 +115,9 @@ public class RedisConfiguration extends CachingConfigurerSupport {
             for (int i = 0; i < params.length; i++) {
                 container.put(String.valueOf(i),params[i]);
             }
-            // 转为JSON字符串
+            // 转为 JSON 字符串并使用 SHA-256 摘要，避免 32 位哈希碰撞与平台默认编码差异
             String jsonString = JSON.toJSONString(container);
-            // 使用 MurmurHash 生成 hash
-            return Integer.toHexString(MurmurHash3.hash32x86(jsonString.getBytes()));
+            return cn.hutool.crypto.digest.DigestUtil.sha256Hex(jsonString);
         };
     }
 

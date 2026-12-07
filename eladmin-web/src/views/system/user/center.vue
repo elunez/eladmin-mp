@@ -23,7 +23,7 @@
               </li>
               <li>
                 <span class="user-label"><svg-icon icon-class="dept" /> 所属部门</span>
-                <span class="user-right" :title="user.dept.name">{{ user.dept.name }}</span>
+                <span class="user-right" :title="user.dept && user.dept.name">{{ user.dept ? user.dept.name : '' }}</span>
               </li>
               <li>
                 <span class="user-label"><svg-icon icon-class="phone" /> 手机号码</span>

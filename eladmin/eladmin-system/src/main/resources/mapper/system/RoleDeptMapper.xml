@@ -2,13 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.system.mapper.RoleDeptMapper">
 
-    <select id="findDeptIdsByRoleId" resultType="java.lang.Long">
-        select dept_id
-        from sys_roles_depts
-        where role_id = #{roleId}
-        order by dept_id asc
-    </select>
-
+    <!-- 批量查询多个角色绑定的部门 ID（去重） -->
     <select id="findDeptIdsByRoleIds" resultType="java.lang.Long">
         select distinct dept_id
         from sys_roles_depts
@@ -19,6 +13,7 @@
         order by dept_id asc
     </select>
 
+    <!-- 批量查询角色与部门的关联对 -->
     <select id="findRoleDeptPairsByRoleIds" resultType="java.util.HashMap">
         select role_id as roleId, dept_id as deptId
         from sys_roles_depts
@@ -29,6 +24,7 @@
         order by role_id asc, dept_id asc
     </select>
 
+    <!-- 批量插入角色与部门关联关系 -->
     <insert id="insertData">
         insert into sys_roles_depts (role_id, dept_id)
         values
@@ -37,11 +33,13 @@
         </foreach>
     </insert>
 
+    <!-- 按单个角色 ID 删除其全部部门关联 -->
     <delete id="deleteByRoleId">
         delete from sys_roles_depts
         where role_id = #{roleId}
     </delete>
 
+    <!-- 批量按角色 ID 集合删除部门关联 -->
     <delete id="deleteByRoleIds">
         delete from sys_roles_depts
         where role_id in
@@ -50,6 +48,7 @@
         </foreach>
     </delete>
 
+    <!-- 统计指定部门集合被角色引用的次数 -->
     <select id="countByDeptIds" resultType="int">
         select count(*)
         from sys_roles_depts

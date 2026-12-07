@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.mapper.ColumnInfoMapper">
+    <!-- 实体基础结果映射 -->
     <resultMap id="BaseResultMap" type="vip.eladmin.domain.ColumnInfo">
         <id column="column_id" property="id"/>
         <result column="table_name" property="tableName"/>
@@ -17,10 +18,12 @@
         <result column="dict_name" property="dictName"/>
     </resultMap>
 
+    <!-- 表通用查询列 -->
     <sql id="Base_Column_List">
         column_id, table_name, column_name, column_type, key_type, extra, remark, not_null, list_show, form_show, form_type, query_type, dict_name
     </sql>
 
+    <!-- 查询当前库下符合条件的数据表元信息 -->
     <select id="getTables" resultType="vip.eladmin.domain.dto.TableInfo">
         select table_name, create_time, engine, table_collation as coding, table_comment as remark
         from information_schema.tables
@@ -29,6 +32,7 @@
         order by create_time desc
     </select>
 
+    <!-- 查询语句：findByTableNameOrderByIdAsc -->
     <select id="findByTableNameOrderByIdAsc" resultMap="BaseResultMap">
         select
         <include refid="Base_Column_List"/>
@@ -37,6 +41,7 @@
         order by column_id
     </select>
 
+    <!-- 查询指定数据表的字段结构元信息 -->
     <select id="getColumns" resultMap="BaseResultMap">
         select column_name, if(is_nullable = 'NO', 1, 0) not_null,
                data_type as column_type, column_comment as remark,

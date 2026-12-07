@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.system.mapper.DictMapper">
+    <!-- 实体基础结果映射 -->
     <resultMap id="BaseResultMap" type="vip.eladmin.modules.system.domain.Dict">
         <id column="dict_id" property="id" jdbcType="BIGINT"/>
         <result column="name" property="name" jdbcType="VARCHAR"/>
@@ -11,10 +12,12 @@
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
+    <!-- 表通用查询列 -->
     <sql id="Base_Column_List">
         d.dict_id, d.name, d.description, d.create_by, d.update_by, d.create_time, d.update_time
     </sql>
 
+    <!-- 按多条件动态查询列表 -->
     <select id="findAll" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         from sys_dict d

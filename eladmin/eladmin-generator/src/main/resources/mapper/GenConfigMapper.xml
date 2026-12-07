@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.mapper.GenConfigMapper">
+    <!-- 实体基础结果映射 -->
     <resultMap id="BaseResultMap" type="vip.eladmin.domain.GenConfig">
         <id column="config_id" property="id"/>
         <result column="table_name" property="tableName"/>
@@ -14,16 +15,19 @@
         <result column="cover" property="cover"/>
     </resultMap>
 
+    <!-- 表通用查询列 -->
     <sql id="Base_Column_List">
         config_id, table_name, api_alias, pack, module_name, path, api_path, author, prefix, cover
     </sql>
 
+    <!-- 按表名查询代码生成配置 -->
     <select id="findByTableName" resultMap="BaseResultMap">
         SELECT
         <include refid="Base_Column_List"/>
         FROM code_config
         WHERE table_name = #{tableName}
     </select>
+    <!-- 查询语句：findTableComment -->
     <select id="findTableComment" resultType="java.lang.String">
         SELECT COALESCE(table_comment, '')
         FROM information_schema.tables

@@ -2,6 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
 <mapper namespace="vip.eladmin.modules.maint.mapper.DeployServerMapper">
 
+    <!-- 批量写入关联关系记录 -->
     <insert id="insertData">
         insert into mnt_deploy_server (deploy_id, server_id)
         values
@@ -10,11 +11,13 @@
         </foreach>
     </insert>
 
+    <!-- 按部署 ID 删除关联记录 -->
     <delete id="deleteByDeployId">
         delete from mnt_deploy_server
         where deploy_id = #{deployId}
     </delete>
 
+    <!-- 按部署 ID 集合批量删除关联记录 -->
     <delete id="deleteByDeployIds">
         delete from mnt_deploy_server
         where deploy_id in
@@ -23,6 +26,7 @@
         </foreach>
     </delete>
 
+    <!-- 按服务器 ID 集合批量删除关联记录 -->
     <delete id="deleteByServerIds">
         delete from mnt_deploy_server
         where server_id in

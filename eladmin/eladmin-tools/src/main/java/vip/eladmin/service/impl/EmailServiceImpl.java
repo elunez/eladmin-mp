@@ -66,7 +66,6 @@ public class EmailServiceImpl extends ServiceImpl<EmailConfigMapper, EmailConfig
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void send(EmailDto emailDto, EmailConfig emailConfig){
         if(emailConfig.getId() == null){
             throw new BadRequestException("请先配置，再操作");
@@ -86,8 +85,8 @@ public class EmailServiceImpl extends ServiceImpl<EmailConfigMapper, EmailConfig
         account.setSslEnable(true);
         // 使用STARTTLS安全连接
         account.setStarttlsEnable(true);
-        // 解决jdk8之后默认禁用部分tls协议，导致邮件发送失败的问题
-        account.setSslProtocols("TLSv1 TLSv1.1 TLSv1.2");
+        // 仅启用安全的现代 TLS 协议版本
+        account.setSslProtocols("TLSv1.2 TLSv1.3");
         String content = emailDto.getContent();
         // 发送
         try {
