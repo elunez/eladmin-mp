@@ -28,14 +28,6 @@ import java.util.Set;
 public interface RoleDeptMapper {
 
     /**
-     * 查询单个角色绑定的自定义部门 ID 集合
-     *
-     * @param roleId 角色 ID
-     * @return 自定义部门 ID 集合
-     */
-    Set<Long> findDeptIdsByRoleId(@Param("roleId") Long roleId);
-
-    /**
      * 批量查询多个角色绑定的自定义部门 ID 并集
      *
      * @param roleIds 角色 ID 集合
