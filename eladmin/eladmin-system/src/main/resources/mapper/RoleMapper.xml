@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="vip.eladmin.system.mapper.RoleMapper">
+    <!-- 实体基础结果映射 -->
+    <resultMap id="BaseResultMap" type="vip.eladmin.system.model.entity.Role">
+        <id column="role_role_id" property="id"/>
+        <result column="role_name" property="name"/>
+        <result column="role_data_scope" property="dataScope"/>
+        <result column="role_assignable_role_ids" property="assignableRoleIdsRaw"/>
+        <result column="role_description" property="description"/>
+        <result column="role_create_by" property="createBy"/>
+        <result column="role_update_by" property="updateBy"/>
+        <result column="role_create_time" property="createTime"/>
+        <result column="role_update_time" property="updateTime"/>
+        <collection property="menus" ofType="vip.eladmin.system.model.entity.Menu">
+            <id column="menu_id" property="id"/>
+            <result column="menu_title" property="title"/>
+            <result column="menu_permission" property="permission"/>
+        </collection>
+    </resultMap>
+
+    <!-- 表通用查询列 -->
+    <sql id="Base_Column_List">
+        role.role_id as role_role_id, role.name as role_name, role.data_scope as role_data_scope,
+        role.assignable_role_ids as role_assignable_role_ids, role.description as role_description,
+        role.create_by as role_create_by, role.update_by as role_update_by,
+        role.create_time as role_create_time, role.update_time as role_update_time
+    </sql>
+
+    <!-- 可复用 SQL 片段：Menu_Column_List -->
+    <sql id="Menu_Column_List">
+        menu.menu_id as menu_id, menu.title as menu_title, menu.permission as menu_permission
+    </sql>
+
+    <!-- 动态过滤条件片段 -->
+    <sql id="Where_sql">
+        <where>
+            <if test="criteria.blurry != null and criteria.blurry != ''">
+                and (
+                role.name like concat('%', #{criteria.blurry}, '%')
+                or role.description like concat('%', #{criteria.blurry}, '%')
+                )
+            </if>
+            <if test="criteria.createTime != null and criteria.createTime.size() >= 2">
+                and role.create_time between #{criteria.createTime[0]} and #{criteria.createTime[1]}
+            </if>
+        </where>
+    </sql>
+
+    <!-- 查询语句：queryAll -->
+    <select id="queryAll" resultType="vip.eladmin.system.model.entity.Role">
+        select role_id as id, name, data_scope as dataScope,
+               assignable_role_ids as assignableRoleIdsRaw, description
+        from sys_role order by role_id asc
+    </select>
+
+    <!-- 按多条件动态查询列表 -->
+    <select id="findAll" resultMap="BaseResultMap">
+        select role.*,
+        <include refid="Menu_Column_List"/>
+        from (
+        select
+        <include refid="Base_Column_List"/>
+        from sys_role role
+        <include refid="Where_sql"/>
+        order by role.role_id asc
+        <if test="criteria.offset != null">
+            limit #{criteria.offset}, #{criteria.size}
+        </if>
+        ) role
+        left join sys_roles_menus srm on role.role_role_id = srm.role_id
+        left join sys_menu menu on menu.menu_id = srm.menu_id
+        order by role.role_role_id asc
+    </select>
+
+    <!-- 统计符合条件的记录总数 -->
+    <select id="countAll" resultType="java.lang.Long">
+        select count(*)
+        from sys_role role
+        <include refid="Where_sql"/>
+    </select>
+
+    <!-- 按名称精确查询 -->
+    <select id="findByName" resultType="vip.eladmin.system.model.entity.Role">
+        select role_id as id from sys_role
+        where name = #{name}
+    </select>
+
+    <!-- 按主键 ID 查询详情 -->
+    <select id="findById" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>,
+        <include refid="Menu_Column_List"/>
+        from sys_role role
+        left join sys_roles_menus srm on role.role_id = srm.role_id
+        left join sys_menu menu on menu.menu_id = srm.menu_id
+        where role.role_id = #{roleId}
+    </select>
+
+    <!-- 按用户 ID 查询关联数据 -->
+    <select id="findByUserId" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>,
+        <include refid="Menu_Column_List"/>
+        from sys_role role
+        left join sys_roles_menus srm on role.role_id = srm.role_id
+        left join sys_menu menu on menu.menu_id = srm.menu_id
+        left join sys_users_roles ur on role.role_id = ur.role_id
+        WHERE role.role_id = ur.role_id AND ur.user_id = #{userId}
+    </select>
+</mapper>
