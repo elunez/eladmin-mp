@@ -3,7 +3,7 @@
     <parent>
         <artifactId>eladmin</artifactId>
         <groupId>vip.eladmin</groupId>
-        <version>1.2</version>
+        <version>1.3</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -20,7 +20,7 @@
         <dependency>
             <groupId>vip.eladmin</groupId>
             <artifactId>eladmin-logging</artifactId>
-            <version>1.2</version>
+            <version>1.3</version>
         </dependency>
 
         <!--邮件依赖-->
