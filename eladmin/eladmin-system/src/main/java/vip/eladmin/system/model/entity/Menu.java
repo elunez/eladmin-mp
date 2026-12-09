@@ -57,25 +57,29 @@ public class Menu extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "菜单标题")
     private String title;
 
-    @TableField(value = "name")
+    @TableField(value = "name", updateStrategy = FieldStrategy.IGNORED)
     @ApiModelProperty(value = "菜单组件名称")
     private String componentName;
 
     @ApiModelProperty(value = "排序")
     private Integer menuSort = 999;
 
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
     @ApiModelProperty(value = "组件路径")
     private String component;
 
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
     @ApiModelProperty(value = "路由地址")
     private String path;
 
     @ApiModelProperty(value = "菜单类型，目录、菜单、按钮")
     private Integer type;
 
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
     @ApiModelProperty(value = "权限标识")
     private String permission;
 
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
     @ApiModelProperty(value = "菜单图标")
     private String icon;
 
@@ -115,12 +119,12 @@ public class Menu extends BaseEntity implements Serializable {
 
     @ApiModelProperty(value = "是否有子节点")
     public Boolean getHasChildren() {
-        return subCount > 0;
+        return subCount == null ? null : subCount > 0;
     }
 
     @ApiModelProperty(value = "是否为叶子")
     public Boolean getLeaf() {
-        return subCount <= 0;
+        return subCount == null ? null : subCount <= 0;
     }
 
     @ApiModelProperty(value = "标签名称")

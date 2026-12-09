@@ -174,6 +174,55 @@ class MenuControllerAuthorizationTest {
         assertEquals("menu:list", authorities.get(1).getAuthority());
     }
 
+    @Test
+    void rejectsMountingUnderButtonAndDowngradingParentToButton() {
+        Menu buttonParent = buildMenu(53L, "用户新增", "user:add", 2);
+        Menu childReq = buildMenu(null, "非法子项", "user:sub", 2);
+        childReq.setPid(53L);
+        when(menuMapper.findByTitle("非法子项")).thenReturn(null);
+        when(menuMapper.selectById(53L)).thenReturn(buttonParent);
+
+        assertThrows(BadRequestException.class, () -> realMenuService.create(childReq));
+
+        Menu existingMenu = buildMenu(2L, "用户管理", "user:list", 1);
+        Menu toButtonReq = buildMenu(2L, "用户管理", "user:list", 2);
+        when(menuMapper.selectById(2L)).thenReturn(existingMenu);
+        when(menuMapper.countByPid(2L)).thenReturn(3);
+
+        assertThrows(BadRequestException.class, () -> realMenuService.update(toButtonReq));
+    }
+
+    @Test
+    void normalizeButtonClearsRedundantFieldsAndBuildTreePreservesOrphanMatches() {
+        Menu buttonReq = buildMenu(null, " 测试按钮 ", " test:btn ", 2);
+        buttonReq.setIcon("user");
+        buttonReq.setPath("invalid-path");
+        buttonReq.setComponent("system/user/index");
+        buttonReq.setComponentName("User");
+        buttonReq.setIFrame(true);
+        buttonReq.setCache(true);
+        buttonReq.setHidden(true);
+        when(menuMapper.findByTitle("测试按钮")).thenReturn(null);
+
+        assertDoesNotThrow(() -> realMenuService.create(buttonReq));
+        assertNull(buttonReq.getIcon());
+        assertNull(buttonReq.getPath());
+        assertNull(buttonReq.getComponent());
+        assertNull(buttonReq.getComponentName());
+        assertEquals("test:btn", buttonReq.getPermission());
+        assertFalse(buttonReq.getIFrame());
+        assertFalse(buttonReq.getCache());
+        assertFalse(buttonReq.getHidden());
+
+        Menu rootDir = buildMenu(1L, "系统管理", null, 0);
+        Menu orphanBtn = buildMenu(53L, "新增用户", "user:add", 2);
+        orphanBtn.setPid(99L);
+        List<Menu> tree = realMenuService.buildTree(Arrays.asList(rootDir, orphanBtn));
+        assertEquals(2, tree.size());
+        assertEquals(1L, tree.get(0).getId());
+        assertEquals(53L, tree.get(1).getId());
+    }
+
     private User buildUser(Long id, String username, boolean isAdmin) {
         User user = new User();
         user.setId(id);

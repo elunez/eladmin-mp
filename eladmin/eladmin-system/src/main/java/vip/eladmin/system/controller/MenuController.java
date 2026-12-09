@@ -67,6 +67,14 @@ public class MenuController {
         return new ResponseEntity<>(menuService.buildMenus(menus),HttpStatus.OK);
     }
 
+    @ApiOperation("返回全部菜单树")
+    @GetMapping(value = "/tree")
+    @PreAuthorize("@el.check('menu:list','roles:list')")
+    public ResponseEntity<List<Menu>> queryMenuTree() throws Exception {
+        List<Menu> menus = menuService.queryAll(new MenuQueryCriteria(), false);
+        return new ResponseEntity<>(menuService.buildTree(menus), HttpStatus.OK);
+    }
+
     @ApiOperation("返回全部的菜单")
     @GetMapping(value = "/lazy")
     @PreAuthorize("@el.check('menu:list','roles:list')")
@@ -80,7 +88,10 @@ public class MenuController {
     public ResponseEntity<Object> childMenu(@RequestParam Long id){
         Set<Menu> menuSet = new HashSet<>();
         List<Menu> menuList = menuService.getMenus(id);
-        menuSet.add(menuService.getById(id));
+        Menu current = menuService.getById(id);
+        if (current != null) {
+            menuSet.add(current);
+        }
         menuSet = menuService.getChildMenus(menuList, menuSet);
         Set<Long> ids = menuSet.stream().map(Menu::getId).collect(Collectors.toSet());
         return new ResponseEntity<>(ids,HttpStatus.OK);
@@ -90,8 +101,11 @@ public class MenuController {
     @ApiOperation("查询菜单")
     @PreAuthorize("@el.check('menu:list')")
     public ResponseEntity<PageResult<Menu>> queryMenu(MenuQueryCriteria criteria) throws Exception {
-        List<Menu> menuList = menuService.queryAll(criteria, true);
-        return new ResponseEntity<>(PageUtil.toPage(menuList),HttpStatus.OK);
+        List<Menu> menuList = menuService.queryAll(criteria, false);
+        if (criteria.getPid() != null) {
+            return new ResponseEntity<>(PageUtil.toPage(menuList), HttpStatus.OK);
+        }
+        return new ResponseEntity<>(PageUtil.toPage(menuService.buildTree(menuList)), HttpStatus.OK);
     }
 
     @ApiOperation("查询菜单:根据ID获取同级与上级数据")
@@ -151,11 +165,16 @@ public class MenuController {
         }
         Set<Menu> menuSet = new HashSet<>();
         for (Long id : ids) {
-            List<Menu> menuList = menuService.getMenus(id);
-            menuSet.add(menuService.getById(id));
-            menuSet = menuService.getChildMenus(menuList, menuSet);
+            Menu current = menuService.getById(id);
+            if (current != null) {
+                List<Menu> menuList = menuService.getMenus(id);
+                menuSet.add(current);
+                menuSet = menuService.getChildMenus(menuList, menuSet);
+            }
         }
-        menuService.delete(menuSet);
+        if (!menuSet.isEmpty()) {
+            menuService.delete(menuSet);
+        }
         return new ResponseEntity<>(HttpStatus.OK);
     }
 }

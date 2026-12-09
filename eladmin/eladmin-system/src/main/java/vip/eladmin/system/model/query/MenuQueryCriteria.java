@@ -38,4 +38,7 @@ public class MenuQueryCriteria {
 
     @ApiModelProperty(value = "PID")
     private Long pid;
+
+    @ApiModelProperty(value = "菜单类型")
+    private Integer type;
 }

@@ -39,8 +39,12 @@
                 and (
                     title like concat('%',#{criteria.blurry},'%')
                     or name like concat('%',#{criteria.blurry},'%')
+                    or component like concat('%',#{criteria.blurry},'%')
                     or permission like concat('%',#{criteria.blurry},'%')
                 )
+            </if>
+            <if test="criteria.type != null">
+                and type = #{criteria.type}
             </if>
             <if test="criteria.pidIsNull != null and criteria.pidIsNull">
                 and pid is null
