@@ -40,6 +40,8 @@ public interface RoleMapper extends BaseMapper<Role> {
 
     Role findByName(@Param("name") String name);
 
+    Role findByCode(@Param("code") String code);
+
     List<Role> findByUserId(@Param("userId") Long userId);
 
     @Select("SELECT role.role_id as id FROM sys_role role, sys_roles_menus rm " +

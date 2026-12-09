@@ -18,6 +18,7 @@ package vip.eladmin.system.service;
 import vip.eladmin.system.model.entity.Role;
 import vip.eladmin.system.model.entity.User;
 import vip.eladmin.common.model.ActionDataScope;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -37,7 +38,12 @@ public interface AuthorizationService {
     boolean isAdmin(User operator);
 
     /**
-     * 校验当前操作人必须为超级管理员（用于首版角色定义与规则维护）
+     * 判断指定角色集合中是否包含超级管理员角色（{@code super_admin}）
+     */
+    boolean isAdminRoles(Collection<Role> roles);
+
+    /**
+     * 校验当前操作人必须为超级管理员（用于角色、菜单定义与规则维护）
      */
     void requireAdmin(User operator);
 

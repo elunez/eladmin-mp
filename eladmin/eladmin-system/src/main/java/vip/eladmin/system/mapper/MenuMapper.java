@@ -36,6 +36,8 @@ public interface MenuMapper extends BaseMapper<Menu> {
 
     LinkedHashSet<Menu> findByRoleIdsAndTypeNot(@Param("roleIds") Set<Long> roleIds, @Param("type") Integer type);
 
+    List<Menu> findByTypeNotOrderByMenuSortAsc(@Param("type") Integer type);
+
     List<Menu> findByPidIsNullOrderByMenuSort();
 
     List<Menu> findByPidOrderByMenuSort(@Param("pid") Long pid);

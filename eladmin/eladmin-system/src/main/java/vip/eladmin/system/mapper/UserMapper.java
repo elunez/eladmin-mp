@@ -182,4 +182,20 @@ public interface UserMapper extends BaseMapper<User> {
      * @return 受影响行数
      */
     int resetPwd(@Param("id") Long id, @Param("password") String password, @Param("resetTime") Date resetTime);
+
+    /**
+     * 统计持有指定角色编码且处于启用状态的用户数量（用于禁止禁用或移除最后一个超级管理员）
+     *
+     * @param roleCode 角色编码
+     * @return 启用用户数量
+     */
+    int countEnabledByRoleCode(@Param("roleCode") String roleCode);
+
+    /**
+     * 按角色编码查询关联的用户 ID 列表（用于超管菜单缓存清理）
+     *
+     * @param roleCode 角色编码
+     * @return 用户 ID 列表
+     */
+    List<Long> findIdsByRoleCode(@Param("roleCode") String roleCode);
 }

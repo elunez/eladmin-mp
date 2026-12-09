@@ -1,5 +1,6 @@
 package vip.eladmin.system.service;
 
+import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.model.entity.Dept;
 import vip.eladmin.system.model.entity.Menu;
@@ -189,6 +190,29 @@ class AuthorizationServiceImplTest {
     }
 
     @Test
+    void preventsDisablingDemotingOrDeletingLastEnabledSuperAdmin() {
+        User superAdmin = user(1L, "admin", 2L, true);
+        Role superAdminRole = role(1L, "超级管理员", ElConstant.SUPER_ADMIN_ROLE, DataScopeEnum.ALL, null);
+        Role normalRole = role(2L, "普通用户", "user", DataScopeEnum.DEPT, null);
+
+        User disableReq = user(1L, "admin", 2L, true);
+        disableReq.setEnabled(false);
+        when(userMapper.countEnabledByRoleCode(ElConstant.SUPER_ADMIN_ROLE)).thenReturn(1);
+        assertThrows(BadRequestException.class, () ->
+                service.checkUserUpdate(superAdmin, superAdmin, Collections.singletonList(superAdminRole), disableReq));
+
+        User anotherAdmin = user(9L, "admin2", 2L, true);
+        when(roleMapper.selectBatchIds(Collections.singleton(2L))).thenReturn(Collections.singletonList(normalRole));
+        assertThrows(BadRequestException.class, () ->
+                service.checkUserAssignRoles(superAdmin, anotherAdmin,
+                        Collections.singletonList(superAdminRole), Collections.singleton(2L)));
+
+        when(roleMapper.findByUserId(9L)).thenReturn(Collections.singletonList(superAdminRole));
+        assertThrows(BadRequestException.class, () ->
+                service.checkUserDelete(superAdmin, Collections.singletonList(anotherAdmin)));
+    }
+
+    @Test
     void parsesAndJoinsCommaSeparatedAssignableRoleIdsCleanly() {
         assertEquals(new LinkedHashSet<>(Arrays.asList(2L, 5L, 9L)), Role.parseIdList(" 2, 5 ,9, "));
         assertTrue(Role.parseIdList(null).isEmpty());
@@ -218,8 +242,10 @@ class AuthorizationServiceImplTest {
             dept.setId(deptId);
             user.setDept(dept);
         }
-        user.setIsAdmin(isAdmin);
         user.setEnabled(true);
+        if (isAdmin) {
+            user.setRoles(Collections.singleton(role(1L, "超级管理员", ElConstant.SUPER_ADMIN_ROLE, DataScopeEnum.ALL, null)));
+        }
         return user;
     }
 
@@ -232,9 +258,14 @@ class AuthorizationServiceImplTest {
     }
 
     private Role role(Long id, String name, DataScopeEnum scopeEnum, String assignableRoleIdsRaw, String... permissions) {
+        return role(id, name, "role_" + id, scopeEnum, assignableRoleIdsRaw, permissions);
+    }
+
+    private Role role(Long id, String name, String code, DataScopeEnum scopeEnum, String assignableRoleIdsRaw, String... permissions) {
         Role role = new Role();
         role.setId(id);
         role.setName(name);
+        role.setCode(code);
         role.setDataScope(scopeEnum.getCode());
         role.setAssignableRoleIdsRaw(assignableRoleIdsRaw);
         Set<Menu> menus = new LinkedHashSet<>();

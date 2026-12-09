@@ -66,6 +66,15 @@
         order by m.menu_sort
     </select>
 
+    <!-- 查询全部非指定类型的菜单（供超级管理员免角色关联直接构建全部导航菜单） -->
+    <select id="findByTypeNotOrderByMenuSortAsc" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        from sys_menu
+        WHERE type != #{type}
+        order by menu_sort asc
+    </select>
+
     <!-- 按父菜单 ID 查询直接子菜单（按排序号升序） -->
     <select id="findByPidOrderByMenuSort" resultMap="BaseResultMap">
         SELECT

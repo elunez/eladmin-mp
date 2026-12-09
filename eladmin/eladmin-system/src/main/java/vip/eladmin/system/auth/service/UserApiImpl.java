@@ -3,7 +3,9 @@ package vip.eladmin.system.auth.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import vip.eladmin.common.api.UserApi;
+import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.common.model.LoginUser;
+import vip.eladmin.common.utils.StringUtils;
 import vip.eladmin.system.model.entity.Dept;
 import vip.eladmin.system.model.entity.Role;
 import vip.eladmin.system.model.entity.User;
@@ -11,8 +13,8 @@ import vip.eladmin.system.model.resp.JwtUserDto;
 import vip.eladmin.system.service.UserService;
 
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 用户信息跨模块 SPI 实现
@@ -28,10 +30,8 @@ public class UserApiImpl implements UserApi {
     public LoginUser getByUsername(String username) {
         JwtUserDto jwtUser = userDetailsService.loadUserByUsername(username);
         User user = jwtUser.getUser();
-        Set<String> permissions = jwtUser.getRoles();
-        Set<String> roles = user.getRoles() == null
-                ? Collections.<String>emptySet()
-                : user.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
+        Set<String> roles = jwtUser.getRoles();
+        Set<String> permissions = jwtUser.getPermissions();
         Dept dept = user.getDept();
         return LoginUser.builder()
                 .userId(user.getId())
@@ -39,7 +39,7 @@ public class UserApiImpl implements UserApi {
                 .nickName(user.getNickName())
                 .deptId(user.getDeptId())
                 .deptName(dept == null ? null : dept.getName())
-                .isAdmin(Boolean.TRUE.equals(user.getIsAdmin()) || permissions.contains("admin"))
+                .isAdmin(jwtUser.isSuperAdmin())
                 .roles(roles)
                 .permissions(permissions)
                 .build();
@@ -54,6 +54,14 @@ public class UserApiImpl implements UserApi {
         if (user == null) {
             return null;
         }
+        Set<String> roles = new LinkedHashSet<>();
+        if (user.getRoles() != null) {
+            for (Role role : user.getRoles()) {
+                if (role != null && StringUtils.isNotBlank(role.getCode())) {
+                    roles.add(role.getCode());
+                }
+            }
+        }
         Dept dept = user.getDept();
         return LoginUser.builder()
                 .userId(user.getId())
@@ -61,8 +69,8 @@ public class UserApiImpl implements UserApi {
                 .nickName(user.getNickName())
                 .deptId(user.getDeptId())
                 .deptName(dept == null ? null : dept.getName())
-                .isAdmin(Boolean.TRUE.equals(user.getIsAdmin()))
-                .roles(Collections.<String>emptySet())
+                .isAdmin(roles.contains(ElConstant.SUPER_ADMIN_ROLE))
+                .roles(roles)
                 .permissions(Collections.<String>emptySet())
                 .build();
     }

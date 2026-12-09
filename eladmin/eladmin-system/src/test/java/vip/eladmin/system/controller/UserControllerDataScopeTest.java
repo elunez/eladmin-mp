@@ -48,7 +48,6 @@ class UserControllerDataScopeTest {
         operator = new User();
         operator.setId(10L);
         operator.setDeptId(2L);
-        operator.setIsAdmin(false);
         when(authorizationService.getCurrentOperator()).thenReturn(operator);
     }
 

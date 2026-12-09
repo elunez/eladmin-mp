@@ -5,6 +5,7 @@
     <resultMap id="BaseResultMap" type="vip.eladmin.system.model.entity.Role">
         <id column="role_role_id" property="id"/>
         <result column="role_name" property="name"/>
+        <result column="role_code" property="code"/>
         <result column="role_data_scope" property="dataScope"/>
         <result column="role_assignable_role_ids" property="assignableRoleIdsRaw"/>
         <result column="role_description" property="description"/>
@@ -21,7 +22,7 @@
 
     <!-- 表通用查询列 -->
     <sql id="Base_Column_List">
-        role.role_id as role_role_id, role.name as role_name, role.data_scope as role_data_scope,
+        role.role_id as role_role_id, role.name as role_name, role.code as role_code, role.data_scope as role_data_scope,
         role.assignable_role_ids as role_assignable_role_ids, role.description as role_description,
         role.create_by as role_create_by, role.update_by as role_update_by,
         role.create_time as role_create_time, role.update_time as role_update_time
@@ -38,6 +39,7 @@
             <if test="criteria.blurry != null and criteria.blurry != ''">
                 and (
                 role.name like concat('%', #{criteria.blurry}, '%')
+                or role.code like concat('%', #{criteria.blurry}, '%')
                 or role.description like concat('%', #{criteria.blurry}, '%')
                 )
             </if>
@@ -49,7 +51,7 @@
 
     <!-- 查询语句：queryAll -->
     <select id="queryAll" resultType="vip.eladmin.system.model.entity.Role">
-        select role_id as id, name, data_scope as dataScope,
+        select role_id as id, name, code, data_scope as dataScope,
                assignable_role_ids as assignableRoleIdsRaw, description
         from sys_role order by role_id asc
     </select>
@@ -82,8 +84,14 @@
 
     <!-- 按名称精确查询 -->
     <select id="findByName" resultType="vip.eladmin.system.model.entity.Role">
-        select role_id as id from sys_role
+        select role_id as id, code from sys_role
         where name = #{name}
+    </select>
+
+    <!-- 按角色编码精确查询 -->
+    <select id="findByCode" resultType="vip.eladmin.system.model.entity.Role">
+        select role_id as id, name, code, data_scope as dataScope from sys_role
+        where code = #{code}
     </select>
 
     <!-- 按主键 ID 查询详情 -->

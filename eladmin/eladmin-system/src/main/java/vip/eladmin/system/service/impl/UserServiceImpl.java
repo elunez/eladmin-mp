@@ -164,7 +164,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (userMapper.findByPhone(resources.getPhone()) != null) {
             throw new EntityExistException(User.class, "phone", resources.getPhone());
         }
-        resources.setIsAdmin(false);
         save(resources);
         if (CollUtil.isNotEmpty(resources.getJobs())) {
             userJobMapper.insertData(resources.getId(), resources.getJobs());
@@ -652,7 +651,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             newUser.setJobs(jobs);
             newUser.setRoles(roles);
             newUser.setPassword(defaultEncodedPassword);
-            newUser.setIsAdmin(false);
 
             authorizationService.checkUserCreate(operator, newUser);
             if (userMapper.findByEmail(email) != null) {
@@ -680,7 +678,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (!updateSupport) {
             throw new BadRequestException("用户名 [" + username + "] 已存在，如需覆盖更新请勾选对应选项");
         }
-        if (Boolean.TRUE.equals(existing.getIsAdmin())) {
+        List<Role> targetRoles = roleMapper.findByUserId(existing.getId());
+        if (authorizationService.isAdminRoles(targetRoles)) {
             throw new BadRequestException("不允许通过批量导入覆盖超级管理员账号");
         }
         if (operator != null && Objects.equals(operator.getId(), existing.getId())) {
@@ -699,7 +698,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         candidate.setDeptId(dept.getId());
         candidate.setJobs(jobs);
 
-        List<Role> targetRoles = roleMapper.findByUserId(existing.getId());
         authorizationService.checkUserUpdate(operator, existing, targetRoles, candidate);
 
         User emailOwner = userMapper.findByEmail(email);

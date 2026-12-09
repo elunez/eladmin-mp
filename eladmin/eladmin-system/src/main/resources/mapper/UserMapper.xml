@@ -13,7 +13,6 @@
         <result column="user_avatar_name" property="avatarName"/>
         <result column="user_avatar_path" property="avatarPath"/>
         <result column="user_password" property="password"/>
-        <result column="user_is_admin" property="isAdmin"/>
         <result column="user_enabled" property="enabled"/>
         <result column="user_pwd_reset_time" property="pwdResetTime"/>
         <result column="user_create_by" property="createBy"/>
@@ -31,6 +30,7 @@
         <collection property="roles" ofType="vip.eladmin.system.model.entity.Role">
             <id column="role_id" property="id"/>
             <result column="role_name" property="name"/>
+            <result column="role_code" property="code"/>
         </collection>
     </resultMap>
 
@@ -39,7 +39,7 @@
         u.user_id as user_user_id, u.dept_id as user_dept_id, u.username as user_username,
         u.nick_name as user_nick_name, u.email as user_email, u.phone as user_phone,
         u.gender as user_gender, u.avatar_name as user_avatar_name, u.avatar_path as user_avatar_path,
-        u.is_admin as user_is_admin, u.enabled as user_enabled, u.pwd_reset_time as user_pwd_reset_time,
+        u.enabled as user_enabled, u.pwd_reset_time as user_pwd_reset_time,
         u.create_by as user_create_by, u.update_by as user_update_by,
         u.create_time as user_create_time, u.update_time as user_update_time,
         d.dept_id as dept_id, d.name as dept_name
@@ -52,7 +52,7 @@
 
     <!-- 可复用 SQL 片段：Role_Column_List -->
     <sql id="Role_Column_List">
-        r.role_id as role_id, r.name as role_name
+        r.role_id as role_id, r.name as role_name, r.code as role_code
     </sql>
 
     <!-- 可复用 SQL 片段：Whrer_Sql -->
@@ -181,4 +181,20 @@
         update sys_user set password = #{password}, pwd_reset_time = #{resetTime}
         where user_id = #{id}
     </update>
+
+    <!-- 统计持有指定角色编码且处于启用状态的用户数量 -->
+    <select id="countEnabledByRoleCode" resultType="int">
+        SELECT COUNT(DISTINCT u.user_id) FROM sys_user u
+        JOIN sys_users_roles ur ON u.user_id = ur.user_id
+        JOIN sys_role r ON ur.role_id = r.role_id
+        WHERE r.code = #{roleCode} AND u.enabled = b'1'
+    </select>
+
+    <!-- 按角色编码查询关联的用户 ID 列表 -->
+    <select id="findIdsByRoleCode" resultType="java.lang.Long">
+        SELECT DISTINCT u.user_id FROM sys_user u
+        JOIN sys_users_roles ur ON u.user_id = ur.user_id
+        JOIN sys_role r ON ur.role_id = r.role_id
+        WHERE r.code = #{roleCode}
+    </select>
 </mapper>

@@ -26,6 +26,7 @@ import vip.eladmin.system.mapper.RoleMapper;
 import vip.eladmin.system.mapper.UserMapper;
 import vip.eladmin.system.service.AuthorizationService;
 import vip.eladmin.system.service.DataScopePermissions;
+import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.common.utils.SecurityUtils;
 import vip.eladmin.common.utils.StringUtils;
 import vip.eladmin.common.model.ActionDataScope;
@@ -65,14 +66,57 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
     }
 
     /**
-     * 判断指定用户是否为超级管理员
+     * 判断指定用户是否为超级管理员（以是否持有 {@code super_admin} 角色为准）
      *
      * @param operator 待判断的操作人
      * @return 为超级管理员返回 true
      */
     @Override
     public boolean isAdmin(User operator) {
-        return operator != null && Boolean.TRUE.equals(operator.getIsAdmin());
+        if (operator == null) {
+            return false;
+        }
+        Set<Role> loadedRoles = operator.getRoles();
+        if (loadedRoles != null && !loadedRoles.isEmpty()) {
+            boolean allHaveCode = true;
+            for (Role role : loadedRoles) {
+                if (role == null) {
+                    continue;
+                }
+                if (Role.isSuperAdminCode(role.getCode())) {
+                    return true;
+                }
+                if (StringUtils.isBlank(role.getCode())) {
+                    allHaveCode = false;
+                }
+            }
+            if (allHaveCode) {
+                return false;
+            }
+        }
+        if (operator.getId() == null) {
+            return false;
+        }
+        return isAdminRoles(roleMapper.findByUserId(operator.getId()));
+    }
+
+    /**
+     * 判断指定角色集合中是否包含超级管理员角色（{@code super_admin}）
+     *
+     * @param roles 角色集合
+     * @return 包含超级管理员角色返回 true
+     */
+    @Override
+    public boolean isAdminRoles(Collection<Role> roles) {
+        if (roles == null || roles.isEmpty()) {
+            return false;
+        }
+        for (Role role : roles) {
+            if (role != null && Role.isSuperAdminCode(role.getCode())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -83,7 +127,7 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
     @Override
     public void requireAdmin(User operator) {
         if (!isAdmin(operator)) {
-            throw new BadRequestException("仅超级管理员可维护角色定义与授权规则");
+            throw new BadRequestException("仅超级管理员可维护角色、菜单定义与授权规则");
         }
     }
 
@@ -383,13 +427,20 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
         if (isSelf && !Objects.equals(existingTarget.getEnabled(), updatedUser.getEnabled())) {
             throw new BadRequestException("不能修改自己的启用状态");
         }
+        boolean targetIsAdmin = isAdminRoles(existingTargetRoles);
+        if (targetIsAdmin && Boolean.TRUE.equals(existingTarget.getEnabled())
+                && !Boolean.TRUE.equals(updatedUser.getEnabled())) {
+            if (userMapper.countEnabledByRoleCode(ElConstant.SUPER_ADMIN_ROLE) <= 1) {
+                throw new BadRequestException("系统至少保留一个启用状态的超级管理员账号");
+            }
+        }
         if (isAdmin(operator)) {
             return;
         }
         if (isSelf && deptChanged) {
             throw new BadRequestException("不能修改自己的所属部门");
         }
-        if (Boolean.TRUE.equals(existingTarget.getIsAdmin())) {
+        if (targetIsAdmin) {
             throw new BadRequestException("没有权限修改超级管理员账号");
         }
 
@@ -430,12 +481,22 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
         if (Objects.equals(operator.getId(), existingTarget.getId())) {
             throw new BadRequestException("不能修改自己的角色");
         }
-        Set<Long> validatedNewRoleIds = validateRoleIdSet(newRoleIds);
+        List<Role> validatedNewRoles = validateRoleIdSet(newRoleIds);
+        Set<Long> validatedNewRoleIds = validatedNewRoles.stream()
+                .map(Role::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        boolean targetIsAdmin = isAdminRoles(existingTargetRoles);
+        if (targetIsAdmin && Boolean.TRUE.equals(existingTarget.getEnabled()) && !isAdminRoles(validatedNewRoles)) {
+            if (userMapper.countEnabledByRoleCode(ElConstant.SUPER_ADMIN_ROLE) <= 1) {
+                throw new BadRequestException("系统至少保留一个启用状态的超级管理员账号");
+            }
+        }
 
         if (isAdmin(operator)) {
             return;
         }
-        if (Boolean.TRUE.equals(existingTarget.getIsAdmin())) {
+        if (targetIsAdmin) {
             throw new BadRequestException("没有权限修改超级管理员角色");
         }
 
@@ -469,6 +530,19 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
                 throw new BadRequestException("不能删除当前登录账号");
             }
         }
+        Map<Long, List<Role>> targetRolesMap = new HashMap<>();
+        int deletingEnabledAdmins = 0;
+        for (User target : targets) {
+            List<Role> targetRoles = target.getId() == null ? Collections.emptyList() : roleMapper.findByUserId(target.getId());
+            targetRolesMap.put(target.getId(), targetRoles);
+            if (Boolean.TRUE.equals(target.getEnabled()) && isAdminRoles(targetRoles)) {
+                deletingEnabledAdmins++;
+            }
+        }
+        if (deletingEnabledAdmins > 0
+                && userMapper.countEnabledByRoleCode(ElConstant.SUPER_ADMIN_ROLE) <= deletingEnabledAdmins) {
+            throw new BadRequestException("系统至少保留一个启用状态的超级管理员账号");
+        }
         if (isAdmin(operator)) {
             return;
         }
@@ -477,13 +551,13 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
         Set<Long> assignableRoleIds = getAssignableRoleIdsFromRoles(operatorRoles);
 
         for (User target : targets) {
-            if (Boolean.TRUE.equals(target.getIsAdmin())) {
+            List<Role> targetRoles = targetRolesMap.getOrDefault(target.getId(), Collections.emptyList());
+            if (isAdminRoles(targetRoles)) {
                 throw new BadRequestException("没有权限删除超级管理员：" + target.getUsername());
             }
             if (!delScope.allowsDept(target.getDeptId())) {
                 throw new BadRequestException("没有权限删除用户：" + target.getUsername());
             }
-            List<Role> targetRoles = roleMapper.findByUserId(target.getId());
             if (!canManageTargetRoles(targetRoles, assignableRoleIds)) {
                 throw new BadRequestException("目标用户持有超出可管理白名单的角色，不能删除：" + target.getUsername());
             }
@@ -514,13 +588,13 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
         Set<Long> assignableRoleIds = getAssignableRoleIdsFromRoles(operatorRoles);
 
         for (User target : targets) {
-            if (Boolean.TRUE.equals(target.getIsAdmin())) {
+            List<Role> targetRoles = roleMapper.findByUserId(target.getId());
+            if (isAdminRoles(targetRoles)) {
                 throw new BadRequestException("没有权限重置所选用户的密码");
             }
             if (!resetScope.allowsDept(target.getDeptId())) {
                 throw new BadRequestException("没有权限重置所选用户的密码");
             }
-            List<Role> targetRoles = roleMapper.findByUserId(target.getId());
             if (!canManageTargetRoles(targetRoles, assignableRoleIds)) {
                 throw new BadRequestException("没有权限重置所选用户的密码");
             }
@@ -559,7 +633,7 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
                 continue;
             }
             boolean isSelf = Objects.equals(operator.getId(), target.getId());
-            boolean targetIsAdmin = Boolean.TRUE.equals(target.getIsAdmin());
+            boolean targetIsAdmin = isAdminRoles(target.getRoles());
             if (admin) {
                 target.setCanEdit(true);
                 target.setCanDelete(!isSelf);
@@ -640,18 +714,19 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
             }
             roleIds.add(role.getId());
         }
-        return validateRoleIdSet(roleIds);
+        validateRoleIdSet(roleIds);
+        return roleIds;
     }
 
     /**
      * 校验角色 ID 集合无空值且在数据库中全部存在
      *
      * @param roleIds 待校验的角色 ID 集合
-     * @return 校验通过的角色 ID 集合
+     * @return 校验通过的角色实体列表
      */
-    private Set<Long> validateRoleIdSet(Set<Long> roleIds) {
+    private List<Role> validateRoleIdSet(Set<Long> roleIds) {
         if (roleIds == null || roleIds.isEmpty()) {
-            return Collections.emptySet();
+            return Collections.emptyList();
         }
         if (roleIds.stream().anyMatch(Objects::isNull)) {
             throw new BadRequestException("请选择有效的用户角色");
@@ -660,6 +735,6 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
         if (existingRoles == null || existingRoles.size() != roleIds.size()) {
             throw new BadRequestException("所选角色不存在或已被删除");
         }
-        return roleIds;
+        return existingRoles;
     }
 }
