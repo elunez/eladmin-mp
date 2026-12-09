@@ -25,4 +25,16 @@
             #{id}
         </foreach>
     </delete>
+
+    <!-- 批量查询用户绑定的角色摘要 -->
+    <select id="findUserRoleRowsByUserIds" resultType="java.util.HashMap">
+        select sur.user_id as userId, r.role_id as roleId, r.name as roleName, r.code as roleCode
+        from sys_users_roles sur
+        inner join sys_role r on sur.role_id = r.role_id
+        where sur.user_id in
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+        order by sur.user_id asc, r.role_id asc
+    </select>
 </mapper>

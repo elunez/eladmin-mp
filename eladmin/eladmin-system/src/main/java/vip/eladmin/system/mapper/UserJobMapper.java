@@ -18,6 +18,8 @@ package vip.eladmin.system.mapper;
 import vip.eladmin.system.model.entity.Job;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -32,4 +34,12 @@ public interface UserJobMapper {
     void deleteByUserId(@Param("userId") Long userId);
 
     void deleteByUserIds(@Param("userIds") Set<Long> userIds);
+
+    /**
+     * 批量查询多个用户绑定的岗位摘要行（userId/jobId/jobName）
+     *
+     * @param userIds 用户 ID 集合
+     * @return 用户与岗位摘要映射列表
+     */
+    List<Map<String, Object>> findUserJobRowsByUserIds(@Param("userIds") Set<Long> userIds);
 }

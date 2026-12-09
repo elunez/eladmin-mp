@@ -18,6 +18,8 @@ package vip.eladmin.system.mapper;
 import vip.eladmin.system.model.entity.Role;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -31,4 +33,12 @@ public interface UserRoleMapper {
     void deleteByUserId(@Param("userId") Long userId);
 
     void deleteByUserIds(@Param("userIds") Set<Long> userIds);
+
+    /**
+     * 批量查询多个用户绑定的角色摘要行（userId/roleId/roleName/roleCode）
+     *
+     * @param userIds 用户 ID 集合
+     * @return 用户与角色摘要映射列表
+     */
+    List<Map<String, Object>> findUserRoleRowsByUserIds(@Param("userIds") Set<Long> userIds);
 }

@@ -25,4 +25,16 @@
             #{id}
         </foreach>
     </delete>
+
+    <!-- 批量查询用户绑定的岗位摘要 -->
+    <select id="findUserJobRowsByUserIds" resultType="java.util.HashMap">
+        select suj.user_id as userId, j.job_id as jobId, j.name as jobName
+        from sys_users_jobs suj
+        inner join sys_job j on suj.job_id = j.job_id
+        where suj.user_id in
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+        order by suj.user_id asc, j.job_id asc
+    </select>
 </mapper>

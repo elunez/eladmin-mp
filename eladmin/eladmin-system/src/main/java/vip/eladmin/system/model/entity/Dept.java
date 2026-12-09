@@ -91,13 +91,13 @@ public class Dept extends BaseEntity implements Serializable {
 
     @ApiModelProperty(value = "是否有子节点")
     public Boolean getHasChildren() {
-        return subCount > 0;
+        return subCount == null ? null : subCount > 0;
     }
 
 
     @ApiModelProperty(value = "是否为叶子")
     public Boolean getLeaf() {
-        return subCount <= 0;
+        return subCount == null ? null : subCount <= 0;
     }
 
     @ApiModelProperty(value = "标签名称")

@@ -23,36 +23,17 @@
             <id column="dept_id" property="id"/>
             <result column="dept_name" property="name"/>
         </association>
-        <collection property="jobs" ofType="vip.eladmin.system.model.entity.Job">
-            <id column="job_id" property="id"/>
-            <result column="job_name" property="name"/>
-        </collection>
-        <collection property="roles" ofType="vip.eladmin.system.model.entity.Role">
-            <id column="role_id" property="id"/>
-            <result column="role_name" property="name"/>
-            <result column="role_code" property="code"/>
-        </collection>
     </resultMap>
 
-    <!-- 表通用查询列 -->
+    <!-- 表通用查询列（列表默认不查 avatar_path，避免返回宿主机绝对路径） -->
     <sql id="Base_Column_List">
         u.user_id as user_user_id, u.dept_id as user_dept_id, u.username as user_username,
         u.nick_name as user_nick_name, u.email as user_email, u.phone as user_phone,
-        u.gender as user_gender, u.avatar_name as user_avatar_name, u.avatar_path as user_avatar_path,
+        u.gender as user_gender, u.avatar_name as user_avatar_name,
         u.enabled as user_enabled, u.pwd_reset_time as user_pwd_reset_time,
         u.create_by as user_create_by, u.update_by as user_update_by,
         u.create_time as user_create_time, u.update_time as user_update_time,
         d.dept_id as dept_id, d.name as dept_name
-    </sql>
-
-    <!-- 可复用 SQL 片段：Job_Column_List -->
-    <sql id="Job_Column_List">
-        j.job_id as job_id, j.name as job_name
-    </sql>
-
-    <!-- 可复用 SQL 片段：Role_Column_List -->
-    <sql id="Role_Column_List">
-        r.role_id as role_id, r.name as role_name, r.code as role_code
     </sql>
 
     <!-- 可复用 SQL 片段：Whrer_Sql -->
@@ -83,12 +64,8 @@
         </where>
     </sql>
 
-    <!-- 按多条件动态查询列表 -->
+    <!-- 按多条件动态查询列表（角色与岗位改为按页批量回填，避免双多对多笛卡尔积） -->
     <select id="findAll" resultMap="BaseResultMap">
-        select u.*,
-        <include refid="Job_Column_List"/>,
-        <include refid="Role_Column_List"/>
-        from (
         select
         <include refid="Base_Column_List"/>
         from sys_user u
@@ -98,12 +75,6 @@
         <if test="criteria.offset != null">
             limit #{criteria.offset}, #{criteria.size}
         </if>
-        ) u
-        left join sys_users_jobs suj on u.user_user_id = suj.user_id
-        left join sys_job j on suj.job_id = j.job_id
-        left join sys_users_roles sur on u.user_user_id = sur.user_id
-        left join sys_role r on sur.role_id = r.role_id
-        order by u.user_user_id desc
     </select>
 
     <!-- 统计符合条件的记录总数 -->
@@ -113,10 +84,11 @@
         <include refid="Whrer_Sql"/>
     </select>
 
-    <!-- 按用户名精确查询用户（含部门/角色/岗位关联） -->
+    <!-- 按用户名精确查询用户（包含登录密码哈希与旧头像路径，仅供登录及头像更新使用） -->
     <select id="findByUsername" resultMap="BaseResultMap">
         select
         u.password user_password,
+        u.avatar_path user_avatar_path,
         <include refid="Base_Column_List"/>
         from sys_user u
         left join sys_dept d on u.dept_id = d.dept_id

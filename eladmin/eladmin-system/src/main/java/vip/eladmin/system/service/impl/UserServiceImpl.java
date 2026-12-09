@@ -109,6 +109,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public PageResult<User> queryAll(UserQueryCriteria criteria, Page<Object> page) {
         criteria.setOffset(page.offset());
         List<User> users = userMapper.findAll(criteria);
+        attachUserRelations(users);
         Long total = userMapper.countAll(criteria);
         return PageUtil.toPage(users, total);
     }
@@ -122,7 +123,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public List<User> queryAll(UserQueryCriteria criteria) {
         criteria.setOffset(null);
-        return userMapper.findAll(criteria);
+        List<User> users = userMapper.findAll(criteria);
+        attachUserRelations(users);
+        return users;
     }
 
     /**
@@ -836,6 +839,89 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             roles.add(role);
         }
         return roles;
+    }
+
+    /**
+     * 按用户 ID 集合批量回填角色与岗位摘要，并清理敏感/误导默认字段，避免多对多连接膨胀与 $ref 引用问题
+     *
+     * @param users 用户列表
+     */
+    private void attachUserRelations(List<User> users) {
+        if (CollUtil.isEmpty(users)) {
+            return;
+        }
+        Set<Long> userIds = new LinkedHashSet<>();
+        for (User user : users) {
+            if (user != null && user.getId() != null) {
+                userIds.add(user.getId());
+            }
+        }
+        Map<Long, Set<Role>> rolesMap = new HashMap<>();
+        Map<Long, Set<Job>> jobsMap = new HashMap<>();
+        if (!userIds.isEmpty()) {
+            List<Map<String, Object>> roleRows = userRoleMapper.findUserRoleRowsByUserIds(userIds);
+            if (roleRows != null) {
+                for (Map<String, Object> row : roleRows) {
+                    Long userId = toLong(row.get("userId"));
+                    Long roleId = toLong(row.get("roleId"));
+                    if (userId == null || roleId == null) {
+                        continue;
+                    }
+                    Role role = new Role();
+                    role.setId(roleId);
+                    Object nameVal = row.get("roleName");
+                    role.setName(nameVal == null ? null : nameVal.toString());
+                    Object codeVal = row.get("roleCode");
+                    role.setCode(codeVal == null ? null : codeVal.toString());
+                    role.setDataScope(null);
+                    rolesMap.computeIfAbsent(userId, k -> new LinkedHashSet<>()).add(role);
+                }
+            }
+            List<Map<String, Object>> jobRows = userJobMapper.findUserJobRowsByUserIds(userIds);
+            if (jobRows != null) {
+                for (Map<String, Object> row : jobRows) {
+                    Long userId = toLong(row.get("userId"));
+                    Long jobId = toLong(row.get("jobId"));
+                    if (userId == null || jobId == null) {
+                        continue;
+                    }
+                    Job job = new Job();
+                    job.setId(jobId);
+                    Object nameVal = row.get("jobName");
+                    job.setName(nameVal == null ? null : nameVal.toString());
+                    jobsMap.computeIfAbsent(userId, k -> new LinkedHashSet<>()).add(job);
+                }
+            }
+        }
+
+        for (User user : users) {
+            if (user == null) {
+                continue;
+            }
+            user.setPassword(null);
+            user.setAvatarPath(null);
+            if (user.getDept() != null) {
+                user.getDept().setSubCount(null);
+            }
+            user.setRoles(new LinkedHashSet<>(rolesMap.getOrDefault(user.getId(), Collections.emptySet())));
+            user.setJobs(new LinkedHashSet<>(jobsMap.getOrDefault(user.getId(), Collections.emptySet())));
+        }
+    }
+
+    /**
+     * 将数据库查询返回的主键值安全转换为 {@link Long}
+     *
+     * @param val 原始列值
+     * @return 转换后的长整型值，{@code null} 时返回 {@code null}
+     */
+    private Long toLong(Object val) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof Number) {
+            return ((Number) val).longValue();
+        }
+        return Long.valueOf(val.toString());
     }
 
     /**
