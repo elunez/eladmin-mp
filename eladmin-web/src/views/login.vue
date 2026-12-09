@@ -8,7 +8,15 @@
           <div class="brand-logo">
             <img :src="logo" alt="ELADMIN" class="brand-logo-img">
             <span class="brand-logo-text">ELADMIN</span>
-            <span v-if="appVersion" class="version-badge version-badge--dark">{{ appVersion }}</span>
+            <a
+              v-if="appVersion && versionUrl"
+              :href="versionUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="前往 GitHub develop 分支"
+              class="version-badge version-badge--dark is-clickable"
+            >{{ appVersion }}</a>
+            <span v-else-if="appVersion" class="version-badge version-badge--dark">{{ appVersion }}</span>
           </div>
           <h1 class="brand-heading">企业级后台管理系统</h1>
           <p class="brand-desc">开箱即用的权限治理、组织架构与研发运维平台，让团队专注核心业务交付。</p>
@@ -127,7 +135,15 @@
         <div class="mobile-brand">
           <img :src="logo" alt="ELADMIN" class="mobile-logo-img">
           <span>ELADMIN</span>
-          <span v-if="appVersion" class="version-badge version-badge--light">{{ appVersion }}</span>
+          <a
+            v-if="appVersion && versionUrl"
+            :href="versionUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="前往 GitHub develop 分支"
+            class="version-badge version-badge--light is-clickable"
+          >{{ appVersion }}</a>
+          <span v-else-if="appVersion" class="version-badge version-badge--light">{{ appVersion }}</span>
         </div>
         <div class="login-header">
           <h2 class="login-title">欢迎登录</h2>
@@ -238,9 +254,11 @@ import Logo from '@/assets/images/logo.png'
 export default {
   name: 'Login',
   data() {
+    const rawVersionUrl = (process.env.VUE_APP_VERSION_URL || '').trim()
     return {
       logo: Logo,
       appVersion: (process.env.VUE_APP_VERSION || '').trim(),
+      versionUrl: /^https?:\/\//i.test(rawVersionUrl) ? rawVersionUrl : '',
       codeUrl: '',
       codeLoading: false,
       cookiePass: '',
@@ -587,6 +605,22 @@ export default {
     color: #b45309;
     background: #fffbeb;
     border: 1px solid #fde68a;
+  }
+
+  &.is-clickable {
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+
+    &.version-badge--dark:hover {
+      background: rgba(245, 158, 11, 0.28);
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+
+    &.version-badge--light:hover {
+      background: #fef3c7;
+      border-color: #fcd34d;
+    }
   }
 }
 

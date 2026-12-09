@@ -8,7 +8,19 @@
     <div class="right-menu">
       <template v-if="device !== 'mobile'">
         <el-tooltip v-if="appVersion" :content="versionTooltip" effect="dark" placement="bottom">
-          <span class="version-pill" :class="{ 'is-preview': isPreviewVersion }">{{ appVersion }}</span>
+          <a
+            v-if="versionUrl"
+            :href="versionUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="version-pill is-clickable"
+            :class="{ 'is-preview': isPreviewVersion }"
+          >{{ appVersion }}</a>
+          <span
+            v-else
+            class="version-pill"
+            :class="{ 'is-preview': isPreviewVersion }"
+          >{{ appVersion }}</span>
         </el-tooltip>
 
         <search id="header-search" class="right-menu-item header-search-item" />
@@ -80,9 +92,11 @@ export default {
     Doc
   },
   data() {
+    const rawVersionUrl = (process.env.VUE_APP_VERSION_URL || '').trim()
     return {
       Avatar: Avatar,
-      appVersion: (process.env.VUE_APP_VERSION || '').trim()
+      appVersion: (process.env.VUE_APP_VERSION || '').trim(),
+      versionUrl: /^https?:\/\//i.test(rawVersionUrl) ? rawVersionUrl : ''
     }
   },
   computed: {
@@ -96,9 +110,15 @@ export default {
       return /beta|alpha|rc|dev/i.test(this.appVersion)
     },
     versionTooltip() {
-      return this.isPreviewVersion
+      const baseTip = this.isPreviewVersion
         ? `当前为 ${this.appVersion} 开发预览演示版`
         : `当前版本 ${this.appVersion}`
+      if (!this.versionUrl) {
+        return baseTip
+      }
+      return this.isPreviewVersion
+        ? `${baseTip}，点击前往 GitHub develop 分支`
+        : `${baseTip}，点击查看源码`
     },
     show: {
       get() {
@@ -202,6 +222,22 @@ export default {
         color: #b45309;
         background: #fffbeb;
         border-color: #fde68a;
+      }
+
+      &.is-clickable {
+        text-decoration: none;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+
+        &:hover {
+          background: #dbeafe;
+          border-color: #93c5fd;
+        }
+
+        &.is-preview:hover {
+          background: #fef3c7;
+          border-color: #fcd34d;
+        }
       }
     }
 
