@@ -13,17 +13,6 @@
         order by dept_id asc
     </select>
 
-    <!-- 批量查询角色与部门的关联对 -->
-    <select id="findRoleDeptPairsByRoleIds" resultType="java.util.HashMap">
-        select role_id as roleId, dept_id as deptId
-        from sys_roles_depts
-        where role_id in
-        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
-            #{roleId}
-        </foreach>
-        order by role_id asc, dept_id asc
-    </select>
-
     <!-- 批量插入角色与部门关联关系 -->
     <insert id="insertData">
         insert into sys_roles_depts (role_id, dept_id)

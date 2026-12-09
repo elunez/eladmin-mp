@@ -63,6 +63,10 @@ public class Role extends BaseEntity implements Serializable {
     private Set<Long> menuIds;
 
     @TableField(exist = false)
+    @ApiModelProperty(value = "已分配菜单数量（列表展示用）", hidden = true)
+    private Integer menuCount;
+
+    @TableField(exist = false)
     @ApiModelProperty(value = "自定义数据权限部门ID集合（CUSTOM 时生效）")
     private Set<Long> deptIds;
 

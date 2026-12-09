@@ -31,4 +31,23 @@
         delete from sys_roles_menus
         where menu_id = #{menuId}
     </delete>
+
+    <!-- 批量统计多个角色绑定的菜单数量 -->
+    <select id="countMenusByRoleIds" resultType="java.util.HashMap">
+        select role_id as roleId, count(menu_id) as menuCount
+        from sys_roles_menus
+        where role_id in
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+        group by role_id
+    </select>
+
+    <!-- 按单个角色 ID 查询绑定的菜单 ID 列表 -->
+    <select id="findMenuIdsByRoleId" resultType="java.lang.Long">
+        select menu_id
+        from sys_roles_menus
+        where role_id = #{roleId}
+        order by menu_id asc
+    </select>
 </mapper>

@@ -17,8 +17,6 @@ package vip.eladmin.system.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -34,14 +32,6 @@ public interface RoleDeptMapper {
      * @return 自定义部门 ID 并集
      */
     Set<Long> findDeptIdsByRoleIds(@Param("roleIds") Set<Long> roleIds);
-
-    /**
-     * 批量查询角色与部门的关联对（用于列表页一次性回显每个角色的自定义部门）
-     *
-     * @param roleIds 角色 ID 集合
-     * @return 包含 roleId 与 deptId 的映射记录列表
-     */
-    List<Map<String, Object>> findRoleDeptPairsByRoleIds(@Param("roleIds") Set<Long> roleIds);
 
     /**
      * 批量写入角色的自定义部门关联记录
