@@ -24,6 +24,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -36,6 +37,14 @@ public interface DictDetailMapper extends BaseMapper<DictDetail> {
     List<DictDetail> findByDictName(@Param("name") String name);
 
     List<DictDetail> findByDictIds(@Param("dictIds") Collection<Long> dictIds);
+
+    /**
+     * 批量统计多个字典下的字典项数量
+     *
+     * @param dictIds 字典 ID 集合
+     * @return 包含 dictId 与 detailCount 的映射记录列表
+     */
+    List<Map<String, Object>> countByDictIds(@Param("dictIds") Set<Long> dictIds);
 
     IPage<DictDetail> findAll(@Param("criteria") DictDetailQueryCriteria criteria, Page<Object> page);
 

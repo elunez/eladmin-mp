@@ -46,6 +46,10 @@ public class Dict extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "字典详情")
     private List<DictDetail> dictDetails;
 
+    @TableField(exist = false)
+    @ApiModelProperty(value = "字典项数量（列表展示用）", hidden = true)
+    private Integer detailCount;
+
     @NotBlank
     @ApiModelProperty(value = "名称")
     private String name;

@@ -70,6 +70,17 @@
         order by dd.dict_id asc, dd.dict_sort asc, dd.detail_id asc
     </select>
 
+    <!-- 批量统计多个字典下的字典项数量 -->
+    <select id="countByDictIds" resultType="java.util.HashMap">
+        select dict_id as dictId, count(detail_id) as detailCount
+        from sys_dict_detail
+        where dict_id in
+        <foreach collection="dictIds" item="dictId" open="(" separator="," close=")">
+            #{dictId}
+        </foreach>
+        group by dict_id
+    </select>
+
     <!-- 按字典 ID 集合批量删除字典明细 -->
     <delete id="deleteByDictBatchIds">
         delete from sys_dict_detail

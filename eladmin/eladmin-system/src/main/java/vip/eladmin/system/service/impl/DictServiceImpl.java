@@ -58,15 +58,13 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
     @Override
     public PageResult<Dict> queryAll(DictQueryCriteria criteria, Page<Object> page){
         IPage<Dict> dicts = dictMapper.findAll(criteria, page);
-        attachDictDetails(dicts.getRecords());
+        attachDetailCounts(dicts.getRecords());
         return PageUtil.toPage(dicts);
     }
 
     @Override
     public List<Dict> queryAll(DictQueryCriteria criteria) {
-        List<Dict> dicts = dictMapper.findAll(criteria);
-        attachDictDetails(dicts);
-        return dicts;
+        return dictMapper.findAll(criteria);
     }
 
     @Override
@@ -149,6 +147,56 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
             }
         }
         ExcelUtil.exportExcel(list, DictExportVo.class, response);
+    }
+
+    /**
+     * 批量统计字典列表每行对应的字典项数量（列表不回传字典明细，点击抽屉再分页加载）
+     */
+    private void attachDetailCounts(List<Dict> dicts) {
+        if (CollectionUtil.isEmpty(dicts)) {
+            return;
+        }
+        Set<Long> dictIds = dicts.stream()
+                .map(Dict::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, Integer> countMap = new HashMap<>();
+        if (!dictIds.isEmpty()) {
+            List<Map<String, Object>> rows = dictDetailMapper.countByDictIds(dictIds);
+            if (rows != null) {
+                for (Map<String, Object> row : rows) {
+                    Long dictId = toLong(row.get("dictId"));
+                    Integer count = toInt(row.get("detailCount"));
+                    if (dictId != null && count != null) {
+                        countMap.put(dictId, count);
+                    }
+                }
+            }
+        }
+        for (Dict dict : dicts) {
+            dict.setDictDetails(null);
+            dict.setDetailCount(countMap.getOrDefault(dict.getId(), 0));
+        }
+    }
+
+    private Long toLong(Object val) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof Number) {
+            return ((Number) val).longValue();
+        }
+        return Long.valueOf(val.toString());
+    }
+
+    private Integer toInt(Object val) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof Number) {
+            return ((Number) val).intValue();
+        }
+        return Integer.valueOf(val.toString());
     }
 
     private void attachDictDetails(List<Dict> dicts) {
