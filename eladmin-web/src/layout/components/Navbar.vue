@@ -7,6 +7,10 @@
 
     <div class="right-menu">
       <template v-if="device !== 'mobile'">
+        <el-tooltip v-if="appVersion" :content="versionTooltip" effect="dark" placement="bottom">
+          <span class="version-pill" :class="{ 'is-preview': isPreviewVersion }">{{ appVersion }}</span>
+        </el-tooltip>
+
         <search id="header-search" class="right-menu-item header-search-item" />
 
         <el-tooltip content="项目文档" effect="dark" placement="bottom">
@@ -77,7 +81,8 @@ export default {
   },
   data() {
     return {
-      Avatar: Avatar
+      Avatar: Avatar,
+      appVersion: (process.env.VUE_APP_VERSION || '').trim()
     }
   },
   computed: {
@@ -87,6 +92,14 @@ export default {
       'user',
       'baseApi'
     ]),
+    isPreviewVersion() {
+      return /beta|alpha|rc|dev/i.test(this.appVersion)
+    },
+    versionTooltip() {
+      return this.isPreviewVersion
+        ? `当前为 ${this.appVersion} 开发预览演示版`
+        : `当前版本 ${this.appVersion}`
+    },
     show: {
       get() {
         return this.$store.state.settings.showSettings
@@ -165,6 +178,31 @@ export default {
 
     &:focus {
       outline: none;
+    }
+
+    .version-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      margin-right: 4px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.3px;
+      color: var(--theme-color, #1677ff);
+      background: var(--theme-color-light, #eff6ff);
+      border: 1px solid var(--theme-color-border, #bfdbfe);
+      white-space: nowrap;
+      user-select: none;
+      cursor: default;
+
+      &.is-preview {
+        color: #b45309;
+        background: #fffbeb;
+        border-color: #fde68a;
+      }
     }
 
     .right-menu-item {

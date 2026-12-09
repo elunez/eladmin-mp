@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="vip.eladmin.system.mapper.UserMapper">
+    <!-- 实体基础结果映射 -->
+    <resultMap id="BaseResultMap" type="vip.eladmin.system.model.entity.User">
+        <id column="user_user_id" property="id"/>
+        <result column="user_dept_id" property="deptId"/>
+        <result column="user_username" property="username"/>
+        <result column="user_nick_name" property="nickName"/>
+        <result column="user_email" property="email"/>
+        <result column="user_phone" property="phone"/>
+        <result column="user_gender" property="gender"/>
+        <result column="user_avatar_name" property="avatarName"/>
+        <result column="user_avatar_path" property="avatarPath"/>
+        <result column="user_password" property="password"/>
+        <result column="user_enabled" property="enabled"/>
+        <result column="user_pwd_reset_time" property="pwdResetTime"/>
+        <result column="user_create_by" property="createBy"/>
+        <result column="user_update_by" property="updateBy"/>
+        <result column="user_create_time" property="createTime"/>
+        <result column="user_update_time" property="updateTime"/>
+        <association property="dept" javaType="vip.eladmin.system.model.entity.Dept">
+            <id column="dept_id" property="id"/>
+            <result column="dept_name" property="name"/>
+        </association>
+    </resultMap>
+
+    <!-- 表通用查询列（列表默认不查 avatar_path，避免返回宿主机绝对路径） -->
+    <sql id="Base_Column_List">
+        u.user_id as user_user_id, u.dept_id as user_dept_id, u.username as user_username,
+        u.nick_name as user_nick_name, u.email as user_email, u.phone as user_phone,
+        u.gender as user_gender, u.avatar_name as user_avatar_name,
+        u.enabled as user_enabled, u.pwd_reset_time as user_pwd_reset_time,
+        u.create_by as user_create_by, u.update_by as user_update_by,
+        u.create_time as user_create_time, u.update_time as user_update_time,
+        d.dept_id as dept_id, d.name as dept_name
+    </sql>
+
+    <!-- 可复用 SQL 片段：Whrer_Sql -->
+    <sql id="Whrer_Sql">
+        <where>
+            <if test="criteria.id != null">
+                and u.user_id = #{criteria.id}
+            </if>
+            <if test="criteria.enabled != null">
+                and u.enabled = #{criteria.enabled}
+            </if>
+            <if test="criteria.deptIds != null and criteria.deptIds.size() != 0">
+                and u.dept_id in
+                <foreach collection="criteria.deptIds" item="deptId" open="(" separator="," close=")">
+                    #{deptId}
+                </foreach>
+            </if>
+            <if test="criteria.blurry != null and criteria.blurry != ''">
+                and (
+                u.username like concat('%', #{criteria.blurry}, '%')
+                or u.nick_name like concat('%', #{criteria.blurry}, '%')
+                or u.email like concat('%', #{criteria.blurry}, '%')
+                )
+            </if>
+            <if test="criteria.createTime != null and criteria.createTime.size() >= 2">
+                and u.create_time between #{criteria.createTime[0]} and #{criteria.createTime[1]}
+            </if>
+        </where>
+    </sql>
+
+    <!-- 按多条件动态查询列表（角色与岗位改为按页批量回填，避免双多对多笛卡尔积） -->
+    <select id="findAll" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_user u
+        left join sys_dept d on u.dept_id = d.dept_id
+        <include refid="Whrer_Sql"/>
+        order by u.user_id desc
+        <if test="criteria.offset != null">
+            limit #{criteria.offset}, #{criteria.size}
+        </if>
+    </select>
+
+    <!-- 统计符合条件的记录总数 -->
+    <select id="countAll" resultType="java.lang.Long">
+        select count(*)
+        from sys_user u
+        <include refid="Whrer_Sql"/>
+    </select>
+
+    <!-- 按用户名精确查询用户（包含登录密码哈希与旧头像路径，仅供登录及头像更新使用） -->
+    <select id="findByUsername" resultMap="BaseResultMap">
+        select
+        u.password user_password,
+        u.avatar_path user_avatar_path,
+        <include refid="Base_Column_List"/>
+        from sys_user u
+        left join sys_dept d on u.dept_id = d.dept_id
+        where u.username = #{username}
+    </select>
+
+    <!-- 按邮箱精确查询用户 -->
+    <select id="findByEmail" resultType="vip.eladmin.system.model.entity.User">
+        select user_id as id, username from sys_user
+        where email = #{email}
+    </select>
+
+    <!-- 按手机号精确查询用户 -->
+    <select id="findByPhone" resultType="vip.eladmin.system.model.entity.User">
+        select user_id as id, username from sys_user
+        where phone = #{phone}
+    </select>
+
+    <!-- 按角色 ID 查询关联数据 -->
+    <select id="findByRoleId" resultType="vip.eladmin.system.model.entity.User">
+        SELECT u.user_id as id, u.username FROM sys_user u, sys_users_roles r
+        WHERE u.user_id = r.user_id AND r.role_id = #{roleId}
+        group by u.user_id
+    </select>
+
+    <!-- 按菜单 ID 查询关联数据 -->
+    <select id="findByMenuId" resultType="vip.eladmin.system.model.entity.User">
+        SELECT u.user_id as id, u.username FROM sys_user u, sys_users_roles ur, sys_roles_menus rm
+        WHERE u.user_id = ur.user_id AND ur.role_id = rm.role_id AND rm.menu_id = #{menuId}
+        group by u.user_id
+    </select>
+
+    <!-- 统计引用指定岗位集合的用户数量 -->
+    <select id="countByJobs" resultType="int">
+        SELECT count(*) FROM sys_user u, sys_users_jobs j
+        WHERE u.user_id = j.user_id AND j.job_id IN
+        <foreach collection="jobIds" item="jobId" open="(" separator="," close=")">
+            #{jobId}
+        </foreach>
+    </select>
+
+    <!-- 统计归属指定部门集合的用户数量 -->
+    <select id="countByDepts" resultType="int">
+        SELECT count(*) FROM sys_user u
+        WHERE u.dept_id IN
+        <foreach collection="deptIds" item="deptId" open="(" separator="," close=")">
+            #{deptId}
+        </foreach>
+    </select>
+
+    <!-- 统计绑定指定角色集合的用户数量 -->
+    <select id="countByRoles" resultType="int">
+        SELECT count(*) FROM sys_user u, sys_users_roles r
+        WHERE u.user_id = r.user_id AND r.role_id in
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+    </select>
+
+    <!-- 批量重置指定用户的加密密码 -->
+    <update id="resetPwd">
+        update sys_user set password = #{password}, pwd_reset_time = #{resetTime}
+        where user_id = #{id}
+    </update>
+
+    <!-- 统计持有指定角色编码且处于启用状态的用户数量 -->
+    <select id="countEnabledByRoleCode" resultType="int">
+        SELECT COUNT(DISTINCT u.user_id) FROM sys_user u
+        JOIN sys_users_roles ur ON u.user_id = ur.user_id
+        JOIN sys_role r ON ur.role_id = r.role_id
+        WHERE r.code = #{roleCode} AND u.enabled = b'1'
+    </select>
+
+    <!-- 按角色编码查询关联的用户 ID 列表 -->
+    <select id="findIdsByRoleCode" resultType="java.lang.Long">
+        SELECT DISTINCT u.user_id FROM sys_user u
+        JOIN sys_users_roles ur ON u.user_id = ur.user_id
+        JOIN sys_role r ON ur.role_id = r.role_id
+        WHERE r.code = #{roleCode}
+    </select>
+</mapper>

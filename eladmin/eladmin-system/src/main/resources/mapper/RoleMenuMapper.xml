@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="vip.eladmin.system.mapper.RoleMenuMapper">
+
+    <!-- 批量写入关联关系记录 -->
+    <insert id="insertData">
+        insert into sys_roles_menus (role_id, menu_id)
+        values
+        <foreach collection="menus" item="item" open="(" separator="),(" close=")">
+            #{roleId}, #{item.id}
+        </foreach>
+    </insert>
+
+    <!-- 按单个角色 ID 删除关联记录 -->
+    <delete id="deleteByRoleId">
+        delete from sys_roles_menus
+        where role_id = #{roleId}
+    </delete>
+
+    <!-- 按角色 ID 集合批量删除关联记录 -->
+    <delete id="deleteByRoleIds">
+        delete from sys_roles_menus
+        where role_id in
+        <foreach collection="roleIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 按菜单 ID 删除关联记录 -->
+    <delete id="deleteByMenuId">
+        delete from sys_roles_menus
+        where menu_id = #{menuId}
+    </delete>
+
+    <!-- 批量统计多个角色绑定的菜单数量 -->
+    <select id="countMenusByRoleIds" resultType="java.util.HashMap">
+        select role_id as roleId, count(menu_id) as menuCount
+        from sys_roles_menus
+        where role_id in
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+        group by role_id
+    </select>
+
+    <!-- 按单个角色 ID 查询绑定的菜单 ID 列表 -->
+    <select id="findMenuIdsByRoleId" resultType="java.lang.Long">
+        select menu_id
+        from sys_roles_menus
+        where role_id = #{roleId}
+        order by menu_id asc
+    </select>
+</mapper>

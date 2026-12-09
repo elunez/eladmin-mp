@@ -54,7 +54,7 @@
 
 前端路径填写相对于 `eladmin-web/src/views` 的目录，例如 `system/report`。旧配置中的绝对路径只用于提取 `src/views` 下的相对目录。页面生成到该目录的 `index.vue`，API 文件生成到 `eladmin-web/src/api`。ZIP 下载沿用相同的前后端目录结构。
 
-未配置的表可以直接预览和下载 ZIP。生成器默认使用表注释作为接口名称，注释为空时使用表名。后端模块为 `eladmin-system`，Java 包为 `vip.eladmin.modules.generated`，前端视图目录为 `generated/<表名>`。作者默认为 `ELADMIN`，可通过 `generator.default-author` 配置。生成到项目目录前需先保存生成配置。
+未配置的表可以直接预览和下载 ZIP。生成器默认使用表注释作为接口名称，注释为空时使用表名。后端模块为 `eladmin-system`，Java 包为 `vip.eladmin.generated`，前端视图目录为 `generated/<表名>`。作者默认为 `ELADMIN`，可通过 `generator.default-author` 配置。生成到项目目录前需先保存生成配置。
 
 在表列表中勾选需要导出的表，点击「批量下载」，即可下载包含所有选中表前后端代码的 ZIP。支持跨页选择，每次最多下载 100 张表。遇到生成校验失败或输出路径冲突时，页面会提示原因，修正后可以重新下载。
 
@@ -108,50 +108,45 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 已保存的 JDBC 地址可继续使用，连接前会按当前配置重新校验。使用回环地址访问本机数据库时，单独登记对应地址和端口即可。
 
 #### 项目结构
-项目采用按功能分模块的开发方式，结构如下
+项目采用模块化单体架构，结构如下：
 
-- `eladmin-common` 为系统的公共模块，各种工具类，公共配置存在该模块
+- `eladmin-common` 为公共底座模块，包含通用注解（含 `@Log`）、日志/限流切面、跨模块 SPI 接口（`api`）、全局异常、基础配置、`LoginUser` 上下文与通用工具类
 
-- `eladmin-system` 为系统核心模块也是项目入口模块，也是最终需要打包部署的模块
+- `eladmin-system` 为系统核心模块，包含认证鉴权（`auth`）、RBAC 权限（用户/角色/菜单/部门/岗位）、字典与操作日志
 
-- `eladmin-logging` 为系统的日志模块，其他模块如果需要记录日志需要引入该模块
+- `eladmin-modules` 为可插拔扩展业务模块聚合：
+  - `eladmin-gen` 代码生成模块
+  - `eladmin-quartz` 定时任务模块
+  - `eladmin-maint` 运维部署模块
+  - `eladmin-tools` 第三方工具模块（邮件、亚马逊S3云存储、本地存储、支付宝）
 
-- `eladmin-tools` 为第三方工具模块，包含：邮件、亚马逊S3云存储、本地存储、支付宝
-
-- `eladmin-generator` 为系统的代码生成模块，支持生成前后端CRUD代码
+- `eladmin-server` 为启动与装配模块，包含 `EladminApplication` 启动类、全局配置、系统监控与统一授权入口，也是最终打包部署的可执行模块
 
 #### 详细结构
 
 ```
-- eladmin-common 公共模块
-    - annotation 为系统自定义注解
-    - aspect 自定义注解的切面
-    - base 提供了 Entity 基类
-    - config 项目通用配置
-        - Mybatis-Plus 配置
-        - Web配置跨域与静态资源映射、Swagger配置，文件上传临时路径配置
-        - Redis配置，Redission配置, 异步线程池配置
-        - 权限拦截配置：AuthorityConfig、Druid 删除广告配置
-    - exception 项目统一异常的处理
-    - utils 系统通用工具类，列举一些常用的工具类
-        - BigDecimaUtils 金额计算工具类
-        - RequestHolder 请求工具类
-        - SecurityUtils 安全工具类
-        - StringUtils 字符串工具类
-        - SpringBeanHolder Spring Bean工具类
-        - RedisUtils Redis工具类
-        - EncryptUtils 加密工具类
-        - FileUtil 文件工具类
-- eladmin-system 系统核心模块（系统启动入口）
-    - sysrunner 程序启动后处理数据
-	- modules 系统相关模块(登录授权、系统监控、定时任务、系统模块、运维模块)
-- eladmin-logging 系统日志模块
-- eladmin-tools 系统第三方工具模块
-    - email 邮件工具
-    - amazon 亚马逊S3云存储工具
-    - alipay 支付宝支付工具
-    - local-storage 本地存储工具
-- eladmin-generator 系统代码生成模块
+- eladmin-common 公共底座模块（vip.eladmin.common.*）
+    - annotation 通用注解（含 @Log、@DataScope、@Limit、@AnonymousAccess 等）
+    - api 跨模块 SPI 接口（UserApi、MailApi、TokenAuthApi、DataScopeProvider）
+    - aspect 日志与限流切面（LogAspect、LimitAspect）
+    - base 实体基类（BaseEntity）
+    - config 通用配置（MyBatis-Plus、Web、Redis、Redisson、线程池、权限拦截）
+    - constant 公共常量（ElConstant、CacheKey）
+    - enums 公共枚举
+    - exception 全局异常处理与异常类
+    - model 上下文与事件模型（LoginUser、LogRecordEvent、MailMessage、PageResult 等）
+    - utils 通用工具类（SecurityUtils、StringUtils、RedisUtils、ExcelUtil、FileUtil 等）
+- eladmin-system 系统核心模块（vip.eladmin.system.*）
+    - auth 认证与令牌管理（config、token、service）
+    - controller / service / mapper / model / enums / listener
+- eladmin-modules 扩展业务模块聚合
+    - eladmin-gen 代码生成模块（vip.eladmin.gen.*）
+    - eladmin-quartz 定时任务模块（vip.eladmin.quartz.*）
+    - eladmin-maint 运维部署模块（vip.eladmin.maint.*）
+    - eladmin-tools 第三方工具模块（vip.eladmin.tools.*：邮件、S3云存储、本地存储、支付宝）
+- eladmin-server 启动服务模块（vip.eladmin.*）
+    - EladminApplication / SystemRunner
+    - controller / service / model（统一授权入口 AuthController、系统与缓存监控 MonitorController）
 ```
 
 #### 特别鸣谢

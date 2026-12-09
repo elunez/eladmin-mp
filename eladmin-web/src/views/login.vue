@@ -8,6 +8,7 @@
           <div class="brand-logo">
             <img :src="logo" alt="ELADMIN" class="brand-logo-img">
             <span class="brand-logo-text">ELADMIN</span>
+            <span v-if="appVersion" class="version-badge version-badge--dark">{{ appVersion }}</span>
           </div>
           <h1 class="brand-heading">企业级后台管理系统</h1>
           <p class="brand-desc">开箱即用的权限治理、组织架构与研发运维平台，让团队专注核心业务交付。</p>
@@ -126,6 +127,7 @@
         <div class="mobile-brand">
           <img :src="logo" alt="ELADMIN" class="mobile-logo-img">
           <span>ELADMIN</span>
+          <span v-if="appVersion" class="version-badge version-badge--light">{{ appVersion }}</span>
         </div>
         <div class="login-header">
           <h2 class="login-title">欢迎登录</h2>
@@ -238,6 +240,7 @@ export default {
   data() {
     return {
       logo: Logo,
+      appVersion: (process.env.VUE_APP_VERSION || '').trim(),
       codeUrl: '',
       codeLoading: false,
       cookiePass: '',
@@ -560,6 +563,30 @@ export default {
     width: 30px;
     height: 30px;
     border-radius: 7px;
+  }
+}
+
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+
+  &--dark {
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+  }
+
+  &--light {
+    color: #b45309;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
   }
 }
 

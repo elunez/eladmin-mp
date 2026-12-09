@@ -4,7 +4,7 @@
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
         <!-- 搜索 -->
-        <el-input v-model="query.blurry" size="small" clearable placeholder="输入名称或者描述搜索" style="width: 200px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.blurry" size="small" clearable placeholder="输入名称、编码或者描述搜索" style="width: 220px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
@@ -16,7 +16,10 @@
         :closable="false"
         style="margin-bottom: 10px;"
       />
-      <crudOperation :permission="isAdmin ? permission : readonlyPermission" />
+      <crudOperation
+        :permission="isAdmin ? permission : readonlyPermission"
+        :hidden-columns="['description']"
+      />
     </div>
 
     <!-- 一站式新增/编辑角色弹窗 -->
@@ -26,19 +29,38 @@
       :before-close="crud.cancelCU"
       :visible.sync="crud.status.cu > 0"
       :title="crud.status.title"
-      width="660px"
+      width="580px"
       top="6vh"
     >
-      <el-form ref="form" :model="form" :rules="rules" size="small" label-width="104px">
+      <el-form ref="form" v-loading="dialogLoading" :model="form" :rules="rules" size="small" label-width="84px" class="role-dialog-form">
         <el-tabs v-model="activeDialogTab" class="role-dialog-tabs">
           <!-- 基本信息与权限范围 -->
           <el-tab-pane label="基础与数据权限" name="basic">
+            <el-alert
+              v-if="isBuiltInSuperAdminForm"
+              title="内置超级管理员默认拥有全部权限，仅支持修改名称与描述。"
+              type="info"
+              show-icon
+              :closable="false"
+              style="margin-bottom: 14px;"
+            />
             <el-form-item label="角色名称" prop="name">
               <el-input v-model="form.name" placeholder="请输入角色名称" />
+            </el-form-item>
+            <el-form-item label="角色编码" prop="code">
+              <el-input
+                v-model="form.code"
+                :disabled="isBuiltInSuperAdminForm"
+                placeholder="如 finance_auditor（字母开头，允许字母、数字、下划线和连字符）"
+              />
+              <div class="form-field-hint">
+                后端可用 @el.hasRole('角色编码') 鉴权，内置超管编码固定为 super_admin。
+              </div>
             </el-form-item>
             <el-form-item label="数据范围" prop="dataScope">
               <el-select
                 v-model="form.dataScope"
+                :disabled="isBuiltInSuperAdminForm"
                 style="width: 100%;"
                 placeholder="请选择数据范围"
                 @change="handleScopeChange"
@@ -59,7 +81,7 @@
                 控制此角色可查看和操作的数据范围；账号有多个角色时，各角色权限互不影响。
               </div>
             </el-form-item>
-            <el-form-item v-if="form.dataScope === 'CUSTOM'" label="自定义部门" prop="deptIds" class="is-required">
+            <el-form-item v-if="form.dataScope === 'CUSTOM'" label="指定部门" prop="deptIds" class="is-required">
               <div class="custom-dept-toolbar">
                 <span class="custom-dept-tip">仅对明确勾选的部门生效</span>
                 <el-checkbox v-model="cascadeDeptChildren">父子联动</el-checkbox>
@@ -76,7 +98,7 @@
                 placeholder="请选择部门"
               />
             </el-form-item>
-            <el-form-item label="可分配角色" prop="assignableRoleIds">
+            <el-form-item v-if="!isBuiltInSuperAdminForm" label="可分配角色" prop="assignableRoleIds">
               <el-select
                 v-model="assignableRoleDatas"
                 multiple
@@ -85,14 +107,14 @@
                 placeholder="选填，不需要给别人分角色时留空"
               >
                 <el-option
-                  v-for="role in allRoles"
+                  v-for="role in assignableRoleOptions"
                   :key="role.id"
                   :label="role.name"
                   :value="role.id"
                 />
               </el-select>
               <div class="form-field-hint">
-                限制拥有此角色的管理员，最多只能把这里勾选的角色分给其他用户；普通角色留空即可。
+                限制该角色最多只能把所选角色分配给其他用户；普通角色留空即可。
               </div>
             </el-form-item>
             <el-form-item label="描述信息" prop="description" style="margin-bottom: 0;">
@@ -101,13 +123,31 @@
           </el-tab-pane>
 
           <!-- 菜单权限 -->
-          <el-tab-pane :label="`菜单权限 (${menuIds.length})`" name="menu">
+          <el-tab-pane :label="isBuiltInSuperAdminForm ? '菜单权限 (全部)' : (dialogLoading ? `菜单权限 (${form.menuCount != null ? form.menuCount : '...'})` : `菜单权限 (${menuIds.length})`)" name="menu">
+            <el-alert
+              v-if="isBuiltInSuperAdminForm"
+              title="内置超级管理员默认拥有全部菜单权限，当前仅支持只读查看。"
+              type="info"
+              show-icon
+              :closable="false"
+              style="margin-bottom: 10px;"
+            />
+            <el-input
+              v-model="menuFilterText"
+              size="mini"
+              clearable
+              prefix-icon="el-icon-search"
+              placeholder="搜索菜单名称或权限标识"
+              style="margin-bottom: 8px;"
+            />
             <div class="menu-tab-toolbar">
-              <span class="form-field-hint" style="margin-top: 0;">
-                勾选角色可见的菜单与按钮功能权限，与基础配置一并保存
-              </span>
+              <div class="menu-tree-controls">
+                <el-checkbox v-model="menuExpandAll" @change="handleMenuExpandAll">展开/折叠</el-checkbox>
+                <el-checkbox v-if="!isBuiltInSuperAdminForm" v-model="menuSelectAll" @change="handleMenuSelectAll">全选/全不选</el-checkbox>
+                <el-checkbox v-if="!isBuiltInSuperAdminForm" v-model="menuCascade">父子联动</el-checkbox>
+              </div>
               <el-button
-                v-if="menuIds.length > 0"
+                v-if="!isBuiltInSuperAdminForm && menuIds.length > 0"
                 type="text"
                 size="mini"
                 @click="clearMenuSelection"
@@ -115,26 +155,35 @@
             </div>
             <div class="menu-tree-box">
               <el-tree
-                :key="menuTreeKey"
                 ref="menu"
-                lazy
-                :data="menus"
-                :default-checked-keys="menuIds"
-                :load="getMenuDatas"
-                :props="defaultProps"
+                :data="menuTree"
+                :props="menuTreeProps"
+                :filter-node-method="filterMenuNode"
                 check-strictly
-                accordion
                 show-checkbox
                 node-key="id"
-                @check="menuChange"
-              />
+                @check="handleMenuCheck"
+              >
+                <span slot-scope="{ node, data }" class="menu-tree-node">
+                  <span class="menu-tree-node-main">
+                    <span class="menu-tree-node-label">{{ node.label }}</span>
+                    <el-tag
+                      size="mini"
+                      :type="getMenuTypeTag(data.type)"
+                      effect="plain"
+                      class="menu-tree-type-tag"
+                    >{{ getMenuTypeText(data.type) }}</el-tag>
+                  </span>
+                  <span v-if="data.permission" class="menu-tree-perm">{{ data.permission }}</span>
+                </span>
+              </el-tree>
             </div>
           </el-tab-pane>
         </el-tabs>
       </el-form>
       <div slot="footer" class="dialog-footer">
         <el-button type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button :loading="crud.status.cu === 2" type="primary" @click="crud.submitCU">确认</el-button>
+        <el-button :loading="crud.status.cu === 2" :disabled="dialogLoading" type="primary" @click="crud.submitCU">确认</el-button>
       </div>
     </el-dialog>
 
@@ -149,6 +198,7 @@
       <el-table-column :selectable="checkboxT" type="selection" width="48" />
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="72" />
       <el-table-column :show-overflow-tooltip="true" prop="name" width="140" label="名称" />
+      <el-table-column :show-overflow-tooltip="true" prop="code" width="140" label="角色编码" />
       <el-table-column prop="dataScope" min-width="120" align="center" label="数据权限">
         <template slot-scope="scope">
           <el-tag size="small" :type="getScopeTagType(scope.row.dataScope)">
@@ -158,13 +208,15 @@
       </el-table-column>
       <el-table-column min-width="110" align="center" label="菜单权限">
         <template slot-scope="scope">
-          <span>{{ scope.row.menuIds ? scope.row.menuIds.length : 0 }} 项</span>
+          <el-tag v-if="scope.row.code === 'super_admin'" size="small">全部</el-tag>
+          <span v-else>{{ scope.row.menuCount != null ? scope.row.menuCount : (scope.row.menuIds ? scope.row.menuIds.length : 0) }} 项</span>
         </template>
       </el-table-column>
       <el-table-column min-width="120" align="center" label="可分配角色">
         <template slot-scope="scope">
+          <el-tag v-if="scope.row.code === 'super_admin'" size="small">全部</el-tag>
           <el-tooltip
-            v-if="scope.row.assignableRoleNames && scope.row.assignableRoleNames.length > 0"
+            v-else-if="scope.row.assignableRoleNames && scope.row.assignableRoleNames.length > 0"
             :content="formatAssignableNames(scope.row.assignableRoleNames)"
             placement="top"
           >
@@ -185,6 +237,7 @@
             v-if="scope.row.id > 1"
             :data="scope.row"
             :permission="permission"
+            :disabled-dle="scope.row.code === 'super_admin'"
           />
         </template>
       </el-table-column>
@@ -197,7 +250,7 @@
 <script>
 import crudRoles from '@/api/system/role'
 import { getDepts, getDeptSuperior } from '@/api/system/dept'
-import { getMenusTree, getChild } from '@/api/system/menu'
+import { getMenusFullTree } from '@/api/system/menu'
 import CRUD, { presenter, header, form, crud } from '@crud/crud'
 import rrOperation from '@crud/RR.operation'
 import crudOperation from '@crud/CRUD.operation'
@@ -212,6 +265,7 @@ import { mapGetters } from 'vuex'
 const defaultForm = {
   id: null,
   name: null,
+  code: null,
   dataScope: 'DEPT',
   deptIds: [],
   assignableRoleIds: [],
@@ -236,7 +290,7 @@ const SCOPE_TAG_TYPE = {
 }
 
 /**
- * 角色与菜单/数据权限管理页（支持懒加载菜单树勾选同步与级别权限约束）
+ * 角色与菜单/数据权限管理页（支持全量菜单树父子联动与级别权限约束）
  */
 export default {
   name: 'Role',
@@ -247,13 +301,20 @@ export default {
   mixins: [presenter(), header(), form(defaultForm), crud()],
   data() {
     return {
-      defaultProps: { children: 'children', label: 'label', isLeaf: 'leaf' },
       activeDialogTab: 'basic',
-      menuTreeKey: 0,
+      dialogLoading: false,
+      detailRequestSeq: 0,
       cascadeDeptChildren: false,
       dataScopeOptions: [...DEFAULT_SCOPE_OPTIONS],
       allRoles: [],
-      menus: [],
+      menuTree: [],
+      menuFilterText: '',
+      menuExpandAll: false,
+      menuSelectAll: false,
+      menuCascade: true,
+      menuParentMap: {},
+      menuDescendantsMap: {},
+      allMenuIds: [],
       menuIds: [],
       depts: [],
       deptDatas: [],
@@ -272,6 +333,24 @@ export default {
         name: [
           { required: true, message: '请输入角色名称', trigger: 'blur' }
         ],
+        code: [
+          { required: true, message: '请输入角色编码', trigger: 'blur' },
+          { pattern: /^[A-Za-z][A-Za-z0-9_-]{0,63}$/, message: '须以字母开头，最多 64 位，可包含字母、数字、下划线和连字符', trigger: 'blur' },
+          {
+            validator: (rule, value, callback) => {
+              if (!this.isBuiltInSuperAdminForm && value && value.trim().toLowerCase() === 'super_admin') {
+                callback(new Error('内置超级管理员编码不允许新建或复用'))
+                return
+              }
+              if (value && value.trim().toUpperCase().startsWith('ROLE_')) {
+                callback(new Error('角色编码不能以 ROLE_ 开头'))
+              } else {
+                callback()
+              }
+            },
+            trigger: 'blur'
+          }
+        ],
         dataScope: [
           { required: true, message: '请选择数据范围', trigger: 'change' }
         ]
@@ -281,12 +360,39 @@ export default {
   computed: {
     ...mapGetters(['user']),
     isAdmin() {
-      return Boolean(this.user && this.user.isAdmin) || this.checkPer(['admin'])
+      return Boolean(this.user && this.user.isAdmin) || this.checkRole(['super_admin'])
+    },
+    isBuiltInSuperAdminForm() {
+      return Boolean(this.form && this.form.id != null && this.form.code === 'super_admin')
+    },
+    menuTreeProps() {
+      return {
+        children: 'children',
+        label: 'label',
+        isLeaf: 'leaf',
+        disabled: () => this.isBuiltInSuperAdminForm
+      }
+    },
+    assignableRoleOptions() {
+      return (this.allRoles || []).filter(item => item && item.code !== 'super_admin')
+    }
+  },
+  watch: {
+    menuFilterText(val) {
+      if (this.$refs.menu) {
+        this.$refs.menu.filter(val)
+      }
+    },
+    activeDialogTab(tab) {
+      if (tab === 'menu') {
+        this.$nextTick(() => {
+          this.syncMenuTreeState()
+        })
+      }
     }
   },
   created() {
     this.loadScopeOptions()
-    this.loadAllRoles()
   },
   methods: {
     loadScopeOptions() {
@@ -314,52 +420,214 @@ export default {
       }
       return names.join('、')
     },
-    getMenuDatas(node, resolve) {
-      setTimeout(() => {
-        getMenusTree(node.data.id ? node.data.id : 0).then(res => {
-          resolve(res)
+    loadMenuTree() {
+      return getMenusFullTree().then(res => {
+        const tree = Array.isArray(res) ? res : []
+        this.menuTree = tree
+        this.buildMenuIndex(tree)
+        this.$nextTick(() => {
+          this.syncMenuTreeState()
         })
-      }, 100)
+      }).catch(() => { })
     },
-    [CRUD.HOOK.afterRefresh]() {
-      this.loadAllRoles()
+    buildMenuIndex(nodes) {
+      const parentMap = {}
+      const descendantsMap = {}
+      const allIds = []
+      const walk = (items, parentId) => {
+        const collected = []
+        if (!Array.isArray(items)) {
+          return collected
+        }
+        items.forEach(node => {
+          if (!node || node.id == null) {
+            return
+          }
+          allIds.push(node.id)
+          if (parentId != null) {
+            parentMap[node.id] = parentId
+          }
+          const childDesc = walk(node.children, node.id)
+          descendantsMap[node.id] = childDesc
+          collected.push(node.id, ...childDesc)
+        })
+        return collected
+      }
+      walk(nodes, null)
+      this.menuParentMap = parentMap
+      this.menuDescendantsMap = descendantsMap
+      this.allMenuIds = allIds
+    },
+    getMenuTypeText(type) {
+      if (type === 0) {
+        return '目录'
+      }
+      if (type === 1) {
+        return '菜单'
+      }
+      return '按钮'
+    },
+    getMenuTypeTag(type) {
+      if (type === 0) {
+        return ''
+      }
+      if (type === 1) {
+        return 'success'
+      }
+      return 'info'
+    },
+    filterMenuNode(value, data) {
+      if (!value) {
+        return true
+      }
+      const keyword = value.trim().toLowerCase()
+      if (!keyword) {
+        return true
+      }
+      const label = (data.label || data.title || '').toLowerCase()
+      const perm = (data.permission || '').toLowerCase()
+      return label.indexOf(keyword) !== -1 || perm.indexOf(keyword) !== -1
+    },
+    handleMenuExpandAll(expanded) {
+      if (!this.$refs.menu || !this.$refs.menu.store || !this.$refs.menu.store.nodesMap) {
+        return
+      }
+      const nodesMap = this.$refs.menu.store.nodesMap
+      Object.keys(nodesMap).forEach(key => {
+        nodesMap[key].expanded = expanded
+      })
+    },
+    handleMenuSelectAll(checked) {
+      if (this.isBuiltInSuperAdminForm) {
+        return
+      }
+      this.menuIds = checked ? [...this.allMenuIds] : []
+      if (this.$refs.menu) {
+        this.$refs.menu.setCheckedKeys(this.menuIds)
+      }
+    },
+    syncMenuTreeState() {
+      const targetKeys = this.isBuiltInSuperAdminForm ? this.allMenuIds : this.menuIds
+      if (this.$refs.menu) {
+        this.$refs.menu.setCheckedKeys(targetKeys)
+        this.handleMenuExpandAll(this.menuExpandAll)
+        if (this.menuFilterText) {
+          this.$refs.menu.filter(this.menuFilterText)
+        }
+      }
+      this.menuSelectAll = !this.isBuiltInSuperAdminForm &&
+        this.allMenuIds.length > 0 &&
+        this.menuIds.length === this.allMenuIds.length
     },
     [CRUD.HOOK.beforeToAdd](crud, form) {
+      this.detailRequestSeq += 1
+      this.dialogLoading = false
       this.activeDialogTab = 'basic'
       this.cascadeDeptChildren = false
       this.deptDatas = []
       this.assignableRoleDatas = []
+      this.menuFilterText = ''
+      this.menuExpandAll = false
+      this.menuSelectAll = false
+      this.menuCascade = true
       this.menuIds = []
-      this.menuTreeKey += 1
       form.dataScope = 'DEPT'
       form.menus = undefined
+      form.menuCount = undefined
       this.loadAllRoles()
+      if (this.menuTree.length === 0) {
+        this.loadMenuTree()
+      } else {
+        this.$nextTick(() => {
+          this.syncMenuTreeState()
+        })
+      }
     },
     [CRUD.HOOK.beforeToEdit](crud, form) {
+      const reqSeq = ++this.detailRequestSeq
       this.activeDialogTab = 'basic'
       this.cascadeDeptChildren = false
-      this.deptDatas = Array.isArray(form.deptIds) ? [...form.deptIds] : []
-      this.assignableRoleDatas = Array.isArray(form.assignableRoleIds) ? [...form.assignableRoleIds] : []
-      if (Array.isArray(form.menuIds)) {
-        this.menuIds = [...form.menuIds]
-      } else if (Array.isArray(form.menus)) {
-        this.menuIds = form.menus.map(item => item.id).filter(Boolean)
-      } else {
-        this.menuIds = []
-      }
-      this.menuTreeKey += 1
-      if (form.dataScope === 'CUSTOM') {
-        if (this.deptDatas.length > 0) {
-          this.getSupDepts(this.deptDatas)
-        } else {
-          this.getDepts()
-        }
-      }
+      this.menuFilterText = ''
+      this.menuExpandAll = false
+      this.menuSelectAll = false
+      this.menuCascade = true
+      this.deptDatas = []
+      this.assignableRoleDatas = []
+      this.menuIds = []
       form.menus = undefined
+
+      if (form.code === 'super_admin') {
+        this.dialogLoading = false
+        if (this.menuTree.length === 0) {
+          this.loadMenuTree()
+        } else {
+          this.$nextTick(() => {
+            this.syncMenuTreeState()
+          })
+        }
+        return
+      }
+
+      this.dialogLoading = true
       this.loadAllRoles()
+      if (this.menuTree.length === 0) {
+        this.loadMenuTree()
+      }
+
+      crudRoles.get(form.id).then(detail => {
+        if (reqSeq !== this.detailRequestSeq || crud.status.edit !== CRUD.STATUS.PREPARED) {
+          return
+        }
+        if (detail) {
+          form.name = detail.name
+          form.code = detail.code
+          form.dataScope = detail.dataScope
+          form.description = detail.description
+          this.deptDatas = Array.isArray(detail.deptIds) ? [...detail.deptIds] : []
+          this.assignableRoleDatas = Array.isArray(detail.assignableRoleIds) ? [...detail.assignableRoleIds] : []
+          if (Array.isArray(detail.menuIds)) {
+            this.menuIds = [...detail.menuIds]
+          } else if (Array.isArray(detail.menus)) {
+            this.menuIds = detail.menus.map(item => item.id).filter(Boolean)
+          } else {
+            this.menuIds = []
+          }
+          if (form.dataScope === 'CUSTOM') {
+            if (this.deptDatas.length > 0) {
+              this.getSupDepts(this.deptDatas)
+            } else {
+              this.getDepts()
+            }
+          }
+        }
+        this.dialogLoading = false
+        this.$nextTick(() => {
+          this.syncMenuTreeState()
+          crud.clearFormValidate()
+        })
+      }).catch(() => {
+        if (reqSeq === this.detailRequestSeq) {
+          this.dialogLoading = false
+          crud.cancelCU()
+        }
+      })
+    },
+    [CRUD.HOOK.afterAddCancel]() {
+      this.detailRequestSeq += 1
+      this.dialogLoading = false
+    },
+    [CRUD.HOOK.afterEditCancel]() {
+      this.detailRequestSeq += 1
+      this.dialogLoading = false
+    },
+    [CRUD.HOOK.beforeValidateCU]() {
+      return !this.dialogLoading
     },
     [CRUD.HOOK.afterValidateCU](crud) {
-      if (crud.form.dataScope === 'CUSTOM' && this.deptDatas.length === 0) {
+      if (this.dialogLoading) {
+        return false
+      }
+      if (!this.isBuiltInSuperAdminForm && crud.form.dataScope === 'CUSTOM' && this.deptDatas.length === 0) {
         this.activeDialogTab = 'basic'
         this.$message({
           message: '自定义数据权限至少需要选择一个部门',
@@ -367,10 +635,19 @@ export default {
         })
         return false
       }
-      crud.form.deptIds = crud.form.dataScope === 'CUSTOM' ? [...this.deptDatas] : []
-      crud.form.assignableRoleIds = [...this.assignableRoleDatas]
-      crud.form.menuIds = [...this.menuIds]
-      crud.form.menus = undefined
+      crud.form.code = (crud.form.code || '').trim()
+      crud.form.menuCount = undefined
+      if (this.isBuiltInSuperAdminForm) {
+        crud.form.deptIds = []
+        crud.form.assignableRoleIds = undefined
+        crud.form.menuIds = undefined
+        crud.form.menus = undefined
+      } else {
+        crud.form.deptIds = crud.form.dataScope === 'CUSTOM' ? [...this.deptDatas] : []
+        crud.form.assignableRoleIds = [...this.assignableRoleDatas]
+        crud.form.menuIds = [...this.menuIds]
+        crud.form.menus = undefined
+      }
       return true
     },
     handleScopeChange(val) {
@@ -382,30 +659,43 @@ export default {
         this.deptDatas = []
       }
     },
-    menuChange(menu) {
-      getChild(menu.id).then(childIds => {
-        if (this.menuIds.indexOf(menu.id) !== -1) {
-          for (let i = 0; i < childIds.length; i++) {
-            const index = this.menuIds.indexOf(childIds[i])
-            if (index !== -1) {
-              this.menuIds.splice(index, 1)
-            }
+    handleMenuCheck(nodeData, checkedState) {
+      if (this.isBuiltInSuperAdminForm || !nodeData || nodeData.id == null) {
+        return
+      }
+      const checkedKeys = checkedState && Array.isArray(checkedState.checkedKeys) ? checkedState.checkedKeys : []
+      const isChecked = checkedKeys.indexOf(nodeData.id) !== -1
+      const selectedSet = new Set(this.menuIds)
+      if (this.menuCascade) {
+        const descendants = this.menuDescendantsMap[nodeData.id] || []
+        if (isChecked) {
+          selectedSet.add(nodeData.id)
+          descendants.forEach(id => selectedSet.add(id))
+          // 勾选子节点时向上自动补全祖先，避免仅勾选按钮/子菜单时上级菜单未关联
+          let parentId = this.menuParentMap[nodeData.id]
+          while (parentId != null) {
+            selectedSet.add(parentId)
+            parentId = this.menuParentMap[parentId]
           }
         } else {
-          for (let i = 0; i < childIds.length; i++) {
-            const index = this.menuIds.indexOf(childIds[i])
-            if (index === -1) {
-              this.menuIds.push(childIds[i])
-            }
-          }
+          // 取消勾选节点时仅同步取消自身及全部下级，不误删仍被其他同级或自身使用的上级节点
+          selectedSet.delete(nodeData.id)
+          descendants.forEach(id => selectedSet.delete(id))
         }
-        if (this.$refs.menu) {
-          this.$refs.menu.setCheckedKeys(this.menuIds)
-        }
-      })
+      } else if (isChecked) {
+        selectedSet.add(nodeData.id)
+      } else {
+        selectedSet.delete(nodeData.id)
+      }
+      this.menuIds = Array.from(selectedSet)
+      if (this.$refs.menu) {
+        this.$refs.menu.setCheckedKeys(this.menuIds)
+      }
+      this.menuSelectAll = this.allMenuIds.length > 0 && this.menuIds.length === this.allMenuIds.length
     },
     clearMenuSelection() {
       this.menuIds = []
+      this.menuSelectAll = false
       if (this.$refs.menu) {
         this.$refs.menu.setCheckedKeys([])
       }
@@ -453,13 +743,17 @@ export default {
       }
     },
     checkboxT(row) {
-      return this.isAdmin && row.id > 1
+      return this.isAdmin && row && row.id > 1 && row.code !== 'super_admin'
     }
   }
 }
 </script>
 
 <style rel="stylesheet/scss" lang="scss" scoped>
+.role-dialog-form ::v-deep .el-form-item__label {
+  padding-right: 10px;
+}
+
 .role-dialog-tabs {
   margin-top: -10px;
 }
@@ -499,7 +793,60 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 8px;
+}
+
+.menu-tree-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+
+  ::v-deep .el-checkbox {
+    margin-right: 0;
+  }
+}
+
+.menu-tree-node {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 6px;
+}
+
+.menu-tree-node-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.menu-tree-node-label {
+  font-size: 13px;
+  color: #303133;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-tree-type-tag {
+  height: 18px;
+  line-height: 16px;
+  padding: 0 5px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.menu-tree-perm {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  color: #909399;
+  flex-shrink: 0;
 }
 
 .menu-tree-box {

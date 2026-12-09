@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="vip.eladmin.system.mapper.UserJobMapper">
+
+    <!-- 批量写入关联关系记录 -->
+    <insert id="insertData">
+        insert into sys_users_jobs (user_id, job_id)
+        values
+        <foreach collection="jobs" item="item" open="(" separator="),(" close=")">
+            #{userId}, #{item.id}
+        </foreach>
+    </insert>
+
+    <!-- 按单个用户 ID 删除关联记录 -->
+    <delete id="deleteByUserId">
+        delete from sys_users_jobs
+        where user_id = #{userId}
+    </delete>
+
+    <!-- 按用户 ID 集合批量删除关联记录 -->
+    <delete id="deleteByUserIds">
+        delete from sys_users_jobs
+        where user_id in
+        <foreach collection="userIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 批量查询用户绑定的岗位摘要 -->
+    <select id="findUserJobRowsByUserIds" resultType="java.util.HashMap">
+        select suj.user_id as userId, j.job_id as jobId, j.name as jobName
+        from sys_users_jobs suj
+        inner join sys_job j on suj.job_id = j.job_id
+        where suj.user_id in
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+        order by suj.user_id asc, j.job_id asc
+    </select>
+</mapper>

@@ -1,0 +1,113 @@
+/*
+*  Copyright 2019-2025 Zheng Jie
+*
+*  Licensed under the Apache License, Version 2.0 (the "License");
+*  you may not use this file except in compliance with the License.
+*  You may obtain a copy of the License at
+*
+*  http://www.apache.org/licenses/LICENSE-2.0
+*
+*  Unless required by applicable law or agreed to in writing, software
+*  distributed under the License is distributed on an "AS IS" BASIS,
+*  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+*  See the License for the specific language governing permissions and
+*  limitations under the License.
+*/
+package ${package}.model.entity;
+
+import lombok.Data;
+import cn.hutool.core.bean.BeanUtil;
+import io.swagger.annotations.ApiModelProperty;
+import cn.hutool.core.bean.copier.CopyOptions;
+<#if hasTimestamp>
+import java.sql.Timestamp;
+</#if>
+<#if hasBigDecimal>
+import java.math.BigDecimal;
+</#if>
+<#assign notBlankUsed = false>
+<#assign notNullUsed = false>
+<#assign hasExportColumn = false>
+<#assign hasExportTimestamp = false>
+<#if columns??>
+    <#list columns as column>
+        <#if column.columnKey != 'PRI'>
+            <#assign hasExportColumn = true>
+            <#if column.columnType = 'Timestamp'>
+                <#assign hasExportTimestamp = true>
+            </#if>
+        </#if>
+        <#if column.istNotNull && column.columnKey != 'PRI'>
+            <#if column.columnType = 'String'>
+                <#assign notBlankUsed = true>
+            <#else>
+                <#assign notNullUsed = true>
+            </#if>
+        </#if>
+    </#list>
+</#if>
+<#if notBlankUsed>
+import javax.validation.constraints.NotBlank;
+</#if>
+<#if notNullUsed>
+import javax.validation.constraints.NotNull;
+</#if>
+import java.io.Serializable;
+<#if auto>
+import com.baomidou.mybatisplus.annotation.IdType;
+</#if>
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import org.apache.fesod.sheet.annotation.ExcelIgnoreUnannotated;
+<#if hasExportColumn>
+import org.apache.fesod.sheet.annotation.ExcelProperty;
+</#if>
+<#if hasExportTimestamp>
+import org.apache.fesod.sheet.annotation.format.DateTimeFormat;
+</#if>
+
+/**
+* @description /
+* @author ${author}
+* @date ${date}
+**/
+@Data
+@ExcelIgnoreUnannotated
+@TableName("${tableName}")
+public class ${className} implements Serializable {
+<#if columns??>
+    <#list columns as column>
+
+    <#if column.columnKey = 'PRI'>
+    @TableId(value = "${column.columnName}"<#if auto>, type = IdType.AUTO</#if>)
+    </#if>
+    <#if column.istNotNull && column.columnKey != 'PRI'>
+        <#if column.columnType = 'String'>
+    @NotBlank
+        <#else>
+    @NotNull
+        </#if>
+    </#if>
+    <#if column.remark != ''>
+    @ApiModelProperty(value = "${column.remark?j_string}")
+    <#else>
+    @ApiModelProperty(value = "${column.changeColumnName}")
+    </#if>
+    <#if column.columnKey != 'PRI'>
+    <#if column.remark != ''>
+    @ExcelProperty("${column.remark?j_string}")
+    <#else>
+    @ExcelProperty("${column.changeColumnName}")
+    </#if>
+    <#if column.columnType = 'Timestamp'>
+    @DateTimeFormat("yyyy-MM-dd HH:mm:ss")
+    </#if>
+    </#if>
+    private ${column.columnType} ${column.changeColumnName};
+    </#list>
+</#if>
+
+    public void copy(${className} source){
+        BeanUtil.copyProperties(source,this, CopyOptions.create().setIgnoreNullValue(true));
+    }
+}
