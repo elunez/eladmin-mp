@@ -13,18 +13,19 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  */
-package vip.eladmin.maint.model.req;
-
-import lombok.Getter;
-import lombok.Setter;
-import javax.validation.constraints.NotBlank;
+package vip.eladmin.common.websocket;
 
 /**
- * 运维部署回滚请求参数（仅接收部署历史记录 ID）
+ * @author ZhangHouYing
+ * @date 2019-08-10 9:56
  */
-@Getter
-@Setter
-public class DeployRollbackRequest {
-    @NotBlank(message = "请选择要还原的备份")
-    private String id;
+public enum MsgType {
+	/** 连接 */
+	CONNECT,
+	/** 关闭 */
+	CLOSE,
+	/** 信息 */
+	INFO,
+	/** 错误 */
+	ERROR
 }

@@ -31,7 +31,6 @@
 - 对一些常用地前端组件封装：表格数据请求、数据字典等
 - 前后端统一异常拦截处理，统一输出异常，避免繁琐的判断
 - 支持在线用户管理与服务器性能监控，支持限制单用户登录
-- 支持运维管理，可方便地对远程服务器的应用进行部署与管理
 
 ####  系统功能
 - 用户管理：提供用户的相关配置，新增用户后，默认密码为123456
@@ -48,7 +47,6 @@
 - 亚马逊S3云存储：支持市面上大多数对象存储，兼容亚马逊S3协议，如七牛云，阿里云等
 - 支付宝支付：整合了支付宝支付并且提供了测试账号，可自行测试
 - 服务监控：监控服务器的负载情况
-- 运维管理：一键部署你的应用
 
 #### 代码生成目录
 
@@ -97,16 +95,6 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 
 升级后，请在「工具管理 → 邮件管理」重新填写并保存 SMTP 密码或授权码。旧 DES 凭据不会迁移。保存后，数据库使用新密钥加密凭据，查询配置时只返回非敏感字段。凭据保存成功后，修改其他配置时可以留空密码栏。更换密钥后需要再次填写并保存 SMTP 密码。
 
-#### 数据库运维连接目标
-
-数据库运维只支持 MySQL 和 P6Spy 包装的 MySQL 地址，不支持 DNS SRV。新增、修改、测试连接和执行 SQL 脚本都需要目标命中允许列表。开发环境（`application-dev.yml`）默认仅允许本机 `127.0.0.1:3306` 和 `localhost:3306`；生产环境（`application-prod.yml`）默认留空禁用，升级前请通过环境变量 `JDBC_MAINTENANCE_ALLOWED_TARGETS`（对应 `maintenance.jdbc.allowed-targets`）设置允许列表，多个规则用逗号分隔。系统自身的数据源仍使用原配置。
-
-- IP 或网段加端口，例如 `192.168.10.20:3306`、`192.168.10.0/24:3306`；IPv6 地址使用方括号，例如 `[fd00::20]:3306`、`[fd00::]/64:3306`。
-- 域名加端口，例如 `db.internal:3306`、`rm-xxx.mysql.rds.aliyuncs.com:3306`。负载均衡、容灾和主从连接使用到的每个主机和端口都需要配置。
-- 建立 TCP 连接前会自动校验实际解析出的 IP，拒绝未指定地址、链路本地地址（含云元数据地址）、组播地址，以及非 `localhost` 域名解析到的回环地址。
-
-已保存的 JDBC 地址可继续使用，连接前会按当前配置重新校验。使用回环地址访问本机数据库时，单独登记对应地址和端口即可。
-
 #### 项目结构
 项目采用模块化单体架构，结构如下：
 
@@ -117,7 +105,6 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 - `eladmin-modules` 为可插拔扩展业务模块聚合：
   - `eladmin-gen` 代码生成模块
   - `eladmin-quartz` 定时任务模块
-  - `eladmin-maint` 运维部署模块
   - `eladmin-tools` 第三方工具模块（邮件、亚马逊S3云存储、本地存储、支付宝）
 
 - `eladmin-server` 为启动与装配模块，包含 `EladminApplication` 启动类、全局配置、系统监控与统一授权入口，也是最终打包部署的可执行模块
@@ -142,7 +129,6 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 - eladmin-modules 扩展业务模块聚合
     - eladmin-gen 代码生成模块（vip.eladmin.gen.*）
     - eladmin-quartz 定时任务模块（vip.eladmin.quartz.*）
-    - eladmin-maint 运维部署模块（vip.eladmin.maint.*）
     - eladmin-tools 第三方工具模块（vip.eladmin.tools.*：邮件、S3云存储、本地存储、支付宝）
 - eladmin-server 启动服务模块（vip.eladmin.*）
     - EladminApplication / SystemRunner
@@ -154,8 +140,6 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 - 感谢 [PanJiaChen](https://github.com/PanJiaChen/vue-element-admin) 大佬提供的前端模板
 
 - 感谢 [Moxun](https://github.com/moxun1639) 大佬提供的前端 Curd 通用组件
-
-- 感谢 [zhy6599](https://gitee.com/zhy6599) 大佬提供的后端运维管理相关功能
 
 - 感谢 [j.yao.SUSE](https://github.com/everhopingandwaiting) 大佬提供的匿名接口与Redis限流等功能
 
