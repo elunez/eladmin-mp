@@ -45,7 +45,7 @@ import java.util.*;
 public class DeptController {
 
     private final DeptService deptService;
-    private static final String ENTITY_NAME = "dept";
+    private static final String ENTITY_NAME = "部门";
 
     @ApiOperation("导出部门数据")
     @GetMapping(value = "/download")
@@ -79,7 +79,7 @@ public class DeptController {
     @PreAuthorize("@el.check('dept:add')")
     public ResponseEntity<Object> createDept(@Validated @RequestBody Dept resources){
         if (resources.getId() != null) {
-            throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
+            throw new BadRequestException("新增" + ENTITY_NAME + "不能包含 ID");
         }
         deptService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);

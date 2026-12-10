@@ -134,11 +134,11 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     public void create(Menu resources) {
         normalizeMenuFields(resources);
         if(menuMapper.findByTitle(resources.getTitle()) != null){
-            throw new EntityExistException(Menu.class,"title",resources.getTitle());
+            throw new EntityExistException("菜单标题 [" + resources.getTitle() + "] 已存在");
         }
         if(StringUtils.isNotBlank(resources.getComponentName())){
             if(menuMapper.findByComponentName(resources.getComponentName()) != null){
-                throw new EntityExistException(Menu.class,"componentName",resources.getComponentName());
+                throw new EntityExistException("组件名称 [" + resources.getComponentName() + "] 已存在");
             }
         }
         validateParentAndHierarchy(resources, null);
@@ -165,7 +165,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
 
         Menu menu1 = menuMapper.findByTitle(resources.getTitle());
         if(menu1 != null && !menu1.getId().equals(menu.getId())){
-            throw new EntityExistException(Menu.class,"title",resources.getTitle());
+            throw new EntityExistException("菜单标题 [" + resources.getTitle() + "] 已存在");
         }
 
         Long parentId = resources.getPid();
@@ -188,7 +188,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
         if(StringUtils.isNotBlank(resources.getComponentName())){
             menu1 = menuMapper.findByComponentName(resources.getComponentName());
             if(menu1 != null && !menu1.getId().equals(menu.getId())){
-                throw new EntityExistException(Menu.class,"componentName",resources.getComponentName());
+                throw new EntityExistException("组件名称 [" + resources.getComponentName() + "] 已存在");
             }
         }
         menu.setTitle(resources.getTitle());

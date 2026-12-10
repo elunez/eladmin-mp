@@ -72,7 +72,7 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
     public void create(Dict resources) {
         String name = normalizeName(resources.getName());
         if (lambdaQuery().eq(Dict::getName, name).one() != null) {
-            throw new EntityExistException(Dict.class, "name", name);
+            throw new EntityExistException("字典编码 [" + name + "] 已存在");
         }
         resources.setName(name);
         save(resources);
@@ -84,13 +84,13 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
     public void update(Dict resources) {
         Dict dict = getById(resources.getId());
         if (dict == null) {
-            throw new EntityNotFoundException(Dict.class, "id", String.valueOf(resources.getId()));
+            throw new EntityNotFoundException("字典不存在");
         }
         String oldName = dict.getName();
         String newName = normalizeName(resources.getName());
         Dict existing = lambdaQuery().eq(Dict::getName, newName).one();
         if (existing != null && !existing.getId().equals(dict.getId())) {
-            throw new EntityExistException(Dict.class, "name", newName);
+            throw new EntityExistException("字典编码 [" + newName + "] 已存在");
         }
         dict.setName(newName);
         dict.setDescription(resources.getDescription());

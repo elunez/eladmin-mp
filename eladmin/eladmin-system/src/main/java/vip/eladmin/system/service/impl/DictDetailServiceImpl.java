@@ -72,7 +72,7 @@ public class DictDetailServiceImpl extends ServiceImpl<DictDetailMapper, DictDet
         }
         Dict dict = dictMapper.selectById(dictId);
         if (dict == null) {
-            throw new EntityNotFoundException(Dict.class, "id", String.valueOf(dictId));
+            throw new EntityNotFoundException("字典不存在");
         }
 
         String label = normalizeRequired(resources.getLabel(), "字典标签不能为空");
@@ -82,7 +82,7 @@ public class DictDetailServiceImpl extends ServiceImpl<DictDetailMapper, DictDet
                 .eq(DictDetail::getValue, value)
                 .one();
         if (existing != null) {
-            throw new EntityExistException(DictDetail.class, "value", value);
+            throw new EntityExistException("字典值 [" + value + "] 已存在");
         }
 
         resources.setDictId(dictId);
@@ -105,7 +105,7 @@ public class DictDetailServiceImpl extends ServiceImpl<DictDetailMapper, DictDet
     public void update(DictDetail resources) {
         DictDetail dictDetail = getById(resources.getId());
         if (dictDetail == null) {
-            throw new EntityNotFoundException(DictDetail.class, "id", String.valueOf(resources.getId()));
+            throw new EntityNotFoundException("字典详情不存在");
         }
 
         String label = normalizeRequired(resources.getLabel(), "字典标签不能为空");
@@ -115,7 +115,7 @@ public class DictDetailServiceImpl extends ServiceImpl<DictDetailMapper, DictDet
                 .eq(DictDetail::getValue, value)
                 .one();
         if (existing != null && !existing.getId().equals(dictDetail.getId())) {
-            throw new EntityExistException(DictDetail.class, "value", value);
+            throw new EntityExistException("字典值 [" + value + "] 已存在");
         }
 
         dictDetail.setLabel(label);
