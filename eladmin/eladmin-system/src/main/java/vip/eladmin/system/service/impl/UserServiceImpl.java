@@ -159,13 +159,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         authorizationService.checkUserCreate(operator, resources);
         resources.setDeptId(resources.getDept().getId());
         if (userMapper.findByUsername(resources.getUsername()) != null) {
-            throw new EntityExistException(User.class, "username", resources.getUsername());
+            throw new EntityExistException("用户名 [" + resources.getUsername() + "] 已存在");
         }
         if (userMapper.findByEmail(resources.getEmail()) != null) {
-            throw new EntityExistException(User.class, "email", resources.getEmail());
+            throw new EntityExistException("邮箱 [" + resources.getEmail() + "] 已存在");
         }
         if (userMapper.findByPhone(resources.getPhone()) != null) {
-            throw new EntityExistException(User.class, "phone", resources.getPhone());
+            throw new EntityExistException("手机号 [" + resources.getPhone() + "] 已存在");
         }
         save(resources);
         if (CollUtil.isNotEmpty(resources.getJobs())) {
@@ -198,13 +198,13 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User user2 = userMapper.findByEmail(resources.getEmail());
         User user3 = userMapper.findByPhone(resources.getPhone());
         if (user1 != null && !user.getId().equals(user1.getId())) {
-            throw new EntityExistException(User.class, "username", resources.getUsername());
+            throw new EntityExistException("用户名 [" + resources.getUsername() + "] 已存在");
         }
         if (user2 != null && !user.getId().equals(user2.getId())) {
-            throw new EntityExistException(User.class, "email", resources.getEmail());
+            throw new EntityExistException("邮箱 [" + resources.getEmail() + "] 已存在");
         }
         if (user3 != null && !user.getId().equals(user3.getId())) {
-            throw new EntityExistException(User.class, "phone", resources.getPhone());
+            throw new EntityExistException("手机号 [" + resources.getPhone() + "] 已存在");
         }
         // 如果用户被禁用，则清除用户登录信息
         if (!Boolean.TRUE.equals(resources.getEnabled())) {
@@ -280,7 +280,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         }
         User user1 = userMapper.findByPhone(resources.getPhone());
         if (user1 != null && !user.getId().equals(user1.getId())) {
-            throw new EntityExistException(User.class, "phone", resources.getPhone());
+            throw new EntityExistException("手机号 [" + resources.getPhone() + "] 已存在");
         }
         user.setNickName(resources.getNickName());
         user.setPhone(resources.getPhone());

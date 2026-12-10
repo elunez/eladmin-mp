@@ -16,6 +16,7 @@
 package vip.eladmin.system.model.entity;
 
 import com.alibaba.fastjson2.annotation.JSONField;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -66,6 +67,7 @@ public class Dept extends BaseEntity implements Serializable {
     private Boolean enabled;
 
     @ApiModelProperty(value = "上级部门")
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
     private Long pid;
 
     @ApiModelProperty(value = "子节点数目", hidden = true)

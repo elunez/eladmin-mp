@@ -46,11 +46,6 @@ import java.util.*;
 @EnableGlobalMethodSecurity(prePostEnabled = true, securedEnabled = true)
 public class SpringSecurityConfig {
 
-    private static final String[] DEMO_READ_ONLY_PATHS = {
-            "/api/app/**", "/api/database/**", "/api/deploy/**",
-            "/api/deployHistory/**", "/api/serverDeploy/**"
-    };
-
     private final TokenProvider tokenProvider;
     private final CorsFilter corsFilter;
     private final JwtAuthenticationEntryPoint authenticationErrorHandler;
@@ -100,9 +95,6 @@ public class SpringSecurityConfig {
                 .authorizeRequests()
                 // 演示环境的限制优先于匿名访问规则，对管理员同样生效。
                 .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .antMatchers(HttpMethod.GET, DEMO_READ_ONLY_PATHS).authenticated()
-                .antMatchers(HttpMethod.HEAD, DEMO_READ_ONLY_PATHS).authenticated()
-                .antMatchers(DEMO_READ_ONLY_PATHS).denyAll()
                 .antMatchers(
                         "/webSocket/**", "/api/email/**", "/api/aliPay/**",
                         "/api/code/**", "/api/users/updateEmail/**", "/api/logs/del/**"

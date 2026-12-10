@@ -138,14 +138,14 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
     @Transactional(rollbackFor = Exception.class)
     public void create(Role resources) {
         if (roleMapper.findByName(resources.getName()) != null) {
-            throw new EntityExistException(Role.class, "name", resources.getName());
+            throw new EntityExistException("角色名称 [" + resources.getName() + "] 已存在");
         }
         String code = normalizeAndValidateCode(resources.getCode());
         if (Role.isSuperAdminCode(code)) {
             throw new BadRequestException("系统内置超级管理员角色编码不允许新建");
         }
         if (roleMapper.findByCode(code) != null) {
-            throw new EntityExistException(Role.class, "code", code);
+            throw new EntityExistException("角色编码 [" + code + "] 已存在");
         }
         DataScopeEnum scopeEnum = DataScopeEnum.require(resources.getDataScope());
         Set<Long> customDeptIds = validateCustomDeptIds(scopeEnum, resources.getDeptIds());
@@ -179,7 +179,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
         }
         Role role1 = roleMapper.findByName(resources.getName());
         if (role1 != null && !role1.getId().equals(role.getId())) {
-            throw new EntityExistException(Role.class, "name", resources.getName());
+            throw new EntityExistException("角色名称 [" + resources.getName() + "] 已存在");
         }
         String code = normalizeAndValidateCode(resources.getCode());
         DataScopeEnum scopeEnum = DataScopeEnum.require(resources.getDataScope());
@@ -206,7 +206,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
         }
         Role roleByCode = roleMapper.findByCode(code);
         if (roleByCode != null && !roleByCode.getId().equals(role.getId())) {
-            throw new EntityExistException(Role.class, "code", code);
+            throw new EntityExistException("角色编码 [" + code + "] 已存在");
         }
         Set<Long> customDeptIds = validateCustomDeptIds(scopeEnum, resources.getDeptIds());
         Set<Long> assignableRoleIds = validateAssignableRoleIds(resources.getAssignableRoleIds());

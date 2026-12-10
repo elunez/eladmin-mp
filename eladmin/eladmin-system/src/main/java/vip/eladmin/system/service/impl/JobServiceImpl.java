@@ -79,7 +79,7 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, Job> implements JobSe
     public void create(Job resources) {
         Job job = jobMapper.findByName(resources.getName());
         if(job != null){
-            throw new EntityExistException(Job.class,"name",resources.getName());
+            throw new EntityExistException("岗位名称 [" + resources.getName() + "] 已存在");
         }
         checkJobCode(resources);
         if ("".equals(resources.getJobCode())) {
@@ -98,7 +98,7 @@ public class JobServiceImpl extends ServiceImpl<JobMapper, Job> implements JobSe
         Job job = getById(resources.getId());
         Job old = jobMapper.findByName(resources.getName());
         if(old != null && !old.getId().equals(resources.getId())){
-            throw new EntityExistException(Job.class,"name",resources.getName());
+            throw new EntityExistException("岗位名称 [" + resources.getName() + "] 已存在");
         }
         if (job == null) {
             throw new BadRequestException("岗位不存在");

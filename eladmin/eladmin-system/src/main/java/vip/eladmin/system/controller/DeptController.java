@@ -15,13 +15,13 @@
  */
 package vip.eladmin.system.controller;
 
-import cn.hutool.core.collection.CollectionUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.Log;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.model.entity.Dept;
+import vip.eladmin.system.service.DataScopePermissions;
 import vip.eladmin.system.service.DeptService;
 import vip.eladmin.system.model.query.DeptQueryCriteria;
 import vip.eladmin.common.model.PageResult;
@@ -45,18 +45,20 @@ import java.util.*;
 public class DeptController {
 
     private final DeptService deptService;
-    private static final String ENTITY_NAME = "dept";
+    private static final String ENTITY_NAME = "部门";
 
     @ApiOperation("导出部门数据")
     @GetMapping(value = "/download")
     @PreAuthorize("@el.check('dept:list')")
     public void exportDept(HttpServletResponse response, DeptQueryCriteria criteria) throws Exception {
-        deptService.download(deptService.queryAll(criteria, false), response);
+        DeptQueryCriteria exportCriteria = criteria == null ? new DeptQueryCriteria() : criteria;
+        exportCriteria.setPermission(DataScopePermissions.DEPT_LIST);
+        deptService.download(deptService.queryAll(exportCriteria, false), response);
     }
 
     @ApiOperation("查询部门")
     @GetMapping
-    @PreAuthorize("@el.check('user:list','user:add','user:edit','dept:list','roles:list','roles:edit')")
+    @PreAuthorize("@el.check('user:list','user:add','user:edit','dept:list','dept:add','dept:edit','roles:list','roles:edit')")
     public ResponseEntity<PageResult<Dept>> queryDept(DeptQueryCriteria criteria) throws Exception {
         List<Dept> depts = deptService.queryAll(criteria, true);
         return new ResponseEntity<>(PageUtil.toPage(depts),HttpStatus.OK);
@@ -64,7 +66,7 @@ public class DeptController {
 
     @ApiOperation("查询部门:根据ID获取同级与上级数据")
     @PostMapping("/superior")
-    @PreAuthorize("@el.check('user:list','user:add','user:edit','dept:list','roles:list','roles:edit')")
+    @PreAuthorize("@el.check('user:list','user:add','user:edit','dept:list','dept:add','dept:edit','roles:list','roles:edit')")
     public ResponseEntity<Object> getDeptSuperior(@RequestBody List<Long> ids,
                                                   @RequestParam(defaultValue = "false") Boolean exclude,
                                                   @RequestParam(required = false) String permission) {
@@ -77,7 +79,7 @@ public class DeptController {
     @PreAuthorize("@el.check('dept:add')")
     public ResponseEntity<Object> createDept(@Validated @RequestBody Dept resources){
         if (resources.getId() != null) {
-            throw new BadRequestException("A new "+ ENTITY_NAME +" cannot already have an ID");
+            throw new BadRequestException("新增" + ENTITY_NAME + "不能包含 ID");
         }
         deptService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);
@@ -100,20 +102,10 @@ public class DeptController {
     @DeleteMapping
     @PreAuthorize("@el.check('dept:del')")
     public ResponseEntity<Object> deleteDept(@RequestBody Set<Long> ids){
-        Set<Dept> depts = new HashSet<>();
-        for (Long id : ids) {
-            if (id != null && id <= 17L) {
-                throw new BadRequestException("演示环境不可操作");
-            }
-            List<Dept> deptList = deptService.findByPid(id);
-            depts.add(deptService.findById(id));
-            if(CollectionUtil.isNotEmpty(deptList)){
-                depts = deptService.getDeleteDepts(deptList, depts);
-            }
+        if (ids != null && ids.stream().anyMatch(id -> id != null && id <= 17L)) {
+            throw new BadRequestException("演示环境不可操作");
         }
-        // 验证是否被角色或用户关联
-        deptService.verification(depts);
-        deptService.delete(depts);
+        deptService.deleteByIds(ids);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 }
