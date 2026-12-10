@@ -57,6 +57,8 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
 
     private static final Set<String> ALLOWED_DEPT_QUERY_PERMISSIONS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             DataScopePermissions.DEPT_LIST,
+            DataScopePermissions.DEPT_ADD,
+            DataScopePermissions.DEPT_EDIT,
             DataScopePermissions.USER_LIST,
             DataScopePermissions.USER_ADD,
             DataScopePermissions.USER_EDIT
@@ -196,53 +198,109 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
     }
 
     /**
-     * 新增部门并维护上级部门子节点计数与缓存
+     * 新增部门并校验操作人 {@code dept:add} 数据范围，同步维护上级部门子节点计数与缓存
      *
      * @param resources 待新增的部门信息
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(Dept resources) {
-        save(resources);
-        updateSubCnt(resources.getPid());
-        delCaches(resources.getPid());
+        if (resources == null) {
+            throw new BadRequestException("部门信息不能为空");
+        }
+        User operator = authorizationService.getCurrentOperator();
+        ActionDataScope scope = authorizationService.resolveScope(operator, DataScopePermissions.DEPT_ADD);
+        Long pid = resources.getPid();
+        if (!scope.isAll()) {
+            if (scope.getDeptIds().isEmpty()) {
+                throw new BadRequestException("无权在当前数据范围内新增部门");
+            }
+            if (pid == null) {
+                throw new BadRequestException("仅全部数据范围管理员可创建顶级部门");
+            }
+            if (!scope.getDeptIds().contains(pid)) {
+                throw new BadRequestException("无权在该上级部门下新增子部门");
+            }
+        }
+        if (pid != null && deptMapper.selectById(pid) == null) {
+            throw new BadRequestException("上级部门不存在");
+        }
+        resources.setSubCount(0);
+        deptMapper.insert(resources);
+        updateSubCnt(pid);
+        delCaches(pid);
     }
 
     /**
-     * 更新部门信息，防止上级指向自身并同步刷新新旧父节点的子节点计数与缓存
+     * 更新部门信息，校验 {@code dept:edit} 数据范围与跨子树移动边界，防成环并同步刷新子节点计数与缓存
      *
      * @param resources 待更新的部门信息
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void update(Dept resources) {
-        Dept existing = findById(resources.getId());
+        if (resources == null || resources.getId() == null) {
+            throw new BadRequestException("部门ID不能为空");
+        }
+        User operator = authorizationService.getCurrentOperator();
+        ActionDataScope scope = authorizationService.resolveScope(operator, DataScopePermissions.DEPT_EDIT);
+        if (!scope.isAll() && !scope.getDeptIds().contains(resources.getId())) {
+            throw new BadRequestException("无权修改数据范围外的部门");
+        }
+        Dept existing = deptMapper.selectById(resources.getId());
         if (existing == null) {
             throw new BadRequestException("部门不存在");
         }
         Long oldPid = existing.getPid();
         Long newPid = resources.getPid();
-        if (newPid != null && resources.getId().equals(newPid)) {
+        if (newPid != null && existing.getId().equals(newPid)) {
             throw new BadRequestException("上级不能为自己");
         }
-        // 多级成环校验：防止将上级设置为自身任意后代节点导致递归栈溢出
-        Long parentId = newPid;
-        Set<Long> visited = new HashSet<>();
-        while (parentId != null) {
-            if (parentId.equals(resources.getId()) || !visited.add(parentId)) {
-                throw new BadRequestException("部门上级不能形成循环");
+        if (!Objects.equals(oldPid, newPid)) {
+            if (!scope.isAll()) {
+                if (newPid == null) {
+                    throw new BadRequestException("仅全部数据范围管理员可将部门设为顶级部门");
+                }
+                if (oldPid == null || !scope.getDeptIds().contains(oldPid)) {
+                    throw new BadRequestException("无权变更当前数据范围边界部门的上级部门");
+                }
+                if (!scope.getDeptIds().contains(newPid)) {
+                    throw new BadRequestException("无权将部门移动到数据范围外的上级部门");
+                }
+                Set<Long> subtreeIds = authorizationService.expandDeptAndChildren(existing.getId());
+                if (!scope.getDeptIds().containsAll(subtreeIds)) {
+                    throw new BadRequestException("无权移动包含数据范围外子部门的部门");
+                }
             }
-            Dept parent = getById(parentId);
-            if (parent == null) {
-                break;
+            if (newPid != null) {
+                Dept newParent = deptMapper.selectById(newPid);
+                if (newParent == null) {
+                    throw new BadRequestException("上级部门不存在");
+                }
+                // 多级成环校验：防止将上级设置为自身任意后代节点导致递归栈溢出
+                Long parentId = newParent.getPid();
+                Set<Long> visited = new HashSet<>();
+                visited.add(newPid);
+                while (parentId != null) {
+                    if (parentId.equals(existing.getId()) || !visited.add(parentId)) {
+                        throw new BadRequestException("部门上级不能形成循环");
+                    }
+                    Dept parent = deptMapper.selectById(parentId);
+                    if (parent == null) {
+                        break;
+                    }
+                    parentId = parent.getPid();
+                }
             }
-            parentId = parent.getPid();
         }
-        resources.setId(existing.getId());
-        saveOrUpdate(resources);
+        existing.setName(resources.getName());
+        existing.setDeptSort(resources.getDeptSort());
+        existing.setEnabled(resources.getEnabled());
+        existing.setPid(newPid);
+        deptMapper.updateById(existing);
         updateSubCnt(oldPid);
         updateSubCnt(newPid);
-        delCaches(resources.getId());
+        delCaches(existing.getId());
         if (oldPid != null) {
             delCaches(oldPid);
         }
@@ -252,17 +310,100 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
     }
 
     /**
-     * 批量删除部门集合，同步清理缓存并更新父节点子节点计数
+     * 批量删除部门集合，校验 {@code dept:del} 数据范围，同步清理缓存并更新父节点子节点计数
      *
      * @param depts 待删除的部门集合
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Set<Dept> depts) {
+        if (CollUtil.isEmpty(depts)) {
+            return;
+        }
+        Set<Long> deptIds = depts.stream()
+                .filter(Objects::nonNull)
+                .map(Dept::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        checkDeleteScope(deptIds);
         for (Dept dept : depts) {
+            if (dept == null || dept.getId() == null) {
+                continue;
+            }
             delCaches(dept.getId());
             deptMapper.deleteById(dept.getId());
             updateSubCnt(dept.getPid());
+        }
+    }
+
+    /**
+     * 按部门 ID 集合先校验 {@code dept:del} 数据范围，再展开全部子孙部门校验范围与关联关系后删除
+     *
+     * @param ids 待删除的部门 ID 集合
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByIds(Set<Long> ids) {
+        if (CollUtil.isEmpty(ids)) {
+            throw new BadRequestException("请选择需要删除的部门");
+        }
+        Set<Long> targetIds = ids.stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (targetIds.isEmpty()) {
+            throw new BadRequestException("请选择需要删除的部门");
+        }
+        User operator = authorizationService.getCurrentOperator();
+        ActionDataScope scope = authorizationService.resolveScope(operator, DataScopePermissions.DEPT_DEL);
+        if (!scope.isAll() && !scope.getDeptIds().containsAll(targetIds)) {
+            throw new BadRequestException("无权删除数据范围外的部门");
+        }
+        Set<Dept> depts = new LinkedHashSet<>();
+        Set<Long> visited = new HashSet<>();
+        for (Long id : targetIds) {
+            Dept current = deptMapper.selectById(id);
+            if (current == null || !visited.add(current.getId())) {
+                continue;
+            }
+            depts.add(current);
+            collectSubDepts(current.getId(), depts, visited);
+        }
+        if (depts.isEmpty()) {
+            return;
+        }
+        if (!scope.isAll()) {
+            for (Dept dept : depts) {
+                if (!scope.getDeptIds().contains(dept.getId())) {
+                    throw new BadRequestException("无权删除包含数据范围外子部门的部门");
+                }
+            }
+        }
+        verification(depts);
+        delete(depts);
+    }
+
+    private void checkDeleteScope(Collection<Long> deptIds) {
+        if (CollUtil.isEmpty(deptIds)) {
+            return;
+        }
+        User operator = authorizationService.getCurrentOperator();
+        ActionDataScope scope = authorizationService.resolveScope(operator, DataScopePermissions.DEPT_DEL);
+        if (!scope.isAll() && !scope.getDeptIds().containsAll(deptIds)) {
+            throw new BadRequestException("无权删除数据范围外的部门");
+        }
+    }
+
+    private void collectSubDepts(Long pid, Set<Dept> depts, Set<Long> visited) {
+        List<Dept> children = deptMapper.findByPid(pid);
+        if (CollUtil.isEmpty(children)) {
+            return;
+        }
+        for (Dept child : children) {
+            if (child == null || child.getId() == null || !visited.add(child.getId())) {
+                continue;
+            }
+            depts.add(child);
+            collectSubDepts(child.getId(), depts, visited);
         }
     }
 
@@ -314,7 +455,11 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
      */
     @Override
     public List<Dept> getSuperior(Dept dept, List<Dept> depts) {
-        if (dept == null) {
+        return getSuperior(dept, depts, new HashSet<>());
+    }
+
+    private List<Dept> getSuperior(Dept dept, List<Dept> depts, Set<Long> visited) {
+        if (dept == null || (dept.getId() != null && !visited.add(dept.getId()))) {
             return depts;
         }
         if (dept.getPid() == null) {
@@ -322,7 +467,10 @@ public class DeptServiceImpl extends ServiceImpl<DeptMapper, Dept> implements De
             return depts;
         }
         depts.addAll(deptMapper.findByPid(dept.getPid()));
-        return getSuperior(findById(dept.getPid()), depts);
+        if (visited.contains(dept.getPid())) {
+            return depts;
+        }
+        return getSuperior(findById(dept.getPid()), depts, visited);
     }
 
     /**
