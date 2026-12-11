@@ -18,7 +18,9 @@ package vip.eladmin.tools.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.FileProperties;
+import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.tools.model.entity.LocalStorage;
 import vip.eladmin.tools.model.resp.LocalStorageExportVo;
 import vip.eladmin.tools.model.query.LocalStorageQueryCriteria;
@@ -49,6 +51,7 @@ public class LocalStorageServiceImpl extends ServiceImpl<LocalStorageMapper, Loc
 
     private final LocalStorageMapper localStorageMapper;
     private final FileProperties properties;
+    private final ConfigApi configApi;
 
     @Override
     public PageResult<LocalStorage> queryAll(LocalStorageQueryCriteria criteria, Page<Object> page){
@@ -63,7 +66,10 @@ public class LocalStorageServiceImpl extends ServiceImpl<LocalStorageMapper, Loc
     @Override
     @Transactional(rollbackFor = Exception.class)
     public LocalStorage create(String name, MultipartFile multipartFile) {
-        FileUtil.checkSize(properties.getMaxSize(), multipartFile.getSize());
+        long fallbackMaxSize = properties.getMaxSize() != null && properties.getMaxSize() > 0 ? properties.getMaxSize() : 100L;
+        int configuredMaxSize = configApi.getInt(SysConfigKeys.FILE_MAX_SIZE, (int) fallbackMaxSize);
+        long maxSize = configuredMaxSize > 0 ? configuredMaxSize : fallbackMaxSize;
+        FileUtil.checkSize(maxSize, multipartFile.getSize());
         String suffix = FileUtil.getUploadExtension(multipartFile.getOriginalFilename());
         String type = FileUtil.getFileType(suffix);
         File file = FileUtil.upload(multipartFile, properties.getPath().getPath(), type);
