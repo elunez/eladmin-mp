@@ -175,6 +175,7 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
                 .set("config_key", resources.getConfigKey())
                 .set("config_value", resources.getConfigValue())
                 .set("built_in", resources.getBuiltIn())
+                .set("config_sort", resources.getConfigSort())
                 .set("remark", resources.getRemark());
         try {
             sysConfigMapper.update(new SysConfig(), updateWrapper);
@@ -253,6 +254,9 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
         }
         if (resources.getBuiltIn() == null) {
             resources.setBuiltIn(Boolean.FALSE);
+        }
+        if (resources.getConfigSort() == null) {
+            resources.setConfigSort(99);
         }
     }
 }

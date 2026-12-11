@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="vip.eladmin.system.mapper.SysLoginLogMapper">
+
+    <resultMap id="BaseResultMap" type="vip.eladmin.system.model.entity.SysLoginLog">
+        <id column="login_log_id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="status" property="status"/>
+        <result column="msg" property="msg"/>
+        <result column="request_ip" property="requestIp"/>
+        <result column="address" property="address"/>
+        <result column="browser" property="browser"/>
+        <result column="os" property="os"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        login_log_id, username, status, msg, request_ip, address, browser, os, create_time
+    </sql>
+
+    <sql id="Query_Condition">
+        from sys_login_log
+        <where>
+            <if test="criteria.blurry != null and criteria.blurry != ''">
+                and (
+                    username like concat('%', #{criteria.blurry}, '%')
+                    or request_ip like concat('%', #{criteria.blurry}, '%')
+                    or address like concat('%', #{criteria.blurry}, '%')
+                    or browser like concat('%', #{criteria.blurry}, '%')
+                    or os like concat('%', #{criteria.blurry}, '%')
+                    or msg like concat('%', #{criteria.blurry}, '%')
+                )
+            </if>
+            <if test="criteria.username != null and criteria.username != ''">
+                and username = #{criteria.username}
+            </if>
+            <if test="criteria.status != null">
+                and status = #{criteria.status}
+            </if>
+            <if test="criteria.createTime != null and criteria.createTime.size() >= 2">
+                and create_time between #{criteria.createTime[0]} and #{criteria.createTime[1]}
+            </if>
+        </where>
+        order by login_log_id desc
+    </sql>
+
+    <select id="queryAll" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        <include refid="Query_Condition"/>
+    </select>
+
+    <delete id="deleteAll">
+        delete from sys_login_log
+    </delete>
+</mapper>

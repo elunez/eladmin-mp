@@ -8,6 +8,7 @@
         <result column="config_key" property="configKey"/>
         <result column="config_value" property="configValue"/>
         <result column="built_in" property="builtIn"/>
+        <result column="config_sort" property="configSort"/>
         <result column="remark" property="remark"/>
         <result column="create_by" property="createBy"/>
         <result column="update_by" property="updateBy"/>
@@ -17,7 +18,7 @@
 
     <!-- 表通用查询列 -->
     <sql id="Base_Column_List">
-        config_id, name, config_key, config_value, built_in, remark, create_by, update_by, create_time, update_time
+        config_id, name, config_key, config_value, built_in, config_sort, remark, create_by, update_by, create_time, update_time
     </sql>
 
     <!-- 按多条件动态查询列表 -->
@@ -40,6 +41,6 @@
                 and create_time between #{criteria.createTime[0]} and #{criteria.createTime[1]}
             </if>
         </where>
-        order by built_in desc, config_id desc
+        order by built_in desc, config_sort asc, config_id asc
     </select>
 </mapper>

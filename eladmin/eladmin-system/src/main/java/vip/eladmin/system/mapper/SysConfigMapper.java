@@ -57,7 +57,7 @@ public interface SysConfigMapper extends BaseMapper<SysConfig> {
      * @param configKey 参数键名
      * @return 参数配置实体
      */
-    @Select("SELECT config_id AS id, name, config_key, config_value, built_in, remark, " +
+    @Select("SELECT config_id AS id, name, config_key, config_value, built_in, config_sort, remark, " +
             "create_by, update_by, create_time, update_time FROM sys_config WHERE config_key = #{configKey}")
     SysConfig findByConfigKey(@Param("configKey") String configKey);
 }
