@@ -417,12 +417,14 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
         if (CollUtil.isEmpty(roles)) {
             return;
         }
+        Set<Long> allRoleIds = new LinkedHashSet<>();
         Set<Long> normalRoleIds = new LinkedHashSet<>();
         boolean needRoleNameMap = false;
         for (Role role : roles) {
             if (role == null || role.getId() == null) {
                 continue;
             }
+            allRoleIds.add(role.getId());
             if (!Role.isSuperAdminCode(role.getCode())) {
                 normalRoleIds.add(role.getId());
                 if (StringUtils.isNotBlank(role.getAssignableRoleIdsRaw())) {
@@ -445,6 +447,20 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
             }
         }
 
+        Map<Long, Integer> userCountMap = new HashMap<>();
+        if (!allRoleIds.isEmpty()) {
+            List<Map<String, Object>> userCountRows = roleMapper.countUsersByRoleIds(allRoleIds);
+            if (userCountRows != null) {
+                for (Map<String, Object> row : userCountRows) {
+                    Long roleId = toLong(row.get("roleId"));
+                    Integer count = toInt(row.get("userCount"));
+                    if (roleId != null && count != null) {
+                        userCountMap.put(roleId, count);
+                    }
+                }
+            }
+        }
+
         Map<Long, String> roleNameMap = needRoleNameMap ? loadRoleNameMap() : Collections.emptyMap();
 
         for (Role role : roles) {
@@ -452,6 +468,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
             role.setMenuIds(null);
             role.setDeptIds(null);
             role.setAssignableRoleIds(null);
+            role.setUserCount(userCountMap.getOrDefault(role.getId(), 0));
             if (Role.isSuperAdminCode(role.getCode())) {
                 role.setMenuCount(null);
                 role.setAssignableRoleNames(new ArrayList<>());

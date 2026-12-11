@@ -22,6 +22,8 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * @author Zheng Jie
@@ -48,4 +50,11 @@ public interface RoleMapper extends BaseMapper<Role> {
             "WHERE role.role_id = rm.role_id AND rm.menu_id = #{menuId}")
     List<Role> findByMenuId(@Param("menuId") Long menuId);
 
+    /**
+     * 批量统计多个角色关联的用户数量
+     *
+     * @param roleIds 角色 ID 集合
+     * @return roleId 与 userCount 映射列表
+     */
+    List<Map<String, Object>> countUsersByRoleIds(@Param("roleIds") Set<Long> roleIds);
 }

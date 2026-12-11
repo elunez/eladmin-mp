@@ -110,4 +110,16 @@
         left join sys_users_roles ur on role.role_id = ur.role_id
         WHERE role.role_id = ur.role_id AND ur.user_id = #{userId}
     </select>
+
+    <!-- 批量统计角色关联用户数量 -->
+    <select id="countUsersByRoleIds" resultType="java.util.HashMap">
+        select sur.role_id as roleId, count(distinct sur.user_id) as userCount
+        from sys_users_roles sur
+        inner join sys_user u on sur.user_id = u.user_id
+        where sur.role_id in
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+        group by sur.role_id
+    </select>
 </mapper>

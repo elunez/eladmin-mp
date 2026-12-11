@@ -41,4 +41,20 @@ public interface UserRoleMapper {
      * @return 用户与角色摘要映射列表
      */
     List<Map<String, Object>> findUserRoleRowsByUserIds(@Param("userIds") Set<Long> userIds);
+
+    /**
+     * 批量将多个用户关联到指定角色（幂等忽略已存在记录）
+     *
+     * @param roleId  角色 ID
+     * @param userIds 用户 ID 集合
+     */
+    void insertUsersForRole(@Param("roleId") Long roleId, @Param("userIds") Set<Long> userIds);
+
+    /**
+     * 批量删除指定角色与用户集合的绑定记录
+     *
+     * @param roleId  角色 ID
+     * @param userIds 用户 ID 集合
+     */
+    void deleteByRoleIdAndUserIds(@Param("roleId") Long roleId, @Param("userIds") Set<Long> userIds);
 }
