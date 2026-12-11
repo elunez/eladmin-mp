@@ -206,6 +206,42 @@ class SysNoticeServiceImplTest {
         verify(sysNoticeUserMapper).queryReaders(1L, "admin", page);
     }
 
+    @Test
+    void createAndPublishAndUpdateAndPublishWorkAtomically() {
+        NoticeUserOptionVo u2 = new NoticeUserOptionVo();
+        u2.setId(2L);
+        when(sysNoticeMapper.findEnabledUsersByIds(Collections.singletonList(2L)))
+                .thenReturn(Collections.singletonList(u2));
+        doAnswer(invocation -> {
+            SysNotice entity = invocation.getArgument(0);
+            entity.setId(10L);
+            return 1;
+        }).when(sysNoticeMapper).insert(any(SysNotice.class));
+
+        NoticeSaveReq createReq = buildSaveReq(null, "即时发布", "NOTICE", "IMPORTANT",
+                "<p>立即送达</p>", "USER", Collections.singletonList(2L));
+        SysNotice created = service.createAndPublish(createReq);
+
+        assertEquals(SysNoticeServiceImpl.STATUS_PUBLISHED, created.getStatus());
+        assertNotNull(created.getPublishTime());
+        verify(sysNoticeUserMapper).insertIgnoreBatch(10L, Collections.singletonList(2L));
+        verify(sysNoticeMapper).updateById(created);
+
+        SysNotice draft = new SysNotice();
+        draft.setId(11L);
+        draft.setStatus(SysNoticeServiceImpl.STATUS_DRAFT);
+        when(sysNoticeMapper.selectById(11L)).thenReturn(draft);
+
+        NoticeSaveReq updateReq = buildSaveReq(11L, "修订后发布", "ANNOUNCEMENT", "NORMAL",
+                "<p>全员可见</p>", "ALL", null);
+        service.updateAndPublish(updateReq);
+
+        assertEquals(SysNoticeServiceImpl.STATUS_PUBLISHED, draft.getStatus());
+        assertEquals("修订后发布", draft.getTitle());
+        assertNotNull(draft.getPublishTime());
+        verify(sysNoticeMapper, times(2)).updateById(draft);
+    }
+
     private NoticeSaveReq buildSaveReq(Long id, String title, String type, String level,
                                        String content, String targetType, java.util.List<Long> targetUserIds) {
         NoticeSaveReq req = new NoticeSaveReq();

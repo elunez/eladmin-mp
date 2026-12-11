@@ -138,7 +138,33 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public SysNotice createAndPublish(NoticeSaveReq req) {
+        SysNotice notice = create(req);
+        publishNoticeEntity(notice);
+        return notice;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void update(NoticeSaveReq req) {
+        applyUpdate(req);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateAndPublish(NoticeSaveReq req) {
+        SysNotice existing = applyUpdate(req);
+        publishNoticeEntity(existing);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void publish(Long id) {
+        SysNotice notice = requireNotice(id);
+        publishNoticeEntity(notice);
+    }
+
+    private SysNotice applyUpdate(NoticeSaveReq req) {
         if (req.getId() == null) {
             throw new BadRequestException("修改通知公告必须指定 ID");
         }
@@ -148,12 +174,10 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
         }
         applyAndValidateSaveReq(existing, req);
         sysNoticeMapper.updateById(existing);
+        return existing;
     }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void publish(Long id) {
-        SysNotice notice = requireNotice(id);
+    private void publishNoticeEntity(SysNotice notice) {
         if (STATUS_PUBLISHED.equals(notice.getStatus())) {
             throw new BadRequestException("该通知公告已发布，请勿重复发布");
         }

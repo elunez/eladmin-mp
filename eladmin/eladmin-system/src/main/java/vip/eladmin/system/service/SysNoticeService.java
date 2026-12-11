@@ -45,9 +45,19 @@ public interface SysNoticeService extends IService<SysNotice> {
     SysNotice create(NoticeSaveReq req);
 
     /**
-     * 修改未发布或已撤回的通知公告
+     * 新增通知公告并立即发布推送
+     */
+    SysNotice createAndPublish(NoticeSaveReq req);
+
+    /**
+     * 修改通知公告
      */
     void update(NoticeSaveReq req);
+
+    /**
+     * 修改未发布或已撤回的通知公告并立即发布推送
+     */
+    void updateAndPublish(NoticeSaveReq req);
 
     /**
      * 发布通知公告并通过 WebSocket 实时推送
