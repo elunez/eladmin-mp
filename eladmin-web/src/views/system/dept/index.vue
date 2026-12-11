@@ -11,7 +11,16 @@
         </el-select>
         <rrOperation />
       </div>
-      <crudOperation :permission="permission" />
+      <crudOperation :permission="permission">
+        <el-button
+          slot="right"
+          class="filter-item"
+          size="small"
+          plain
+          icon="el-icon-sort"
+          @click="toggleExpandAll"
+        >{{ isExpandAll ? '折叠全部' : '展开全部' }}</el-button>
+      </crudOperation>
     </div>
     <!--表单组件-->
     <el-dialog append-to-body :close-on-click-modal="false" :before-close="crud.cancelCU" :visible.sync="crud.status.cu > 0" :title="crud.status.title" width="500px">
@@ -68,11 +77,10 @@
     <el-table
       ref="table"
       v-loading="crud.loading"
-      lazy
-      :load="getDeptDatas"
-      :tree-props="{children: 'children', hasChildren: 'hasChildren'}"
+      :tree-props="{children: 'children', hasChildren: '_hasChildren'}"
       :data="crud.data"
       row-key="id"
+      @expand-change="handleExpandChange"
       @select="crud.selectChange"
       @select-all="crud.selectAllChange"
       @selection-change="crud.selectionChangeHandler"
@@ -96,7 +104,7 @@
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="createTime" min-width="165" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','dept:add','dept:edit','dept:del'])" label="操作" width="216" align="center" fixed="right">
+      <el-table-column v-if="checkPer(['dept:add','dept:edit','dept:del'])" label="操作" width="216" align="center" fixed="right">
         <template slot-scope="scope">
           <div class="dept-row-actions">
             <el-button
@@ -144,6 +152,11 @@ export default {
   data() {
     return {
       depts: [],
+      isExpandAll: false,
+      expandedRowIds: [],
+      pendingExpandParentId: null,
+      autoExpandParentId: null,
+      isSyncingExpand: false,
       parentLocked: false,
       pendingParentId: null,
       deptTreeRequestSeq: 0,
@@ -156,9 +169,9 @@ export default {
         ]
       },
       permission: {
-        add: ['admin', 'dept:add'],
-        edit: ['admin', 'dept:edit'],
-        del: ['admin', 'dept:del']
+        add: ['dept:add'],
+        edit: ['dept:edit'],
+        del: ['dept:del']
       },
       enabledTypeOptions: [
         { key: 'true', display_name: '正常' },
@@ -167,13 +180,71 @@ export default {
     }
   },
   methods: {
-    getDeptDatas(tree, treeNode, resolve) {
-      const params = { pid: tree.id }
-      setTimeout(() => {
-        crudDept.getDepts(params).then(res => {
-          resolve(res.content)
+    hasActiveFilter() {
+      return Boolean(
+        (this.query.name && this.query.name.trim()) ||
+        (this.query.enabled !== null && this.query.enabled !== '' && this.query.enabled !== undefined) ||
+        (Array.isArray(this.query.createTime) && this.query.createTime.length > 0)
+      )
+    },
+    findAncestorPathIds(rows, targetId, trail = []) {
+      if (!Array.isArray(rows) || targetId === null || targetId === undefined) {
+        return []
+      }
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i]
+        if (!row) continue
+        const nextTrail = [...trail, row.id]
+        if (row.id === targetId) {
+          return nextTrail
+        }
+        const matched = this.findAncestorPathIds(row.children, targetId, nextTrail)
+        if (matched.length > 0) {
+          return matched
+        }
+      }
+      return []
+    },
+    handleExpandChange(row, expanded) {
+      if (this.isSyncingExpand || !row || row.id == null) {
+        return
+      }
+      if (expanded) {
+        if (!this.expandedRowIds.includes(row.id)) {
+          this.expandedRowIds = [...this.expandedRowIds, row.id]
+        }
+      } else {
+        this.isExpandAll = false
+        this.expandedRowIds = this.expandedRowIds.filter(id => id !== row.id)
+      }
+    },
+    toggleExpandAll() {
+      this.isExpandAll = !this.isExpandAll
+      if (!this.$refs.table) {
+        return
+      }
+      const nextExpandedIds = []
+      const walk = rows => {
+        if (!Array.isArray(rows)) {
+          return
+        }
+        rows.forEach(row => {
+          if (row && Array.isArray(row.children) && row.children.length > 0) {
+            if (this.isExpandAll) {
+              nextExpandedIds.push(row.id)
+            }
+            this.$refs.table.toggleRowExpansion(row, this.isExpandAll)
+            walk(row.children)
+          }
         })
-      }, 100)
+      }
+      this.isSyncingExpand = true
+      try {
+        walk(this.crud.data)
+      } finally {
+        this.isSyncingExpand = false
+      }
+      this.expandedRowIds = nextExpandedIds
     },
     handleAddChild(row) {
       this.pendingParentId = row.id
@@ -308,6 +379,66 @@ export default {
         }
       }
       return true
+    },
+    [CRUD.HOOK.beforeRefresh]() {
+      this.crud.params.tree = true
+      return true
+    },
+    [CRUD.HOOK.beforeSubmit]() {
+      this.pendingExpandParentId = this.form.pid != null ? this.form.pid : null
+      return true
+    },
+    [CRUD.HOOK.afterSubmit]() {
+      if (this.pendingExpandParentId != null) {
+        this.autoExpandParentId = this.pendingExpandParentId
+      }
+      this.pendingExpandParentId = null
+    },
+    [CRUD.HOOK.afterAddError]() {
+      this.pendingExpandParentId = null
+    },
+    [CRUD.HOOK.afterEditError]() {
+      this.pendingExpandParentId = null
+    },
+    [CRUD.HOOK.afterRefresh]() {
+      const hasFilter = this.hasActiveFilter()
+      this.$nextTick(() => {
+        if (this.autoExpandParentId != null) {
+          const pathIds = this.findAncestorPathIds(this.crud.data, this.autoExpandParentId)
+          if (pathIds.length > 0) {
+            this.expandedRowIds = Array.from(new Set([...this.expandedRowIds, ...pathIds]))
+          }
+          this.autoExpandParentId = null
+        }
+        if (!this.$refs.table) {
+          return
+        }
+        const containerIds = []
+        const walk = rows => {
+          if (!Array.isArray(rows)) {
+            return
+          }
+          rows.forEach(row => {
+            if (row && Array.isArray(row.children) && row.children.length > 0) {
+              containerIds.push(row.id)
+              const shouldExpand = this.isExpandAll || hasFilter || this.expandedRowIds.includes(row.id)
+              this.$refs.table.toggleRowExpansion(row, shouldExpand)
+              walk(row.children)
+            }
+          })
+        }
+        this.isSyncingExpand = true
+        try {
+          walk(this.crud.data)
+        } finally {
+          this.isSyncingExpand = false
+        }
+        if (this.isExpandAll) {
+          this.expandedRowIds = containerIds
+        } else if (!hasFilter) {
+          this.expandedRowIds = this.expandedRowIds.filter(id => containerIds.includes(id))
+        }
+      })
     },
     // 改变状态
     changeEnabled(data, val) {

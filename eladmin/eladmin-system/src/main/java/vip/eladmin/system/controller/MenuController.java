@@ -150,7 +150,7 @@ public class MenuController {
     @PreAuthorize("@el.check('menu:edit')")
     public ResponseEntity<Object> updateMenu(@Validated(Menu.Update.class) @RequestBody Menu resources){
         authorizationService.requireAdmin(authorizationService.getCurrentOperator());
-        if (resources.getId() != null && resources.getId() <= 121L) {
+        if (resources.getId() != null && resources.getId() <= 136L) {
             throw new BadRequestException("演示环境不可操作");
         }
         menuService.update(resources);
@@ -168,7 +168,7 @@ public class MenuController {
         }
         Set<Menu> menuSet = new HashSet<>();
         for (Long id : ids) {
-            if (id != null && id <= 121L) {
+            if (id != null && id <= 136L) {
                 throw new BadRequestException("演示环境不可操作");
             }
             Menu current = menuService.getById(id);

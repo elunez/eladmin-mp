@@ -19,7 +19,9 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.FileProperties;
+import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.exception.EntityExistException;
 import vip.eladmin.system.auth.service.OnlineUserService;
@@ -97,6 +99,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     private final OnlineUserService onlineUserService;
     private final PasswordEncoder passwordEncoder;
     private final TransactionTemplate transactionTemplate;
+    private final ConfigApi configApi;
 
     /**
      * 按条件分页查询用户（数据权限过滤由 {@link UserMapper} 上的 {@code @DataScope} 拦截器自动注入）
@@ -400,7 +403,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Map<String, String> updateAvatar(MultipartFile multipartFile) {
-        FileUtil.checkSize(properties.getAvatarMaxSize(), multipartFile.getSize());
+        long fallbackAvatarMaxSize = properties.getAvatarMaxSize() != null && properties.getAvatarMaxSize() > 0
+                ? properties.getAvatarMaxSize()
+                : 5L;
+        int configuredAvatarMaxSize = configApi.getInt(SysConfigKeys.FILE_AVATAR_MAX_SIZE, (int) fallbackAvatarMaxSize);
+        long avatarMaxSize = configuredAvatarMaxSize > 0 ? configuredAvatarMaxSize : fallbackAvatarMaxSize;
+        FileUtil.checkSize(avatarMaxSize, multipartFile.getSize());
         String filename = multipartFile.getOriginalFilename();
         int extensionStart = filename == null ? -1 : filename.lastIndexOf('.');
         if (extensionStart <= 0
@@ -562,7 +570,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             }
         }
 
-        String defaultEncodedPassword = passwordEncoder.encode("123456");
+        String initPassword = configApi.getValue(SysConfigKeys.USER_INIT_PASSWORD, "123456");
+        String defaultEncodedPassword = passwordEncoder.encode(initPassword);
         Set<String> seenUsernames = new HashSet<>();
         Set<String> seenEmails = new HashSet<>();
         Set<String> seenPhones = new HashSet<>();

@@ -58,4 +58,15 @@ public interface CacheKey {
      * 数据字典
      */
     String DICT_NAME = "dict::name:";
+
+    /**
+     * 系统参数配置
+     */
+    String CONFIG_KEY = "config::key:";
+
+    /**
+     * 登录失败次数与账号锁定
+     */
+    String LOGIN_FAIL_COUNT = "login::fail:count:";
+    String LOGIN_LOCK = "login::lock:";
 }

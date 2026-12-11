@@ -46,7 +46,7 @@ export default {
   data() {
     return {
       permission: {
-        del: ['admin', 'storage:del']
+        del: ['storage:del']
       },
       icon: 'el-icon-refresh',
       url: '', newWin: null

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="vip.eladmin.system.mapper.SysNoticeMapper">
+
+    <resultMap id="BaseResultMap" type="vip.eladmin.system.model.entity.SysNotice">
+        <id column="notice_id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="type" property="type"/>
+        <result column="level" property="level"/>
+        <result column="content" property="content"/>
+        <result column="target_type" property="targetType"/>
+        <result column="target_user_ids" property="targetUserIds"/>
+        <result column="status" property="status"/>
+        <result column="publish_time" property="publishTime"/>
+        <result column="revoke_time" property="revokeTime"/>
+        <result column="create_by" property="createBy"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        notice_id, title, type, level, content, target_type, target_user_ids,
+        status, publish_time, revoke_time, create_by, update_by, create_time, update_time
+    </sql>
+
+    <select id="queryAll" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_notice
+        <where>
+            <if test="criteria.blurry != null and criteria.blurry != ''">
+                and (
+                    title like concat('%', #{criteria.blurry}, '%')
+                    or content like concat('%', #{criteria.blurry}, '%')
+                )
+            </if>
+            <if test="criteria.type != null and criteria.type != ''">
+                and type = #{criteria.type}
+            </if>
+            <if test="criteria.level != null and criteria.level != ''">
+                and level = #{criteria.level}
+            </if>
+            <if test="criteria.status != null and criteria.status != ''">
+                and status = #{criteria.status}
+            </if>
+            <if test="criteria.createTime != null and criteria.createTime.size() >= 2">
+                and create_time between #{criteria.createTime[0]} and #{criteria.createTime[1]}
+            </if>
+        </where>
+        order by notice_id desc
+    </select>
+
+    <select id="queryMine" resultType="vip.eladmin.system.model.resp.UserNoticeVo">
+        select
+            n.notice_id as id,
+            n.title,
+            n.type,
+            n.level,
+            n.content,
+            n.target_type as targetType,
+            n.publish_time as publishTime,
+            n.create_by as createBy,
+            0 as `read`,
+            nu.read_time as readTime
+        from sys_notice n
+        left join sys_notice_user nu
+            on nu.notice_id = n.notice_id and nu.user_id = #{userId}
+        where n.status = 'PUBLISHED'
+          and (n.target_type = 'ALL' or (n.target_type = 'USER' and nu.id is not null))
+        <if test="criteria != null and criteria.type != null and criteria.type != ''">
+          and n.type = #{criteria.type}
+        </if>
+        <if test="criteria != null and criteria.read != null">
+            <choose>
+                <when test="criteria.read">
+                  and 1 = 0
+                </when>
+                <otherwise>
+                  and 1 = 1
+                </otherwise>
+            </choose>
+        </if>
+        order by n.publish_time desc, n.notice_id desc
+    </select>
+
+    <select id="countUnread" resultType="long">
+        select count(1)
+        from sys_notice n
+        left join sys_notice_user nu
+            on nu.notice_id = n.notice_id and nu.user_id = #{userId}
+        where n.status = 'PUBLISHED'
+          and (
+              n.target_type = 'ALL'
+              or (n.target_type = 'USER' and nu.id is not null)
+          )
+    </select>
+
+    <select id="findMineById" resultType="vip.eladmin.system.model.resp.UserNoticeVo">
+        select
+            n.notice_id as id,
+            n.title,
+            n.type,
+            n.level,
+            n.content,
+            n.target_type as targetType,
+            n.publish_time as publishTime,
+            n.create_by as createBy,
+            ifnull(nu.is_read, 0) as `read`,
+            nu.read_time as readTime
+        from sys_notice n
+        left join sys_notice_user nu
+            on nu.notice_id = n.notice_id and nu.user_id = #{userId}
+        where n.notice_id = #{noticeId}
+          and n.status = 'PUBLISHED'
+          and (n.target_type = 'ALL' or (n.target_type = 'USER' and nu.id is not null))
+    </select>
+
+    <select id="findSelectableUsers" resultType="vip.eladmin.system.model.resp.NoticeUserOptionVo">
+        select
+            u.user_id as id,
+            u.username,
+            u.nick_name as nickName,
+            d.name as deptName
+        from sys_user u
+        left join sys_dept d on u.dept_id = d.dept_id
+        where u.enabled = 1
+        <if test="blurry != null and blurry != ''">
+          and (
+              u.username like concat('%', #{blurry}, '%')
+              or u.nick_name like concat('%', #{blurry}, '%')
+          )
+        </if>
+        order by u.user_id asc
+        limit 50
+    </select>
+
+    <select id="findEnabledUsersByIds" resultType="vip.eladmin.system.model.resp.NoticeUserOptionVo">
+        select
+            u.user_id as id,
+            u.username,
+            u.nick_name as nickName,
+            d.name as deptName
+        from sys_user u
+        left join sys_dept d on u.dept_id = d.dept_id
+        where u.enabled = 1
+          and u.user_id in
+        <foreach collection="userIds" item="uid" open="(" separator="," close=")">
+            #{uid}
+        </foreach>
+        order by u.user_id asc
+    </select>
+</mapper>

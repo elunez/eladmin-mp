@@ -47,7 +47,7 @@ public class SysLogController {
     @Log("导出数据")
     @ApiOperation("导出数据")
     @GetMapping(value = "/download")
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('log:list')")
     public void exportLog(HttpServletResponse response, SysLogQueryCriteria criteria) throws IOException {
         criteria.setLogType("INFO");
         sysLogService.download(sysLogService.queryAll(criteria), response);
@@ -56,7 +56,7 @@ public class SysLogController {
     @Log("导出错误数据")
     @ApiOperation("导出错误数据")
     @GetMapping(value = "/error/download")
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('errorLog:list')")
     public void exportErrorLog(HttpServletResponse response, SysLogQueryCriteria criteria) throws IOException {
         criteria.setLogType("ERROR");
         sysLogService.download(sysLogService.queryAll(criteria), response);
@@ -64,7 +64,7 @@ public class SysLogController {
 
     @GetMapping
     @ApiOperation("日志查询")
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('log:list')")
     public ResponseEntity<PageResult<SysLog>> queryLog(SysLogQueryCriteria criteria){
         criteria.setLogType("INFO");
         Page<SysLog> page = new Page<>(criteria.getPage(), criteria.getSize());
@@ -82,7 +82,7 @@ public class SysLogController {
 
     @GetMapping(value = "/error")
     @ApiOperation("错误日志查询")
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('errorLog:list')")
     public ResponseEntity<PageResult<SysLog>> queryErrorLog(SysLogQueryCriteria criteria){
         criteria.setLogType("ERROR");
         Page<SysLog> page = new Page<>(criteria.getPage(), criteria.getSize());
@@ -91,14 +91,14 @@ public class SysLogController {
 
     @GetMapping(value = "/error/{id}")
     @ApiOperation("日志异常详情查询")
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('errorLog:list')")
     public ResponseEntity<Object> queryErrorLogDetail(@PathVariable Long id){
         return new ResponseEntity<>(sysLogService.findByErrDetail(id), HttpStatus.OK);
     }
     @DeleteMapping(value = "/del/error")
     @Log("删除所有ERROR日志")
     @ApiOperation("删除所有ERROR日志")
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('errorLog:del')")
     public ResponseEntity<Object> delAllErrorLog(){
         sysLogService.delAllByError();
         return new ResponseEntity<>(HttpStatus.OK);
@@ -107,7 +107,7 @@ public class SysLogController {
     @DeleteMapping(value = "/del/info")
     @Log("删除所有INFO日志")
     @ApiOperation("删除所有INFO日志")
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('log:del')")
     public ResponseEntity<Object> delAllInfoLog(){
         sysLogService.delAllByInfo();
         return new ResponseEntity<>(HttpStatus.OK);

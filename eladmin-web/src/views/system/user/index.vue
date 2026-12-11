@@ -300,7 +300,7 @@
             <template slot-scope="scope">
               <el-switch
                 v-model="scope.row.enabled"
-                :disabled="scope.row.id <= 1 || user.id === scope.row.id || scope.row.canEdit === false"
+                :disabled="scope.row.id <= 2 || user.id === scope.row.id || scope.row.canEdit === false"
                 inactive-color="#dcdfe6"
                 @change="changeEnabled(scope.row, scope.row.enabled)"
               />
@@ -308,7 +308,7 @@
           </el-table-column>
           <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
           <el-table-column
-            v-if="checkPer(['admin','user:edit','user:del','user:assignRole'])"
+            v-if="checkPer(['user:edit','user:del','user:assignRole'])"
             label="操作"
             width="228"
             align="center"
@@ -318,7 +318,7 @@
               <div class="user-row-actions">
                 <el-button
                   v-permission="permission.assignRole"
-                  :disabled="scope.row.id <= 1 || scope.row.canAssignRole === false"
+                  :disabled="scope.row.id <= 2 || scope.row.canAssignRole === false"
                   size="mini"
                   type="text"
                   icon="el-icon-user"
@@ -328,8 +328,8 @@
                 <udOperation
                   :data="scope.row"
                   :permission="permission"
-                  :disabled-edit="scope.row.id <= 1 || scope.row.canEdit === false"
-                  :disabled-dle="scope.row.id <= 1 || scope.row.id === user.id || scope.row.canDelete === false"
+                  :disabled-edit="scope.row.id <= 2 || scope.row.canEdit === false"
+                  :disabled-dle="scope.row.id <= 2 || scope.row.id === user.id || scope.row.canDelete === false"
                 />
               </div>
             </template>
@@ -432,11 +432,11 @@ export default {
       roleDatas: [],
       defaultProps: { children: 'children', label: 'name', isLeaf: 'leaf' },
       permission: {
-        add: ['admin', 'user:add'],
-        edit: ['admin', 'user:edit'],
-        del: ['admin', 'user:del'],
-        assignRole: ['admin', 'user:assignRole'],
-        resetPwd: ['admin', 'user:resetPwd']
+        add: ['user:add'],
+        edit: ['user:edit'],
+        del: ['user:del'],
+        assignRole: ['user:assignRole'],
+        resetPwd: ['user:resetPwd']
       },
       enabledTypeOptions: [
         { key: 'true', display_name: '激活' },
@@ -501,7 +501,7 @@ export default {
     this.assignDialogVisible = false
   },
   created() {
-    this.crud.msg.add = '新增成功，默认密码：123456'
+    this.crud.msg.add = '新增成功，已使用系统参数配置的初始密码（默认 123456）'
   },
   methods: {
     getRoleNames(roles) {
@@ -699,12 +699,12 @@ export default {
       }).catch(() => { })
     },
     checkboxT(row) {
-      return row.id > 1 && row.id !== this.user.id && (row.canDelete !== false || row.canResetPwd !== false)
+      return row.id > 2 && row.id !== this.user.id && (row.canDelete !== false || row.canResetPwd !== false)
     },
     async resetPwd(users) {
       if (this.resetPwdLoading || !users.length) return
-      if (users.some(user => user.id <= 1)) {
-        this.$message.warning('演示环境不能重置管理员密码')
+      if (users.some(user => user.id <= 2)) {
+        this.$message.warning('演示环境不能重置默认账号密码')
         return
       }
       this.resetPwdLoading = true

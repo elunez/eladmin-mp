@@ -248,6 +248,88 @@ class DeptDataScopeAuthorizationTest {
         verify(mockDeptService).download(anyList(), eq(response));
     }
 
+    @Test
+    void queryTreeBuildsFullHierarchyForAllScope() throws Exception {
+        User admin = user(1L, "admin", 1L);
+        when(authorizationService.getCurrentOperator()).thenReturn(admin);
+        when(authorizationService.hasPermission(admin, DataScopePermissions.DEPT_LIST)).thenReturn(true);
+        when(authorizationService.resolveScope(admin, DataScopePermissions.DEPT_LIST))
+                .thenReturn(ActionDataScope.all(DataScopePermissions.DEPT_LIST, 1L, "admin"));
+
+        Dept root = dept(1L, null, "总公司");
+        root.setSubCount(99);
+        Dept branch = dept(7L, 1L, "华南分部");
+        branch.setSubCount(0);
+        Dept team = dept(11L, 7L, "研发组");
+        team.setSubCount(5);
+
+        when(deptMapper.findAll(any(DeptQueryCriteria.class))).thenReturn(Arrays.asList(root, branch, team));
+
+        DeptQueryCriteria criteria = new DeptQueryCriteria();
+        criteria.setPidIsNull(true);
+        List<Dept> tree = deptService.queryTree(criteria);
+
+        assertNull(criteria.getPidIsNull());
+        assertEquals(1, tree.size());
+        assertEquals(Long.valueOf(1L), tree.get(0).getId());
+        assertEquals(Integer.valueOf(1), tree.get(0).getSubCount());
+        assertNotNull(tree.get(0).getChildren());
+        assertEquals(Long.valueOf(7L), tree.get(0).getChildren().get(0).getId());
+        assertEquals(Integer.valueOf(1), tree.get(0).getChildren().get(0).getSubCount());
+        assertEquals(Long.valueOf(11L), tree.get(0).getChildren().get(0).getChildren().get(0).getId());
+        assertEquals(Integer.valueOf(0), tree.get(0).getChildren().get(0).getChildren().get(0).getSubCount());
+    }
+
+    @Test
+    void queryTreeScopesToAllowedDeptsAndPromotesOrphanRoots() throws Exception {
+        User operator = user(10L, "deptMgr", 7L);
+        when(authorizationService.getCurrentOperator()).thenReturn(operator);
+        when(authorizationService.hasPermission(operator, DataScopePermissions.DEPT_LIST)).thenReturn(true);
+        when(authorizationService.resolveScope(operator, DataScopePermissions.DEPT_LIST))
+                .thenReturn(ActionDataScope.of(DataScopePermissions.DEPT_LIST, 10L, "deptMgr", sets(7L, 11L), false));
+
+        Dept branch = dept(7L, 1L, "华南分部");
+        branch.setSubCount(5);
+        Dept team = dept(11L, 7L, "研发组");
+        team.setSubCount(2);
+
+        when(deptMapper.findAll(any(DeptQueryCriteria.class))).thenReturn(Arrays.asList(branch, team));
+
+        List<Dept> tree = deptService.queryTree(new DeptQueryCriteria());
+
+        ArgumentCaptor<DeptQueryCriteria> captor = ArgumentCaptor.forClass(DeptQueryCriteria.class);
+        verify(deptMapper).findAll(captor.capture());
+        assertEquals(Arrays.asList(7L, 11L), captor.getValue().getIds());
+        assertEquals(1, tree.size());
+        assertEquals(Long.valueOf(7L), tree.get(0).getId());
+        assertEquals(Integer.valueOf(1), tree.get(0).getSubCount());
+        assertEquals(1, tree.get(0).getChildren().size());
+        assertEquals(Long.valueOf(11L), tree.get(0).getChildren().get(0).getId());
+        assertEquals(Integer.valueOf(0), tree.get(0).getChildren().get(0).getSubCount());
+    }
+
+    @Test
+    void queryTreePreservesMatchedNodesWhenFiltering() throws Exception {
+        User admin = user(1L, "admin", 1L);
+        when(authorizationService.getCurrentOperator()).thenReturn(admin);
+        when(authorizationService.hasPermission(admin, DataScopePermissions.DEPT_LIST)).thenReturn(true);
+        when(authorizationService.resolveScope(admin, DataScopePermissions.DEPT_LIST))
+                .thenReturn(ActionDataScope.all(DataScopePermissions.DEPT_LIST, 1L, "admin"));
+
+        Dept matchedChild = dept(11L, 7L, "研发组");
+        matchedChild.setSubCount(2);
+        when(deptMapper.findAll(any(DeptQueryCriteria.class))).thenReturn(Collections.singletonList(matchedChild));
+
+        DeptQueryCriteria criteria = new DeptQueryCriteria();
+        criteria.setName("研发");
+        List<Dept> tree = deptService.queryTree(criteria);
+
+        assertEquals(1, tree.size());
+        assertEquals(Long.valueOf(11L), tree.get(0).getId());
+        assertEquals(Integer.valueOf(2), tree.get(0).getSubCount());
+        assertNull(tree.get(0).getChildren());
+    }
+
     private static User user(Long id, String username, Long deptId) {
         User u = new User();
         u.setId(id);

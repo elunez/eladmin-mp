@@ -3,6 +3,7 @@ package vip.eladmin.system.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import vip.eladmin.system.model.entity.User;
 import vip.eladmin.system.model.query.UserQueryCriteria;
+import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.system.service.AuthorizationService;
 import vip.eladmin.system.service.DataScopePermissions;
 import vip.eladmin.system.service.UserService;
@@ -43,7 +44,8 @@ class UserControllerDataScopeTest {
                 mock(PasswordEncoder.class),
                 userService,
                 authorizationService,
-                mock(VerifyService.class)
+                mock(VerifyService.class),
+                mock(ConfigApi.class)
         );
         operator = new User();
         operator.setId(10L);

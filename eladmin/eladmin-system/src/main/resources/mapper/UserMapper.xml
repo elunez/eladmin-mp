@@ -169,4 +169,114 @@
         JOIN sys_role r ON ur.role_id = r.role_id
         WHERE r.code = #{roleCode}
     </select>
+
+    <!-- 角色用户反查与分配公共过滤条件 -->
+    <sql id="Role_User_Filter_Sql">
+        <if test="criteria.enabled != null">
+            and u.enabled = #{criteria.enabled}
+        </if>
+        <if test="criteria.blurry != null and criteria.blurry != ''">
+            and (
+                u.username like concat('%', #{criteria.blurry}, '%')
+                or u.nick_name like concat('%', #{criteria.blurry}, '%')
+                or u.phone like concat('%', #{criteria.blurry}, '%')
+                or u.email like concat('%', #{criteria.blurry}, '%')
+            )
+        </if>
+        <if test="scope != null and !scope.all">
+            <choose>
+                <when test="scope.deptIds != null and scope.deptIds.size() > 0 and scope.self">
+                    and (
+                        u.dept_id in
+                        <foreach collection="scope.deptIds" item="deptId" open="(" separator="," close=")">
+                            #{deptId}
+                        </foreach>
+                        or u.user_id = #{scope.operatorId}
+                    )
+                </when>
+                <when test="scope.deptIds != null and scope.deptIds.size() > 0">
+                    and u.dept_id in
+                    <foreach collection="scope.deptIds" item="deptId" open="(" separator="," close=")">
+                        #{deptId}
+                    </foreach>
+                </when>
+                <when test="scope.self">
+                    and u.user_id = #{scope.operatorId}
+                </when>
+                <otherwise>
+                    and 1 = 0
+                </otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <!-- 分页查询已关联指定角色的用户 -->
+    <select id="findAllocatedUsersByRole" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_user u
+        inner join sys_users_roles sur on u.user_id = sur.user_id and sur.role_id = #{roleId}
+        left join sys_dept d on u.dept_id = d.dept_id
+        <where>
+            <include refid="Role_User_Filter_Sql"/>
+        </where>
+        order by u.user_id desc
+        limit #{offset}, #{size}
+    </select>
+
+    <!-- 统计已关联指定角色的用户总数 -->
+    <select id="countAllocatedUsersByRole" resultType="java.lang.Long">
+        select count(distinct u.user_id)
+        from sys_user u
+        inner join sys_users_roles sur on u.user_id = sur.user_id and sur.role_id = #{roleId}
+        <where>
+            <include refid="Role_User_Filter_Sql"/>
+        </where>
+    </select>
+
+    <!-- 分页查询未关联指定角色的可选用户 -->
+    <select id="findUnallocatedUsersByRole" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from sys_user u
+        left join sys_dept d on u.dept_id = d.dept_id
+        <where>
+            not exists (
+                select 1 from sys_users_roles sur
+                where sur.user_id = u.user_id and sur.role_id = #{roleId}
+            )
+            and u.user_id != #{operatorId}
+            <if test="excludeSuperAdmin">
+                and not exists (
+                    select 1 from sys_users_roles sur2
+                    inner join sys_role r2 on sur2.role_id = r2.role_id
+                    where sur2.user_id = u.user_id and r2.code = 'super_admin'
+                )
+            </if>
+            <include refid="Role_User_Filter_Sql"/>
+        </where>
+        order by u.user_id desc
+        limit #{offset}, #{size}
+    </select>
+
+    <!-- 统计未关联指定角色的可选用户总数 -->
+    <select id="countUnallocatedUsersByRole" resultType="java.lang.Long">
+        select count(distinct u.user_id)
+        from sys_user u
+        <where>
+            not exists (
+                select 1 from sys_users_roles sur
+                where sur.user_id = u.user_id and sur.role_id = #{roleId}
+            )
+            and u.user_id != #{operatorId}
+            <if test="excludeSuperAdmin">
+                and not exists (
+                    select 1 from sys_users_roles sur2
+                    inner join sys_role r2 on sur2.role_id = r2.role_id
+                    where sur2.user_id = u.user_id and r2.code = 'super_admin'
+                )
+            </if>
+            <include refid="Role_User_Filter_Sql"/>
+        </where>
+    </select>
 </mapper>

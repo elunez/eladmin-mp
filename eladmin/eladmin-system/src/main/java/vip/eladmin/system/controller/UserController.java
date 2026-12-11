@@ -20,7 +20,9 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.Log;
+import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.RsaProperties;
+import vip.eladmin.common.constant.SysConfigKeys;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.model.entity.User;
 import vip.eladmin.system.model.resp.PasswordResetResult;
@@ -64,6 +66,7 @@ public class UserController {
     private final UserService userService;
     private final AuthorizationService authorizationService;
     private final VerifyService verificationCodeService;
+    private final ConfigApi configApi;
 
     @ApiOperation("导出用户数据")
     @GetMapping(value = "/download")
@@ -127,8 +130,9 @@ public class UserController {
     @PostMapping
     @PreAuthorize("@el.check('user:add')")
     public ResponseEntity<Object> createUser(@Validated @RequestBody User resources) {
-        // 默认密码 123456
-        resources.setPassword(passwordEncoder.encode("123456"));
+        // 使用系统参数配置的默认初始密码
+        String initPassword = configApi.getValue(SysConfigKeys.USER_INIT_PASSWORD, "123456");
+        resources.setPassword(passwordEncoder.encode(initPassword));
         userService.create(resources);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
@@ -138,7 +142,7 @@ public class UserController {
     @PutMapping
     @PreAuthorize("@el.check('user:edit')")
     public ResponseEntity<Object> updateUser(@Validated(User.Update.class) @RequestBody User resources) throws Exception {
-        if (resources.getId() != null && resources.getId() <= 1L) {
+        if (resources.getId() != null && resources.getId() <= 2L) {
             throw new BadRequestException("演示环境不可操作");
         }
         userService.update(resources);
@@ -151,7 +155,7 @@ public class UserController {
     @PreAuthorize("@el.check('user:assignRole')")
     public ResponseEntity<Object> assignUserRoles(@PathVariable Long id,
                                                   @Validated @RequestBody UserRolesAssignDto body) {
-        if (id != null && id <= 1L) {
+        if (id != null && id <= 2L) {
             throw new BadRequestException("演示环境不可操作");
         }
         userService.assignRoles(id, body.getRoleIds());
@@ -174,7 +178,7 @@ public class UserController {
     @DeleteMapping
     @PreAuthorize("@el.check('user:del')")
     public ResponseEntity<Object> deleteUser(@RequestBody Set<Long> ids) {
-        if (ids != null && ids.stream().anyMatch(id -> id != null && id <= 1L)) {
+        if (ids != null && ids.stream().anyMatch(id -> id != null && id <= 2L)) {
             throw new BadRequestException("演示环境不可操作");
         }
         userService.delete(ids);
@@ -187,7 +191,7 @@ public class UserController {
         String oldPass = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, passVo.getOldPass());
         String newPass = RsaUtils.decryptByPrivateKey(RsaProperties.privateKey, passVo.getNewPass());
         User user = userService.findByName(SecurityUtils.getCurrentUsername());
-        if ("admin".equals(user.getUsername())) {
+        if ("admin".equals(user.getUsername()) || "test".equals(user.getUsername())) {
             throw new BadRequestException("演示环境不可操作");
         }
         if (!passwordEncoder.matches(oldPass, user.getPassword())) {
@@ -204,8 +208,8 @@ public class UserController {
     @PutMapping(value = "/resetPwd")
     @PreAuthorize("@el.check('user:resetPwd')")
     public ResponseEntity<List<PasswordResetResult>> resetPwd(@RequestBody Set<Long> ids, HttpServletResponse response) {
-        if (ids != null && ids.stream().anyMatch(id -> id != null && id <= 1L)) {
-            throw new BadRequestException("演示环境不能重置管理员密码");
+        if (ids != null && ids.stream().anyMatch(id -> id != null && id <= 2L)) {
+            throw new BadRequestException("演示环境不能重置默认账号密码");
         }
         List<PasswordResetResult> result = userService.resetPwd(ids);
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");

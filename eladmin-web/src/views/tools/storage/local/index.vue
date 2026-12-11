@@ -12,7 +12,7 @@
         <!-- 新增 -->
         <el-button
           slot="left"
-          v-permission="['admin','storage:add']"
+          v-permission="['storage:add']"
           class="filter-item"
           size="small"
           type="primary"
@@ -136,8 +136,8 @@ export default {
         name: [{ required: true, whitespace: true, max: 255, message: '请输入文件名，最多 255 个字符', trigger: 'blur' }]
       },
       permission: {
-        edit: ['admin', 'storage:edit'],
-        del: ['admin', 'storage:del']
+        edit: ['storage:edit'],
+        del: ['storage:del']
       }
     }
   },

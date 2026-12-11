@@ -37,7 +37,7 @@
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="120" label="描述" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
-      <el-table-column v-if="checkPer(['admin','timing:edit'])" label="操作" width="90" align="center" fixed="right">
+      <el-table-column v-if="checkPer(['timing:edit'])" label="操作" width="90" align="center" fixed="right">
         <template slot-scope="scope">
           <el-button type="text" size="mini" @click="execute(scope.row.id)">执行</el-button>
         </template>

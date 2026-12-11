@@ -19,7 +19,9 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import vip.eladmin.common.annotation.DataScope;
+import vip.eladmin.common.model.ActionDataScope;
 import vip.eladmin.system.model.entity.User;
+import vip.eladmin.system.model.query.RoleUserQueryCriteria;
 import vip.eladmin.system.model.query.UserQueryCriteria;
 import vip.eladmin.system.service.DataScopePermissions;
 import org.apache.ibatis.annotations.Mapper;
@@ -198,4 +200,68 @@ public interface UserMapper extends BaseMapper<User> {
      * @return 用户 ID 列表
      */
     List<Long> findIdsByRoleCode(@Param("roleCode") String roleCode);
+
+    /**
+     * 分页查询已关联指定角色的用户列表（受操作人数据范围约束）
+     *
+     * @param roleId   角色 ID
+     * @param criteria 查询条件
+     * @param scope    可见数据范围
+     * @param offset   分页偏移量
+     * @param size     每页条数
+     * @return 用户列表
+     */
+    List<User> findAllocatedUsersByRole(@Param("roleId") Long roleId,
+                                        @Param("criteria") RoleUserQueryCriteria criteria,
+                                        @Param("scope") ActionDataScope scope,
+                                        @Param("offset") long offset,
+                                        @Param("size") int size);
+
+    /**
+     * 统计已关联指定角色的用户总数（受操作人数据范围约束）
+     *
+     * @param roleId   角色 ID
+     * @param criteria 查询条件
+     * @param scope    可见数据范围
+     * @return 用户总数
+     */
+    Long countAllocatedUsersByRole(@Param("roleId") Long roleId,
+                                   @Param("criteria") RoleUserQueryCriteria criteria,
+                                   @Param("scope") ActionDataScope scope);
+
+    /**
+     * 分页查询未关联指定角色、可供添加的用户列表
+     *
+     * @param roleId            角色 ID
+     * @param criteria          查询条件
+     * @param scope             分配角色数据范围
+     * @param operatorId        当前操作人 ID（排除自身）
+     * @param excludeSuperAdmin 非超管操作时排除持有超管角色的用户
+     * @param offset            分页偏移量
+     * @param size              每页条数
+     * @return 用户列表
+     */
+    List<User> findUnallocatedUsersByRole(@Param("roleId") Long roleId,
+                                          @Param("criteria") RoleUserQueryCriteria criteria,
+                                          @Param("scope") ActionDataScope scope,
+                                          @Param("operatorId") Long operatorId,
+                                          @Param("excludeSuperAdmin") boolean excludeSuperAdmin,
+                                          @Param("offset") long offset,
+                                          @Param("size") int size);
+
+    /**
+     * 统计未关联指定角色、可供添加的用户总数
+     *
+     * @param roleId            角色 ID
+     * @param criteria          查询条件
+     * @param scope             分配角色数据范围
+     * @param operatorId        当前操作人 ID
+     * @param excludeSuperAdmin 非超管操作时排除持有超管角色的用户
+     * @return 用户总数
+     */
+    Long countUnallocatedUsersByRole(@Param("roleId") Long roleId,
+                                     @Param("criteria") RoleUserQueryCriteria criteria,
+                                     @Param("scope") ActionDataScope scope,
+                                     @Param("operatorId") Long operatorId,
+                                     @Param("excludeSuperAdmin") boolean excludeSuperAdmin);
 }

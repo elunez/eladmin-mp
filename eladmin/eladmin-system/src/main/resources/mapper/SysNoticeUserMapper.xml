@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="vip.eladmin.system.mapper.SysNoticeUserMapper">
+
+    <insert id="insertIgnoreBatch">
+        insert ignore into sys_notice_user (notice_id, user_id, is_read)
+        values
+        <foreach collection="userIds" item="uid" separator=",">
+            (#{noticeId}, #{uid}, b'0')
+        </foreach>
+    </insert>
+
+    <select id="countReadByNoticeIds" resultType="java.util.HashMap">
+        select
+            notice_id as noticeId,
+            count(1) as readCount
+        from sys_notice_user
+        where is_read = 1
+          and notice_id in
+        <foreach collection="noticeIds" item="nid" open="(" separator="," close=")">
+            #{nid}
+        </foreach>
+        group by notice_id
+    </select>
+
+    <insert id="upsertRead">
+        insert into sys_notice_user (notice_id, user_id, is_read, read_time)
+        values (#{noticeId}, #{userId}, b'1', NOW())
+        on duplicate key update
+            read_time = if(is_read = 0, NOW(), read_time),
+            is_read = b'1'
+    </insert>
+
+    <update id="markExistingReadByUser">
+        update sys_notice_user nu
+        inner join sys_notice n on n.notice_id = nu.notice_id
+        set nu.is_read = b'1',
+            nu.read_time = NOW()
+        where nu.user_id = #{userId}
+          and nu.is_read = 0
+          and n.status = 'PUBLISHED'
+    </update>
+
+    <insert id="insertUnreadAllNoticesByUser">
+        insert ignore into sys_notice_user (notice_id, user_id, is_read, read_time)
+        select
+            n.notice_id,
+            #{userId},
+            b'1',
+            NOW()
+        from sys_notice n
+        where n.status = 'PUBLISHED'
+          and n.target_type = 'ALL'
+          and not exists (
+              select 1 from sys_notice_user nu
+              where nu.notice_id = n.notice_id and nu.user_id = #{userId}
+          )
+    </insert>
+
+    <delete id="deleteByNoticeIds">
+        delete from sys_notice_user
+        where notice_id in
+        <foreach collection="noticeIds" item="nid" open="(" separator="," close=")">
+            #{nid}
+        </foreach>
+    </delete>
+
+    <select id="queryReaders" resultType="vip.eladmin.system.model.resp.NoticeReaderVo">
+        select
+            nu.user_id as userId,
+            u.username as username,
+            u.nick_name as nickName,
+            d.name as deptName,
+            nu.read_time as readTime
+        from sys_notice_user nu
+        left join sys_user u on u.user_id = nu.user_id
+        left join sys_dept d on d.dept_id = u.dept_id
+        where nu.notice_id = #{noticeId}
+          and nu.is_read = 1
+        <if test="blurry != null and blurry != ''">
+          and (
+              u.username like concat('%', #{blurry}, '%')
+              or u.nick_name like concat('%', #{blurry}, '%')
+          )
+        </if>
+        order by nu.read_time desc, nu.id desc
+    </select>
+</mapper>

@@ -45,7 +45,7 @@ public class OnlineController {
 
     @ApiOperation("查询在线用户")
     @GetMapping
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('online:list')")
     public ResponseEntity<PageResult<OnlineUserDto>> queryOnlineUser(String username,
             @AllowedSortFields({"id", "userName", "nickName", "dept", "browser", "address", "loginTime"})
             Pageable pageable){
@@ -54,14 +54,14 @@ public class OnlineController {
 
     @ApiOperation("导出数据")
     @GetMapping(value = "/download")
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('online:list')")
     public void exportOnlineUser(HttpServletResponse response, String username) throws IOException {
         onlineUserService.download(onlineUserService.getAll(username), response);
     }
 
     @ApiOperation("踢出用户")
     @DeleteMapping
-    @PreAuthorize("@el.check()")
+    @PreAuthorize("@el.check('online:del')")
     public ResponseEntity<Object> deleteOnlineUser(@RequestBody Set<String> sessionIds) {
         throw new BadRequestException("演示环境不可操作");
     }
