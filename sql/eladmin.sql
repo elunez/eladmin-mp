@@ -444,7 +444,7 @@ INSERT INTO `sys_menu` (`menu_id`, `pid`, `sub_count`, `type`, `title`, `name`, 
   (118, 2, 0, 2, '用户分配角色', NULL, '', 5, '', '', b'0', b'0', b'0', 'user:assignRole', 'admin', 'admin', '2026-12-05 21:00:00', '2026-12-05 21:00:00'),
   (119, 2, 0, 2, '用户重置密码', NULL, '', 6, '', '', b'0', b'0', b'0', 'user:resetPwd', 'admin', 'admin', '2026-12-05 21:00:00', '2026-12-05 21:00:00'),
   (121, 6, 0, 1, '缓存监控', 'CacheMonitor', 'monitor/cache/index', 15, 'redis', 'cache', b'0', b'0', b'0', 'cache:list', 'admin', 'admin', '2026-12-06 17:15:00', '2026-12-06 17:15:00'),
-  (122, 1, 3, 1, '参数配置', 'SysConfig', 'system/config/index', 9, 'system1', 'config', b'0', b'0', b'0', 'config:list', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00'),
+  (122, 1, 3, 1, '参数配置', 'SysConfig', 'system/config/index', 9, 'parameters', 'config', b'0', b'0', b'0', 'config:list', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00'),
   (123, 122, 0, 2, '参数新增', NULL, '', 2, '', '', b'0', b'0', b'0', 'config:add', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00'),
   (124, 122, 0, 2, '参数编辑', NULL, '', 3, '', '', b'0', b'0', b'0', 'config:edit', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00'),
   (125, 122, 0, 2, '参数删除', NULL, '', 4, '', '', b'0', b'0', b'0', 'config:del', 'admin', 'admin', '2026-12-11 00:00:00', '2026-12-11 00:00:00');
