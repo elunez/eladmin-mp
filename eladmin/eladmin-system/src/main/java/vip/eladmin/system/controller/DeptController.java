@@ -59,9 +59,12 @@ public class DeptController {
     @ApiOperation("查询部门")
     @GetMapping
     @PreAuthorize("@el.check('user:list','user:add','user:edit','dept:list','dept:add','dept:edit','roles:list','roles:edit')")
-    public ResponseEntity<PageResult<Dept>> queryDept(DeptQueryCriteria criteria) throws Exception {
-        List<Dept> depts = deptService.queryAll(criteria, true);
-        return new ResponseEntity<>(PageUtil.toPage(depts),HttpStatus.OK);
+    public ResponseEntity<PageResult<Dept>> queryDept(DeptQueryCriteria criteria,
+                                                      @RequestParam(defaultValue = "false") Boolean tree) throws Exception {
+        List<Dept> depts = Boolean.TRUE.equals(tree)
+                ? deptService.queryTree(criteria)
+                : deptService.queryAll(criteria, true);
+        return new ResponseEntity<>(PageUtil.toPage(depts), HttpStatus.OK);
     }
 
     @ApiOperation("查询部门:根据ID获取同级与上级数据")
