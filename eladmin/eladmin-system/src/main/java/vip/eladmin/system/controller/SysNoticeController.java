@@ -81,11 +81,27 @@ public class SysNoticeController {
         throw new BadRequestException("演示环境不支持修改或发布通知公告");
     }
 
+    @Log("新增并发布通知公告")
+    @PostMapping("/publish")
+    @ApiOperation("新增通知公告并立即发布")
+    @PreAuthorize("@el.check('notice:add') and @el.check('notice:publish')")
+    public ResponseEntity<Object> createAndPublishNotice(@Validated @RequestBody NoticeSaveReq req) {
+        throw new BadRequestException("演示环境不支持修改或发布通知公告");
+    }
+
     @Log("修改通知公告")
     @PutMapping
     @ApiOperation("修改通知公告")
     @PreAuthorize("@el.check('notice:edit')")
     public ResponseEntity<Object> updateNotice(@Validated @RequestBody NoticeSaveReq req) {
+        throw new BadRequestException("演示环境不支持修改或发布通知公告");
+    }
+
+    @Log("修改并发布通知公告")
+    @PutMapping("/publish")
+    @ApiOperation("修改通知公告并立即发布")
+    @PreAuthorize("@el.check('notice:edit') and @el.check('notice:publish')")
+    public ResponseEntity<Object> updateAndPublishNotice(@Validated @RequestBody NoticeSaveReq req) {
         throw new BadRequestException("演示环境不支持修改或发布通知公告");
     }
 

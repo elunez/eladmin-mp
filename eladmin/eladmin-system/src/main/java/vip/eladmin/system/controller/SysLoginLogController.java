@@ -18,7 +18,6 @@ import vip.eladmin.system.service.SysLoginLogService;
 
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Set;
 
 /**
  * 系统登录日志控制器
@@ -54,14 +53,6 @@ public class SysLoginLogController {
     @PreAuthorize("@el.check('loginLog:list')")
     public void exportLoginLog(HttpServletResponse response, SysLoginLogQueryCriteria criteria) throws IOException {
         sysLoginLogService.download(sysLoginLogService.queryAll(criteria), response);
-    }
-
-    @Log("删除登录日志")
-    @ApiOperation("批量删除登录日志")
-    @DeleteMapping
-    @PreAuthorize("@el.check('loginLog:del')")
-    public ResponseEntity<Object> deleteLoginLog(@RequestBody Set<Long> ids) {
-        throw new BadRequestException("演示环境不可操作");
     }
 
     @Log("清空登录日志")

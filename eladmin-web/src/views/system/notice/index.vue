@@ -160,7 +160,8 @@
       </el-form>
       <div slot="footer" class="dialog-footer">
         <el-button type="text" @click="addDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleDemoSave">保存草稿</el-button>
+        <el-button type="primary" :plain="canSaveAndPublish" @click="handleDemoSave">保存草稿</el-button>
+        <el-button v-if="canSaveAndPublish" type="primary" @click="handleDemoSave">保存并发布</el-button>
       </div>
     </el-dialog>
 
@@ -450,6 +451,7 @@ export default {
       addForm: createDefaultAddForm(),
       userOptions: [],
       userSearchLoading: false,
+      contentTouched: false,
       addRules: {
         title: [
           { required: true, message: '请输入通知标题', trigger: 'blur' }
@@ -486,6 +488,9 @@ export default {
     }
   },
   computed: {
+    canSaveAndPublish() {
+      return this.checkPer(['notice:add']) && this.checkPer(['notice:publish'])
+    },
     readersHeaderCountText() {
       if (!this.readersNotice) {
         return ''
@@ -566,6 +571,7 @@ export default {
       return `${item.username}${nick}${dept}`
     },
     openAddDialog() {
+      this.contentTouched = false
       this.addForm = createDefaultAddForm()
       this.addDialogVisible = true
       this.loadUserOptions('')
@@ -576,12 +582,19 @@ export default {
       })
     },
     resetAddForm() {
+      this.contentTouched = false
       this.addForm = createDefaultAddForm()
       if (this.$refs.addForm) {
         this.$refs.addForm.clearValidate()
       }
     },
-    handleEditorInput() {
+    handleEditorInput(val) {
+      if (!this.contentTouched) {
+        if (!hasRichTextContent(val)) {
+          return
+        }
+        this.contentTouched = true
+      }
       if (this.$refs.addForm) {
         this.$refs.addForm.validateField('content')
       }

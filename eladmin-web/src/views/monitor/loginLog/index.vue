@@ -32,7 +32,7 @@
           slot="right"
           v-permission="['loginLog:unlock']"
           class="filter-item"
-          type="warning"
+          type="primary"
           plain
           icon="el-icon-unlock"
           size="small"
@@ -50,7 +50,6 @@
       v-loading="crud.loading"
       :data="crud.data"
       style="width: 100%;"
-      @selection-change="crud.selectionChangeHandler"
     >
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="64" />
       <el-table-column :show-overflow-tooltip="true" prop="username" min-width="130" label="用户名">

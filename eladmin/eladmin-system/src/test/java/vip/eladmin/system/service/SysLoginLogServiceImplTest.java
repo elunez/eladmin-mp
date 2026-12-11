@@ -20,13 +20,12 @@ import vip.eladmin.system.service.impl.SysLoginLogServiceImpl;
 
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * {@link SysLoginLogServiceImpl} 持久化、锁定状态聚合、删除与解锁单元测试
+ * {@link SysLoginLogServiceImpl} 持久化、锁定状态聚合、清空与解锁单元测试
  */
 @ExtendWith(MockitoExtension.class)
 class SysLoginLogServiceImplTest {
@@ -110,11 +109,7 @@ class SysLoginLogServiceImplTest {
     }
 
     @Test
-    void deleteClearAndUnlockDelegateCorrectly() {
-        Set<Long> ids = Collections.singleton(10L);
-        service.delete(ids);
-        verify(sysLoginLogMapper).deleteBatchIds(ids);
-
+    void clearAndUnlockDelegateCorrectly() {
         service.clearAll();
         verify(sysLoginLogMapper).deleteAll();
 
