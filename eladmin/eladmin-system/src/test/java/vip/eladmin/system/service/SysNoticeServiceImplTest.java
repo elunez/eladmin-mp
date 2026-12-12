@@ -78,17 +78,17 @@ class SysNoticeServiceImplTest {
         published.setId(5L);
         published.setStatus(SysNoticeServiceImpl.STATUS_PUBLISHED);
 
-        when(sysNoticeMapper.selectById(5L)).thenReturn(published);
+        when(sysNoticeMapper.findForUpdate(5L)).thenReturn(published);
         NoticeSaveReq editReq = buildSaveReq(5L, "改标题", "NOTICE", "NORMAL", "内容", "ALL", null);
         assertThrows(BadRequestException.class, () -> service.update(editReq));
 
-        when(sysNoticeMapper.selectBatchIds(Collections.singleton(5L))).thenReturn(Collections.singletonList(published));
+        when(sysNoticeMapper.findAllForUpdate(Collections.singleton(5L))).thenReturn(Collections.singletonList(published));
         assertThrows(BadRequestException.class, () -> service.delete(Collections.singleton(5L)));
         verify(sysNoticeMapper, never()).deleteBatchIds(any());
     }
 
     @Test
-    void publishGeneratesNoticeUserRowsForTargetedUsersAndRevokeWorks() {
+    void republishCreatesNewRecipientRecordsWithoutRemovingHistory() {
         SysNotice draft = new SysNotice();
         draft.setId(8L);
         draft.setTitle("定向站内信");
@@ -104,19 +104,28 @@ class SysNoticeServiceImplTest {
         NoticeUserOptionVo u3 = new NoticeUserOptionVo();
         u3.setId(3L);
 
-        when(sysNoticeMapper.selectById(8L)).thenReturn(draft);
+        when(sysNoticeMapper.findForUpdate(8L)).thenReturn(draft);
         when(sysNoticeMapper.findEnabledUsersByIds(Arrays.asList(2L, 3L))).thenReturn(Arrays.asList(u2, u3));
 
         service.publish(8L);
 
         assertEquals(SysNoticeServiceImpl.STATUS_PUBLISHED, draft.getStatus());
         assertNotNull(draft.getPublishTime());
-        verify(sysNoticeUserMapper).insertIgnoreBatch(8L, Arrays.asList(2L, 3L));
+        verify(sysNoticeUserMapper).insertIgnoreBatch(8L, 1, Arrays.asList(2L, 3L));
         verify(sysNoticeMapper).updateById(draft);
 
         service.revoke(8L);
         assertEquals(SysNoticeServiceImpl.STATUS_REVOKED, draft.getStatus());
         assertNotNull(draft.getRevokeTime());
+
+        draft.setTargetUserIds("3");
+        when(sysNoticeMapper.findEnabledUsersByIds(Collections.singletonList(3L))).thenReturn(Collections.singletonList(u3));
+        service.publish(8L);
+
+        assertEquals(2, draft.getPublishVersion());
+        assertNull(draft.getRevokeTime());
+        verify(sysNoticeUserMapper).insertIgnoreBatch(8L, 2, Collections.singletonList(3L));
+        verify(sysNoticeUserMapper, never()).deleteByNoticeIds(any());
     }
 
     @Test
@@ -138,7 +147,7 @@ class SysNoticeServiceImplTest {
         UserNoticeVo detail = service.getMineDetail(1L);
         assertEquals(Boolean.TRUE, detail.getRead());
         assertNotNull(detail.getReadTime());
-        verify(sysNoticeUserMapper).upsertRead(eq(1L), eq(10L));
+        verify(sysNoticeUserMapper).upsertRead(eq(1L), eq(10L), eq(0));
 
         service.markAllRead();
         verify(sysNoticeUserMapper).markExistingReadByUser(10L);
@@ -151,7 +160,7 @@ class SysNoticeServiceImplTest {
         draft.setId(6L);
         draft.setStatus(SysNoticeServiceImpl.STATUS_REVOKED);
         HashSet<Long> ids = new HashSet<>(Collections.singletonList(6L));
-        when(sysNoticeMapper.selectBatchIds(ids)).thenReturn(Collections.singletonList(draft));
+        when(sysNoticeMapper.findAllForUpdate(ids)).thenReturn(Collections.singletonList(draft));
 
         service.delete(ids);
 
@@ -182,7 +191,7 @@ class SysNoticeServiceImplTest {
     void queryReadersValidatesNoticeAndDelegatesToMapper() {
         Page<NoticeReaderVo> page = new Page<>(1, 10);
         when(sysNoticeMapper.selectById(99L)).thenReturn(null);
-        assertThrows(BadRequestException.class, () -> service.queryReaders(99L, "admin", page));
+        assertThrows(BadRequestException.class, () -> service.queryReaders(99L, "admin", false, page));
 
         SysNotice existing = new SysNotice();
         existing.setId(1L);
@@ -197,13 +206,13 @@ class SysNoticeServiceImplTest {
 
         Page<NoticeReaderVo> mpResult = new Page<>(1, 10, 1);
         mpResult.setRecords(Collections.singletonList(reader));
-        when(sysNoticeUserMapper.queryReaders(1L, "admin", page)).thenReturn(mpResult);
+        when(sysNoticeUserMapper.queryReaders(1L, "admin", false, page)).thenReturn(mpResult);
 
-        PageResult<NoticeReaderVo> result = service.queryReaders(1L, " admin ", page);
+        PageResult<NoticeReaderVo> result = service.queryReaders(1L, " admin ", false, page);
         assertEquals(1L, result.getTotalElements());
         assertEquals(1, result.getContent().size());
         assertEquals("admin", result.getContent().get(0).getUsername());
-        verify(sysNoticeUserMapper).queryReaders(1L, "admin", page);
+        verify(sysNoticeUserMapper).queryReaders(1L, "admin", false, page);
     }
 
     @Test
@@ -224,13 +233,13 @@ class SysNoticeServiceImplTest {
 
         assertEquals(SysNoticeServiceImpl.STATUS_PUBLISHED, created.getStatus());
         assertNotNull(created.getPublishTime());
-        verify(sysNoticeUserMapper).insertIgnoreBatch(10L, Collections.singletonList(2L));
+        verify(sysNoticeUserMapper).insertIgnoreBatch(10L, 1, Collections.singletonList(2L));
         verify(sysNoticeMapper).updateById(created);
 
         SysNotice draft = new SysNotice();
         draft.setId(11L);
         draft.setStatus(SysNoticeServiceImpl.STATUS_DRAFT);
-        when(sysNoticeMapper.selectById(11L)).thenReturn(draft);
+        when(sysNoticeMapper.findForUpdate(11L)).thenReturn(draft);
 
         NoticeSaveReq updateReq = buildSaveReq(11L, "修订后发布", "ANNOUNCEMENT", "NORMAL",
                 "<p>全员可见</p>", "ALL", null);

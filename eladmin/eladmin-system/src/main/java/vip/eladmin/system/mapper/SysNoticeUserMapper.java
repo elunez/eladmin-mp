@@ -22,7 +22,7 @@ public interface SysNoticeUserMapper extends BaseMapper<SysNoticeUser> {
     /**
      * 批量幂等插入指定用户的未读接收记录
      */
-    void insertIgnoreBatch(@Param("noticeId") Long noticeId, @Param("userIds") Collection<Long> userIds);
+    void insertIgnoreBatch(@Param("noticeId") Long noticeId, @Param("version") int version, @Param("userIds") Collection<Long> userIds);
 
     /**
      * 批量统计通知已读人数（key: noticeId, value: Map{noticeId, readCount}）
@@ -33,7 +33,8 @@ public interface SysNoticeUserMapper extends BaseMapper<SysNoticeUser> {
     /**
      * 标记单条通知为已读（无记录时自动插入全员公告的已读记录）
      */
-    void upsertRead(@Param("noticeId") Long noticeId, @Param("userId") Long userId);
+    void upsertRead(@Param("noticeId") Long noticeId, @Param("userId") Long userId,
+                   @Param("version") int version);
 
     /**
      * 将当前用户已有未读接收记录批量置为已读
@@ -55,5 +56,6 @@ public interface SysNoticeUserMapper extends BaseMapper<SysNoticeUser> {
      */
     IPage<NoticeReaderVo> queryReaders(@Param("noticeId") Long noticeId,
                                        @Param("blurry") String blurry,
+                                          @Param("history") boolean history,
                                        Page<NoticeReaderVo> page);
 }

@@ -112,10 +112,10 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     }
 
     @Override
-    public PageResult<NoticeReaderVo> queryReaders(Long id, String blurry, Page<NoticeReaderVo> page) {
+    public PageResult<NoticeReaderVo> queryReaders(Long id, String blurry, boolean history, Page<NoticeReaderVo> page) {
         requireNotice(id);
         String keyword = blurry == null ? null : blurry.trim();
-        return PageUtil.toPage(sysNoticeUserMapper.queryReaders(id, keyword, page));
+        return PageUtil.toPage(sysNoticeUserMapper.queryReaders(id, keyword, history, page));
     }
 
     @Override
@@ -160,7 +160,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void publish(Long id) {
-        SysNotice notice = requireNotice(id);
+        SysNotice notice = requireNoticeForUpdate(id);
         publishNoticeEntity(notice);
     }
 
@@ -168,7 +168,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
         if (req.getId() == null) {
             throw new BadRequestException("修改通知公告必须指定 ID");
         }
-        SysNotice existing = requireNotice(req.getId());
+        SysNotice existing = requireNoticeForUpdate(req.getId());
         if (STATUS_PUBLISHED.equals(existing.getStatus())) {
             throw new BadRequestException("已发布的通知请先撤回后再修改");
         }
@@ -181,12 +181,16 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
         if (STATUS_PUBLISHED.equals(notice.getStatus())) {
             throw new BadRequestException("该通知公告已发布，请勿重复发布");
         }
+        // 每次发布建立独立的接收与已读记录，前一轮记录仍可在管理端查阅。
+        int publishVersion = notice.getPublishVersion() + 1;
         List<Long> targetUserIds = Collections.emptyList();
         if (TARGET_USER.equals(notice.getTargetType())) {
             targetUserIds = resolveValidUserIdsForPublish(parseTargetUserIds(notice.getTargetUserIds()));
-            sysNoticeUserMapper.insertIgnoreBatch(notice.getId(), targetUserIds);
+            notice.setTargetUserIds(joinUserIds(targetUserIds));
+            sysNoticeUserMapper.insertIgnoreBatch(notice.getId(), publishVersion, targetUserIds);
         }
         Timestamp now = new Timestamp(System.currentTimeMillis());
+        notice.setPublishVersion(publishVersion);
         notice.setStatus(STATUS_PUBLISHED);
         notice.setPublishTime(now);
         notice.setRevokeTime(null);
@@ -200,7 +204,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void revoke(Long id) {
-        SysNotice notice = requireNotice(id);
+        SysNotice notice = requireNoticeForUpdate(id);
         if (!STATUS_PUBLISHED.equals(notice.getStatus())) {
             throw new BadRequestException("仅已发布状态的通知公告允许撤回");
         }
@@ -220,7 +224,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
         if (ids == null || ids.isEmpty()) {
             return;
         }
-        List<SysNotice> targets = sysNoticeMapper.selectBatchIds(ids);
+        List<SysNotice> targets = sysNoticeMapper.findAllForUpdate(ids);
         if (targets == null || targets.isEmpty()) {
             return;
         }
@@ -254,7 +258,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
             throw new BadRequestException("通知不存在或无权查看");
         }
         if (!Boolean.TRUE.equals(detail.getRead())) {
-            sysNoticeUserMapper.upsertRead(id, userId);
+            sysNoticeUserMapper.upsertRead(id, userId, detail.getPublishVersion());
             detail.setRead(Boolean.TRUE);
             if (detail.getReadTime() == null) {
                 detail.setReadTime(new Timestamp(System.currentTimeMillis()));
@@ -271,7 +275,7 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
         if (detail == null) {
             throw new BadRequestException("通知不存在或无权查看");
         }
-        sysNoticeUserMapper.upsertRead(id, userId);
+        sysNoticeUserMapper.upsertRead(id, userId, detail.getPublishVersion());
     }
 
     @Override
@@ -287,6 +291,18 @@ public class SysNoticeServiceImpl extends ServiceImpl<SysNoticeMapper, SysNotice
             throw new BadRequestException("通知 ID 不能为空");
         }
         SysNotice notice = sysNoticeMapper.selectById(id);
+        if (notice == null) {
+            throw new BadRequestException("通知公告不存在");
+        }
+        return notice;
+    }
+
+    /** 在同一事务内锁定公告，避免并发发布、撤回或编辑使用同一个旧状态。 */
+    private SysNotice requireNoticeForUpdate(Long id) {
+        if (id == null) {
+            throw new BadRequestException("通知 ID 不能为空");
+        }
+        SysNotice notice = sysNoticeMapper.findForUpdate(id);
         if (notice == null) {
             throw new BadRequestException("通知公告不存在");
         }

@@ -3,48 +3,52 @@
 <mapper namespace="vip.eladmin.system.mapper.SysNoticeUserMapper">
 
     <insert id="insertIgnoreBatch">
-        insert ignore into sys_notice_user (notice_id, user_id, is_read)
+        insert ignore into sys_notice_user (notice_id, publish_version, user_id, is_read)
         values
         <foreach collection="userIds" item="uid" separator=",">
-            (#{noticeId}, #{uid}, b'0')
+            (#{noticeId}, #{version}, #{uid}, b'0')
         </foreach>
     </insert>
 
     <select id="countReadByNoticeIds" resultType="java.util.HashMap">
-        select
-            notice_id as noticeId,
-            count(1) as readCount
-        from sys_notice_user
-        where is_read = 1
-          and notice_id in
+        select nu.notice_id as noticeId, count(1) as readCount
+        from sys_notice_user nu
+        inner join sys_notice n on n.notice_id = nu.notice_id and n.publish_version = nu.publish_version
+        where nu.is_read = 1
+          and <include refid="vip.eladmin.system.mapper.SysNoticeMapper.VisibleToUser"/>
+          and nu.notice_id in
         <foreach collection="noticeIds" item="nid" open="(" separator="," close=")">
             #{nid}
         </foreach>
-        group by notice_id
+        group by nu.notice_id
     </select>
 
     <insert id="upsertRead">
-        insert into sys_notice_user (notice_id, user_id, is_read, read_time)
-        values (#{noticeId}, #{userId}, b'1', NOW())
+        insert into sys_notice_user (notice_id, publish_version, user_id, is_read, read_time)
+        select notice_id, publish_version, #{userId}, b'1', NOW()
+        from sys_notice
+        where notice_id = #{noticeId} and publish_version = #{version} and status = 'PUBLISHED'
         on duplicate key update
-            read_time = if(is_read = 0, NOW(), read_time),
+            read_time = if(sys_notice_user.is_read = 0, NOW(), sys_notice_user.read_time),
             is_read = b'1'
     </insert>
 
     <update id="markExistingReadByUser">
         update sys_notice_user nu
-        inner join sys_notice n on n.notice_id = nu.notice_id
+        inner join sys_notice n on n.notice_id = nu.notice_id and n.publish_version = nu.publish_version
         set nu.is_read = b'1',
             nu.read_time = NOW()
         where nu.user_id = #{userId}
           and nu.is_read = 0
           and n.status = 'PUBLISHED'
+          and <include refid="vip.eladmin.system.mapper.SysNoticeMapper.VisibleToUser"/>
     </update>
 
     <insert id="insertUnreadAllNoticesByUser">
-        insert ignore into sys_notice_user (notice_id, user_id, is_read, read_time)
+        insert ignore into sys_notice_user (notice_id, publish_version, user_id, is_read, read_time)
         select
             n.notice_id,
+            n.publish_version,
             #{userId},
             b'1',
             NOW()
@@ -53,7 +57,7 @@
           and n.target_type = 'ALL'
           and not exists (
               select 1 from sys_notice_user nu
-              where nu.notice_id = n.notice_id and nu.user_id = #{userId}
+              where nu.notice_id = n.notice_id and nu.user_id = #{userId} and nu.publish_version = n.publish_version
           )
     </insert>
 
@@ -71,12 +75,18 @@
             u.username as username,
             u.nick_name as nickName,
             d.name as deptName,
-            nu.read_time as readTime
+            nu.read_time as readTime,
+            nu.publish_version as publishVersion
         from sys_notice_user nu
+        inner join sys_notice n on n.notice_id = nu.notice_id
         left join sys_user u on u.user_id = nu.user_id
         left join sys_dept d on d.dept_id = u.dept_id
         where nu.notice_id = #{noticeId}
           and nu.is_read = 1
+        <if test="!history">
+          and nu.publish_version = n.publish_version
+          and <include refid="vip.eladmin.system.mapper.SysNoticeMapper.VisibleToUser"/>
+        </if>
         <if test="blurry != null and blurry != ''">
           and (
               u.username like concat('%', #{blurry}, '%')

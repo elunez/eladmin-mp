@@ -1,5 +1,6 @@
 package vip.eladmin.system.model.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -46,16 +47,21 @@ public class SysNotice extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "推送范围：ALL 全部用户 / USER 指定用户")
     private String targetType;
 
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
     @ApiModelProperty(value = "指定接收用户 ID 列表（逗号分隔）")
     private String targetUserIds;
 
     @ApiModelProperty(value = "状态：DRAFT 草稿 / PUBLISHED 已发布 / REVOKED 已撤回")
     private String status;
 
+    @ApiModelProperty(value = "发布轮次（0 为初始数据）")
+    private int publishVersion;
+
     @ApiModelProperty(value = "发布时间")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private Timestamp publishTime;
 
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
     @ApiModelProperty(value = "撤回时间")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private Timestamp revokeTime;
