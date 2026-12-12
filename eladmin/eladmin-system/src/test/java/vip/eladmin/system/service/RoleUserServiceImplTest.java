@@ -107,9 +107,7 @@ class RoleUserServiceImplTest {
         verify(authorizationService).checkUserAssignRoles(eq(operator), eq(u1), anyList(), eq(expectedForU1));
         verify(userRoleMapper).insertUsersForRole(3L, Collections.singleton(11L));
         verify(redisUtils).del(CacheKey.ROLE_ID + 3L);
-        verify(redisUtils).del(CacheKey.MENU_USER + 11L);
-        verify(redisUtils).del(CacheKey.ROLE_AUTH + 11L);
-        verify(redisUtils).del(CacheKey.ROLE_USER + 11L);
+        verify(userCacheManager).advanceAuthorizationRevision(11L);
         verify(redisUtils).del(CacheKey.USER_ID + 11L);
         verify(userCacheManager).cleanUserCache("alice");
         verify(userCacheManager, never()).cleanUserCache("bob");
@@ -152,9 +150,7 @@ class RoleUserServiceImplTest {
                 eq(operator), eq(target), anyList(), eq(Collections.emptySet()));
         verify(userRoleMapper).deleteByRoleIdAndUserIds(2L, ids);
         verify(redisUtils).del(CacheKey.ROLE_ID + 2L);
-        verify(redisUtils).del(CacheKey.MENU_USER + 20L);
-        verify(redisUtils).del(CacheKey.ROLE_AUTH + 20L);
-        verify(redisUtils).del(CacheKey.ROLE_USER + 20L);
+        verify(userCacheManager).advanceAuthorizationRevision(20L);
         verify(redisUtils).del(CacheKey.USER_ID + 20L);
         verify(userCacheManager).cleanUserCache("member");
     }

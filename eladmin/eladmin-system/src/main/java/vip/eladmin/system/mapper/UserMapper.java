@@ -101,6 +101,14 @@ public interface UserMapper extends BaseMapper<User> {
     User findByUsername(@Param("username") String username);
 
     /**
+     * 按用户名轻量查询账号 ID 与规范用户名（仅用于锁定校验与解锁）
+     *
+     * @param username 用户名
+     * @return 仅包含 id 与 username 的用户对象
+     */
+    User findBasicByUsername(@Param("username") String username);
+
+    /**
      * 按邮箱精确查询用户
      *
      * @param email 邮箱地址
