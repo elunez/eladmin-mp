@@ -34,6 +34,4 @@ public interface S3StorageMapper extends BaseMapper<S3Storage> {
     IPage<S3Storage> findAll(@Param("criteria") S3StorageQueryCriteria criteria, Page<Object> page);
 
     List<S3Storage> findAll(@Param("criteria") S3StorageQueryCriteria criteria);
-
-    String selectFilePathById(@Param("id") Long id);
 }

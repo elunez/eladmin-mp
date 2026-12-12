@@ -19,8 +19,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import vip.eladmin.tools.model.entity.LocalStorage;
 import vip.eladmin.tools.model.query.LocalStorageQueryCriteria;
+import vip.eladmin.tools.model.req.LocalStorageUpdateReq;
+import vip.eladmin.tools.model.resp.LocalStorageVo;
 import vip.eladmin.common.model.PageResult;
 import org.springframework.web.multipart.MultipartFile;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
@@ -38,14 +41,14 @@ public interface LocalStorageService extends IService<LocalStorage> {
      * @param page     分页参数
      * @return /
      */
-    PageResult<LocalStorage> queryAll(LocalStorageQueryCriteria criteria, Page<Object> page);
+    PageResult<LocalStorageVo> queryAll(LocalStorageQueryCriteria criteria, Page<Object> page);
 
     /**
      * 查询全部数据
      * @param criteria 条件
      * @return /
      */
-    List<LocalStorage> queryAll(LocalStorageQueryCriteria criteria);
+    List<LocalStorageVo> queryAll(LocalStorageQueryCriteria criteria);
 
     /**
      * 上传
@@ -53,13 +56,13 @@ public interface LocalStorageService extends IService<LocalStorage> {
      * @param file 文件
      * @return /
      */
-    LocalStorage create(String name, MultipartFile file);
+    LocalStorageVo create(String name, MultipartFile file);
 
     /**
      * 编辑
      * @param resources 文件信息
      */
-    void update(LocalStorage resources);
+    void update(LocalStorageUpdateReq resources);
 
     /**
      * 多选删除
@@ -73,5 +76,14 @@ public interface LocalStorageService extends IService<LocalStorage> {
      * @param response /
      * @throws IOException /
      */
-    void download(List<LocalStorage> localStorages, HttpServletResponse response) throws IOException;
+    void download(List<LocalStorageVo> localStorages, HttpServletResponse response) throws IOException;
+
+    /**
+     * 下载单个本地存储文件
+     * @param id 文件ID
+     * @param request 请求对象
+     * @param response 响应对象
+     * @throws IOException /
+     */
+    void downloadFile(Long id, HttpServletRequest request, HttpServletResponse response) throws IOException;
 }

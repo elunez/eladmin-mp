@@ -15,20 +15,19 @@
 */
 package vip.eladmin.tools.model.entity;
 
+import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.baomidou.mybatisplus.annotation.IdType;
-import lombok.Data;
-import cn.hutool.core.bean.BeanUtil;
-import io.swagger.annotations.ApiModelProperty;
-import cn.hutool.core.bean.copier.CopyOptions;
-import javax.validation.constraints.NotBlank;
-import java.io.Serializable;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
 import lombok.EqualsAndHashCode;
 import vip.eladmin.common.base.BaseEntity;
+import java.io.Serializable;
 
 /**
-* @description /
+* @description S3对象存储实体
 * @author Zheng Jie
 * @date 2025-06-19
 **/
@@ -41,31 +40,26 @@ public class S3Storage extends BaseEntity implements Serializable {
     @ApiModelProperty(value = "主键")
     private Long id;
 
-    @NotBlank
     @ApiModelProperty(value = "文件名称")
-    private String fileName;
+    private String name;
 
-    @NotBlank
-    @ApiModelProperty(value = "真实存储的名称")
-    private String fileRealName;
+    @ApiModelProperty(value = "存储桶")
+    private String bucket;
 
-    @NotBlank
-    @ApiModelProperty(value = "文件大小")
-    private String fileSize;
+    @ApiModelProperty(value = "文件后缀")
+    private String suffix;
 
-    @NotBlank
-    @ApiModelProperty(value = "文件MIME 类型")
-    private String fileMimeType;
+    @ApiModelProperty(value = "文件分类")
+    private String type;
 
-    @NotBlank
-    @ApiModelProperty(value = "文件类型")
-    private String fileType;
+    @ApiModelProperty(value = "文件MIME类型")
+    private String mimeType;
 
-    @NotBlank
-    @ApiModelProperty(value = "文件路径")
-    private String filePath;
+    @ApiModelProperty(value = "文件大小（字节）")
+    private Long size;
 
-    public void copy(S3Storage source){
-        BeanUtil.copyProperties(source,this, CopyOptions.create().setIgnoreNullValue(true));
-    }
+    @JsonIgnore
+    @JSONField(serialize = false, deserialize = false)
+    @ApiModelProperty(value = "服务端对象键", hidden = true)
+    private String objectKey;
 }
