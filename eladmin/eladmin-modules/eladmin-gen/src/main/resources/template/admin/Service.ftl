@@ -17,7 +17,6 @@ package ${package}.service;
 
 import ${package}.model.entity.${className};
 import ${package}.model.query.${className}QueryCriteria;
-import java.util.Map;
 import java.util.List;
 import java.io.IOException;
 import javax.servlet.http.HttpServletResponse;
@@ -43,7 +42,7 @@ public interface ${className}Service extends IService<${className}> {
     /**
     * 查询所有数据不分页
     * @param criteria 条件参数
-    * @return List<${className}Dto>
+    * @return List<${className}>
     */
     List<${className}> queryAll(${className}QueryCriteria criteria);
 

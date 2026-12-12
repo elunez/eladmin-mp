@@ -1,12 +1,13 @@
 package vip.eladmin.gen.utils;
 
+import vip.eladmin.gen.model.dto.PreviewFileDto;
 import vip.eladmin.gen.model.entity.ColumnInfo;
 import vip.eladmin.gen.model.entity.GenConfig;
 import vip.eladmin.common.exception.BadRequestException;
 import org.junit.jupiter.api.Test;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,7 +23,7 @@ class GeneratorTemplateTest {
         column.setRemark("编号 \"引用\" & {{示例}}");
         column.setQueryType("=");
 
-        List<Map<String, Object>> rendered = GenUtil.preview(Collections.singletonList(column), config);
+        List<PreviewFileDto> rendered = GenUtil.preview(Collections.singletonList(column), config);
         String controller = template(rendered, "Controller");
         String view = template(rendered, "index");
 
@@ -36,6 +37,29 @@ class GeneratorTemplateTest {
         assertTrue(view.contains("v-pre class=\"el-form-item-label\""));
         assertTrue(view.contains("&amp;"));
         assertTrue(view.contains("{{示例}}"));
+    }
+
+    @Test
+    void rendersBetweenQueryWithDateRangePickerAndSafeMapperXml() {
+        ColumnInfo id = primaryColumn("id");
+        ColumnInfo title = column("title", "varchar", "标题");
+        title.setQueryType("Like");
+        ColumnInfo createTime = column("create_time", "datetime", "创建时间");
+        createTime.setQueryType("BetWeen");
+
+        List<PreviewFileDto> rendered = GenUtil.preview(Arrays.asList(id, title, createTime), configuration());
+        String view = template(rendered, "index");
+        String mapperXml = template(rendered, "Mapper.xml");
+        String menuSql = template(rendered, "menu.sql");
+
+        assertTrue(view.contains("import DateRangePicker from '@/components/DateRangePicker'"));
+        assertTrue(view.contains(":start-placeholder=\"'创建时间开始'\""));
+        assertTrue(view.contains(":end-placeholder=\"'创建时间结束'\""));
+        assertTrue(mapperXml.contains("criteria.title != null and criteria.title != ''"));
+        assertTrue(mapperXml.contains("criteria.createTime != null and criteria.createTime.size() >= 2"));
+        assertTrue(menuSql.contains("INSERT INTO `sys_menu`"));
+        assertTrue(menuSql.contains("'reportRecord:list'"));
+        assertTrue(menuSql.contains("'reportRecord:del'"));
     }
 
     @Test
@@ -64,8 +88,19 @@ class GeneratorTemplateTest {
         return column;
     }
 
-    private static String template(List<Map<String, Object>> rendered, String name) {
-        return rendered.stream().filter(item -> name.equals(item.get("name")))
-                .map(item -> item.get("content").toString()).findFirst().orElseThrow(AssertionError::new);
+    private static ColumnInfo column(String name, String type, String remark) {
+        ColumnInfo column = new ColumnInfo();
+        column.setColumnName(name);
+        column.setColumnType(type);
+        column.setRemark(remark);
+        column.setNotNull(false);
+        column.setListShow(true);
+        column.setFormShow(true);
+        return column;
+    }
+
+    private static String template(List<PreviewFileDto> rendered, String name) {
+        return rendered.stream().filter(item -> name.equals(item.getName()))
+                .map(PreviewFileDto::getContent).findFirst().orElseThrow(AssertionError::new);
     }
 }

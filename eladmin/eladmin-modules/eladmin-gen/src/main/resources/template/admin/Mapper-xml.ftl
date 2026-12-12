@@ -22,10 +22,10 @@
         select
         <include refid="Base_Column_List"/>
         from ${tableName}
-        <#if queryColumns??>
+        <#if (queryColumns?? && (queryColumns?size > 0)) || (betweens?? && (betweens?size > 0))>
         <where>
         <#list queryColumns as column>
-            <if test="criteria.${column.changeColumnName} != null">
+            <if test="criteria.${column.changeColumnName} != null<#if column.columnType = 'String'> and criteria.${column.changeColumnName} != ''</#if>">
             <#if column.queryType = '='>
                 and ${column.columnName} = ${symbol}{criteria.${column.changeColumnName}}
             </#if>
@@ -48,7 +48,7 @@
         </#list>
         <#if betweens??>
             <#list betweens as column>
-            <if test="criteria.${column.changeColumnName} != null and criteria.${column.changeColumnName}.size() > 0">
+            <if test="criteria.${column.changeColumnName} != null and criteria.${column.changeColumnName}.size() >= 2">
                 AND ${column.columnName} BETWEEN ${symbol}{criteria.${column.changeColumnName}[0]} AND ${symbol}{criteria.${column.changeColumnName}[1]}
             </if>
             </#list>

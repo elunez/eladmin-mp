@@ -17,11 +17,11 @@ package vip.eladmin.gen.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import vip.eladmin.gen.model.dto.PreviewFileDto;
 import vip.eladmin.gen.model.entity.GenConfig;
 import vip.eladmin.gen.model.entity.ColumnInfo;
 import vip.eladmin.gen.model.dto.TableInfo;
 import vip.eladmin.common.model.PageResult;
-import org.springframework.http.ResponseEntity;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -72,7 +72,13 @@ public interface GeneratorService extends IService<ColumnInfo> {
      * @param genConfig 配置信息
      * @return /
      */
-    ResponseEntity<Object> preview(GenConfig genConfig);
+    List<PreviewFileDto> preview(GenConfig genConfig);
+
+    /**
+     * 扫描可选后端模块列表
+     * @return 模块列表
+     */
+    List<String> listModules();
 
     /**
      * 打包下载

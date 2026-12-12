@@ -19,6 +19,8 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import vip.eladmin.gen.model.entity.GenConfig;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * @author Zheng Jie
@@ -28,6 +30,8 @@ import org.apache.ibatis.annotations.Param;
 public interface GenConfigMapper extends BaseMapper<GenConfig> {
 
     GenConfig findByTableName(@Param("tableName") String tableName);
+
+    List<GenConfig> findByTableNames(@Param("tableNames") Collection<String> tableNames);
 
     String findTableComment(@Param("tableName") String tableName);
 }

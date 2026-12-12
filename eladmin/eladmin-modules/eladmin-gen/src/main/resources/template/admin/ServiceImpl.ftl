@@ -16,15 +16,7 @@
 package ${package}.service.impl;
 
 import ${package}.model.entity.${className};
-<#if columns??>
-    <#list columns as column>
-        <#if column.columnKey = 'UNI'>
-            <#if column_index = 1>
-import vip.eladmin.common.exception.EntityExistException;
-            </#if>
-        </#if>
-    </#list>
-</#if>
+import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.utils.ExcelUtil;
 import lombok.RequiredArgsConstructor;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -71,6 +63,9 @@ public class ${className}ServiceImpl extends ServiceImpl<${className}Mapper, ${c
     @Transactional(rollbackFor = Exception.class)
     public void update(${className} resources) {
         ${className} ${changeClassName} = getById(resources.get${pkCapitalColName}());
+        if (${changeClassName} == null) {
+            throw new BadRequestException("数据不存在或已被删除");
+        }
         ${changeClassName}.copy(resources);
         ${changeClassName}Mapper.updateById(${changeClassName});
     }
