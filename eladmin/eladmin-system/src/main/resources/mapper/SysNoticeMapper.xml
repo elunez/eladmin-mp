@@ -11,6 +11,7 @@
         <result column="target_type" property="targetType"/>
         <result column="target_user_ids" property="targetUserIds"/>
         <result column="status" property="status"/>
+        <result column="publish_version" property="publishVersion"/>
         <result column="publish_time" property="publishTime"/>
         <result column="revoke_time" property="revokeTime"/>
         <result column="create_by" property="createBy"/>
@@ -21,7 +22,30 @@
 
     <sql id="Base_Column_List">
         notice_id, title, type, level, content, target_type, target_user_ids,
-        status, publish_time, revoke_time, create_by, update_by, create_time, update_time
+        status, publish_version, publish_time, revoke_time, create_by, update_by, create_time, update_time
+    </sql>
+
+    <select id="findForUpdate" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from sys_notice where notice_id = #{id}
+        for update
+    </select>
+
+    <select id="findAllForUpdate" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from sys_notice where notice_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        order by notice_id
+        for update
+    </select>
+
+    <!-- 存量记录统一迁为第 0 轮，需用接收人名单排除混入的旧已读关系。 -->
+    <sql id="VisibleToUser">
+        (n.target_type = 'ALL' or
+         (n.target_type = 'USER' and nu.id is not null
+          and (n.publish_version != 0 or find_in_set(nu.user_id, n.target_user_ids) &gt; 0)))
     </sql>
 
     <select id="queryAll" resultMap="BaseResultMap">
@@ -62,12 +86,14 @@
             n.publish_time as publishTime,
             n.create_by as createBy,
             0 as `read`,
-            nu.read_time as readTime
+            nu.read_time as readTime,
+            n.publish_version as publishVersion
         from sys_notice n
         left join sys_notice_user nu
             on nu.notice_id = n.notice_id and nu.user_id = #{userId}
+            and nu.publish_version = n.publish_version
         where n.status = 'PUBLISHED'
-          and (n.target_type = 'ALL' or (n.target_type = 'USER' and nu.id is not null))
+          and <include refid="VisibleToUser"/>
         <if test="criteria != null and criteria.type != null and criteria.type != ''">
           and n.type = #{criteria.type}
         </if>
@@ -89,11 +115,9 @@
         from sys_notice n
         left join sys_notice_user nu
             on nu.notice_id = n.notice_id and nu.user_id = #{userId}
+            and nu.publish_version = n.publish_version
         where n.status = 'PUBLISHED'
-          and (
-              n.target_type = 'ALL'
-              or (n.target_type = 'USER' and nu.id is not null)
-          )
+          and <include refid="VisibleToUser"/>
     </select>
 
     <select id="findMineById" resultType="vip.eladmin.system.model.resp.UserNoticeVo">
@@ -107,13 +131,15 @@
             n.publish_time as publishTime,
             n.create_by as createBy,
             ifnull(nu.is_read, 0) as `read`,
-            nu.read_time as readTime
+            nu.read_time as readTime,
+            n.publish_version as publishVersion
         from sys_notice n
         left join sys_notice_user nu
             on nu.notice_id = n.notice_id and nu.user_id = #{userId}
+            and nu.publish_version = n.publish_version
         where n.notice_id = #{noticeId}
           and n.status = 'PUBLISHED'
-          and (n.target_type = 'ALL' or (n.target_type = 'USER' and nu.id is not null))
+          and <include refid="VisibleToUser"/>
     </select>
 
     <select id="findSelectableUsers" resultType="vip.eladmin.system.model.resp.NoticeUserOptionVo">

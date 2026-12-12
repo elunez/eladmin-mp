@@ -57,12 +57,13 @@ public class SysNoticeController {
     public ResponseEntity<PageResult<NoticeReaderVo>> queryNoticeReaders(
             @PathVariable Long id,
             @RequestParam(value = "blurry", required = false) String blurry,
+            @RequestParam(defaultValue = "false") boolean history,
             @RequestParam(value = "page", defaultValue = "1") Integer page,
             @RequestParam(value = "size", defaultValue = "10") Integer size) {
         int current = (page == null || page < 1) ? 1 : page;
         int pageSize = (size == null || size < 1) ? 10 : Math.min(size, 100);
         Page<NoticeReaderVo> mpPage = new Page<>(current, pageSize);
-        return new ResponseEntity<>(sysNoticeService.queryReaders(id, blurry, mpPage), HttpStatus.OK);
+        return new ResponseEntity<>(sysNoticeService.queryReaders(id, blurry, history, mpPage), HttpStatus.OK);
     }
 
     @GetMapping("/users")

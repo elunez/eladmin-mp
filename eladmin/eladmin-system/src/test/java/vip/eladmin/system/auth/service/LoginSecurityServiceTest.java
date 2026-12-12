@@ -1,5 +1,7 @@
 package vip.eladmin.system.auth.service;
 
+import vip.eladmin.system.mapper.UserMapper;
+import vip.eladmin.system.model.entity.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +27,9 @@ import static org.mockito.Mockito.*;
 class LoginSecurityServiceTest {
 
     @Mock
+    private UserMapper userMapper;
+
+    @Mock
     private ConfigApi configApi;
 
     @Mock
@@ -34,28 +39,27 @@ class LoginSecurityServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new LoginSecurityService(configApi, redisUtils);
+        service = new LoginSecurityService(configApi, redisUtils, userMapper);
     }
 
     @Test
     void checkNotLockedPassesWhenUnlockedOrDisabled() {
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(0);
-        service.checkNotLocked("Admin");
+        service.checkNotLocked(1L, "admin");
         verifyNoInteractions(redisUtils);
 
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(5);
-        when(redisUtils.hasKey(CacheKey.LOGIN_LOCK + "admin")).thenReturn(false);
-        assertDoesNotThrow(() -> service.checkNotLocked(" Admin "));
+        when(redisUtils.getExpire(CacheKey.LOGIN_LOCK_BY_ID + "1")).thenReturn(-2L);
+        when(redisUtils.getExpire(CacheKey.LOGIN_LOCK + "admin")).thenReturn(-2L);
+        assertDoesNotThrow(() -> service.checkNotLocked(1L, "admin"));
     }
 
     @Test
     void checkNotLockedThrowsWithRoundedUpMinutesWhenLocked() {
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(5);
-        when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_LOCK_MINUTES, 10)).thenReturn(10);
-        when(redisUtils.hasKey(CacheKey.LOGIN_LOCK + "admin")).thenReturn(true);
-        when(redisUtils.getExpire(CacheKey.LOGIN_LOCK + "admin")).thenReturn(61L);
+        when(redisUtils.getExpire(CacheKey.LOGIN_LOCK_BY_ID + "1")).thenReturn(61L);
 
-        BadRequestException ex = assertThrows(BadRequestException.class, () -> service.checkNotLocked("Admin"));
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> service.checkNotLocked(1L, "admin"));
         assertTrue(ex.getMessage().contains("2 分钟"));
     }
 
@@ -64,42 +68,69 @@ class LoginSecurityServiceTest {
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(3);
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_LOCK_MINUTES, 10)).thenReturn(15);
 
-        when(redisUtils.increment(CacheKey.LOGIN_FAIL_COUNT + "alice")).thenReturn(1L, 3L);
+        when(redisUtils.increment(CacheKey.LOGIN_FAIL_COUNT_BY_ID + "2")).thenReturn(1L, 3L);
 
-        String firstMsg = service.recordLoginFailure(" Alice ");
+        String firstMsg = service.recordLoginFailure(2L);
         assertTrue(firstMsg.contains("还可尝试 2 次"));
-        verify(redisUtils).expire(CacheKey.LOGIN_FAIL_COUNT + "alice", 15L, TimeUnit.MINUTES);
+        verify(redisUtils).expire(CacheKey.LOGIN_FAIL_COUNT_BY_ID + "2", 15L, TimeUnit.MINUTES);
 
-        String thirdMsg = service.recordLoginFailure("ALICE");
+        String thirdMsg = service.recordLoginFailure(2L);
         assertTrue(thirdMsg.contains("已临时锁定 15 分钟"));
-        verify(redisUtils).set(CacheKey.LOGIN_LOCK + "alice", "1", 15L, TimeUnit.MINUTES);
-        verify(redisUtils).del(CacheKey.LOGIN_FAIL_COUNT + "alice");
+        verify(redisUtils).set(CacheKey.LOGIN_LOCK_BY_ID + "2", "1", 15L, TimeUnit.MINUTES);
+        verify(redisUtils).del(CacheKey.LOGIN_FAIL_COUNT_BY_ID + "2");
     }
 
     @Test
     void recordLoginFailureFallsBackWhenLockMinutesInvalidOrDisabled() {
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(0);
-        assertEquals("登录密码错误", service.recordLoginFailure("bob"));
+        assertEquals("登录密码错误", service.recordLoginFailure(3L));
         verifyNoInteractions(redisUtils);
 
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(2);
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_LOCK_MINUTES, 10)).thenReturn(0);
-        when(redisUtils.increment(CacheKey.LOGIN_FAIL_COUNT + "bob")).thenReturn(2L);
+        when(redisUtils.increment(CacheKey.LOGIN_FAIL_COUNT_BY_ID + "3")).thenReturn(2L);
 
-        String lockMsg = service.recordLoginFailure("bob");
+        String lockMsg = service.recordLoginFailure(3L);
         assertTrue(lockMsg.contains("10 分钟"));
-        verify(redisUtils).set(CacheKey.LOGIN_LOCK + "bob", "1", 10L, TimeUnit.MINUTES);
+        verify(redisUtils).set(CacheKey.LOGIN_LOCK_BY_ID + "3", "1", 10L, TimeUnit.MINUTES);
+    }
+
+    @Test
+    void checkNotLockedByUsernameUsesBasicQueryAndIgnoresUnknownOrDisabled() {
+        when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(0);
+        service.checkNotLockedByUsername("Admin");
+        verifyNoInteractions(userMapper, redisUtils);
+
+        when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(5);
+        when(userMapper.findBasicByUsername("ghost")).thenReturn(null);
+        assertDoesNotThrow(() -> service.checkNotLockedByUsername(" ghost "));
+        verifyNoInteractions(redisUtils);
+
+        User lockedUser = new User();
+        lockedUser.setId(9L);
+        lockedUser.setUsername("bob");
+        when(userMapper.findBasicByUsername("BOB")).thenReturn(lockedUser);
+        when(redisUtils.getExpire(CacheKey.LOGIN_LOCK_BY_ID + "9")).thenReturn(120L);
+
+        BadRequestException ex = assertThrows(BadRequestException.class,
+                () -> service.checkNotLockedByUsername(" BOB "));
+        assertTrue(ex.getMessage().contains("2 分钟"));
     }
 
     @Test
     void clearIsLockedAndUnlockNormalizeUsername() {
         when(configApi.getInt(eq(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT), anyInt())).thenReturn(5);
-        when(redisUtils.hasKey(CacheKey.LOGIN_LOCK + "test")).thenReturn(true);
+        User user = new User();
+        user.setId(4L);
+        user.setUsername("test");
+        when(userMapper.findBasicByUsername("Test")).thenReturn(user);
+        when(redisUtils.getExpire(CacheKey.LOGIN_LOCK_BY_ID + "4")).thenReturn(60L);
 
         assertTrue(service.isLocked(" Test "));
         assertThrows(BadRequestException.class, () -> service.unlock("  "));
 
         service.unlock(" Test ");
-        verify(redisUtils).del(CacheKey.LOGIN_FAIL_COUNT + "test", CacheKey.LOGIN_LOCK + "test");
+        verify(redisUtils).del(CacheKey.LOGIN_FAIL_COUNT_BY_ID + "4", CacheKey.LOGIN_LOCK_BY_ID + "4",
+                CacheKey.LOGIN_FAIL_COUNT + "test", CacheKey.LOGIN_LOCK + "test");
     }
 }

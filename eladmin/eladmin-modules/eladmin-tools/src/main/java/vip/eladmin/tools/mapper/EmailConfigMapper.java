@@ -16,8 +16,10 @@
 package vip.eladmin.tools.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import vip.eladmin.tools.model.entity.EmailConfig;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import vip.eladmin.tools.model.entity.EmailConfig;
 
 /**
  * @author Zheng Jie
@@ -27,4 +29,12 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface EmailConfigMapper extends BaseMapper<EmailConfig> {
 
+    /**
+     * 按主键加排他锁查询邮件配置
+     *
+     * @param id 配置主键
+     * @return 邮件配置实体
+     */
+    @Select("SELECT config_id AS id, host, port, `user`, pass, from_user, auth_user, security_type FROM tool_email_config WHERE config_id = #{id} FOR UPDATE")
+    EmailConfig selectByIdForUpdate(@Param("id") Long id);
 }

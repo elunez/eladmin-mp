@@ -30,4 +30,13 @@ export function edit({ id, name }) {
   })
 }
 
-export default { add, edit, del }
+/** 下载单个本地文件（blob） */
+export function download(id) {
+  return request({
+    url: 'api/localStorage/download/' + id,
+    method: 'get',
+    responseType: 'blob'
+  })
+}
+
+export default { add, edit, del, download }

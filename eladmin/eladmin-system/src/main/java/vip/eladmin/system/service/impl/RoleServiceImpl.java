@@ -293,7 +293,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
      */
     @Override
     public List<Role> findByUsersId(Long userId) {
-        String key = CacheKey.ROLE_USER + userId;
+        String key = userCacheManager.authorizationCacheKey(CacheKey.ROLE_USER, userId);
         List<Role> roles = redisUtils.getList(key, Role.class);
         if (CollUtil.isEmpty(roles)) {
             roles = roleMapper.findByUserId(userId);
@@ -310,7 +310,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
      */
     @Override
     public List<AuthorityDto> buildPermissions(User user) {
-        String key = CacheKey.ROLE_AUTH + user.getId();
+        String key = userCacheManager.authorizationCacheKey(CacheKey.ROLE_AUTH, user.getId());
         List<AuthorityDto> authorityDtos = redisUtils.getList(key, AuthorityDto.class);
         if (CollUtil.isEmpty(authorityDtos)) {
             List<Role> roles = roleMapper.findByUserId(user.getId());
@@ -676,13 +676,25 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
      */
     public void delCaches(Long id, List<User> users) {
         users = CollectionUtil.isEmpty(users) ? userMapper.findByRoleId(id) : users;
+        final Set<Long> userIds = new LinkedHashSet<>();
+        final Set<String> usernames = new LinkedHashSet<>();
         if (CollectionUtil.isNotEmpty(users)) {
-            users.forEach(item -> userCacheManager.cleanUserCache(item.getUsername()));
-            Set<Long> userIds = users.stream().map(User::getId).collect(Collectors.toSet());
-            redisUtils.delByKeys(CacheKey.MENU_USER, userIds);
-            redisUtils.delByKeys(CacheKey.ROLE_AUTH, userIds);
-            redisUtils.delByKeys(CacheKey.ROLE_USER, userIds);
+            for (User item : users) {
+                if (item == null) {
+                    continue;
+                }
+                if (item.getId() != null) {
+                    userIds.add(item.getId());
+                }
+                if (StringUtils.isNotBlank(item.getUsername())) {
+                    usernames.add(item.getUsername());
+                }
+            }
         }
-        redisUtils.del(CacheKey.ROLE_ID + id);
+        UserCacheManager.runAfterCommit(() -> {
+            userIds.forEach(userCacheManager::advanceAuthorizationRevision);
+            usernames.forEach(userCacheManager::cleanUserCache);
+            redisUtils.del(CacheKey.ROLE_ID + id);
+        });
     }
 }

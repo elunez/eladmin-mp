@@ -19,11 +19,10 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.Log;
+import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.tools.model.req.EmailDto;
-import vip.eladmin.tools.model.entity.EmailConfig;
 import vip.eladmin.tools.model.req.EmailConfigForm;
 import vip.eladmin.tools.service.EmailService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -53,21 +52,13 @@ public class EmailController {
     @PutMapping
     @ApiOperation("配置邮件")
     public ResponseEntity<Object> updateEmailConfig(@Validated @RequestBody EmailConfigForm form) {
-        EmailConfig config = new EmailConfig();
-        config.setHost(form.getHost());
-        config.setPort(form.getPort());
-        config.setUser(form.getUser());
-        config.setFromUser(form.getFromUser());
-        config.setPass(form.getPass());
-        emailService.config(config);
-        return new ResponseEntity<>(HttpStatus.OK);
+        throw new BadRequestException("演示环境不允许保存邮件配置");
     }
 
     @Log("发送邮件")
     @PostMapping
     @ApiOperation("发送邮件")
     public ResponseEntity<Object> sendEmail(@Validated @RequestBody EmailDto emailDto){
-        emailService.send(emailDto,emailService.find());
-        return new ResponseEntity<>(HttpStatus.OK);
+        throw new BadRequestException("演示环境不允许发送测试邮件");
     }
 }

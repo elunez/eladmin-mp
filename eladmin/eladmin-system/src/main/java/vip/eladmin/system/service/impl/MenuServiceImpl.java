@@ -109,7 +109,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
      */
     @Override
     public List<Menu> findByUser(Long currentUserId) {
-        String key = CacheKey.MENU_USER + currentUserId;
+        String key = userCacheManager.authorizationCacheKey(CacheKey.MENU_USER, currentUserId);
         List<Menu> menus = redisUtils.getList(key, Menu.class);
         if (CollUtil.isEmpty(menus)){
             List<Role> roles = roleService.findByUsersId(currentUserId);
@@ -467,7 +467,15 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
     private void clearSuperAdminMenuCaches() {
         List<Long> superAdminIds = userMapper.findIdsByRoleCode(ElConstant.SUPER_ADMIN_ROLE);
         if (CollUtil.isNotEmpty(superAdminIds)) {
-            redisUtils.delByKeys(CacheKey.MENU_USER, new HashSet<>(superAdminIds));
+            final Set<Long> ids = new LinkedHashSet<>();
+            for (Long id : superAdminIds) {
+                if (id != null) {
+                    ids.add(id);
+                }
+            }
+            if (!ids.isEmpty()) {
+                UserCacheManager.runAfterCommit(() -> ids.forEach(userCacheManager::advanceAuthorizationRevision));
+            }
         }
     }
 
@@ -484,15 +492,40 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements Me
      */
     public void delCaches(Long id){
         List<User> users = userMapper.findByMenuId(id);
-        Set<Long> userIds = users.stream().map(User::getId).collect(Collectors.toSet());
-        redisUtils.del(CacheKey.MENU_ID + id);
-        redisUtils.delByKeys(CacheKey.MENU_USER, userIds);
-        redisUtils.delByKeys(CacheKey.ROLE_AUTH, userIds);
-        users.forEach(user -> userCacheManager.cleanUserCache(user.getUsername()));
+        final Set<Long> revisionUserIds = new LinkedHashSet<>();
+        final Set<String> usernames = new LinkedHashSet<>();
+        if (CollUtil.isNotEmpty(users)) {
+            for (User user : users) {
+                if (user == null) {
+                    continue;
+                }
+                if (user.getId() != null) {
+                    revisionUserIds.add(user.getId());
+                }
+                if (StringUtils.isNotBlank(user.getUsername())) {
+                    usernames.add(user.getUsername());
+                }
+            }
+        }
+        List<Long> superAdminIds = userMapper.findIdsByRoleCode(ElConstant.SUPER_ADMIN_ROLE);
+        if (CollUtil.isNotEmpty(superAdminIds)) {
+            for (Long superAdminId : superAdminIds) {
+                if (superAdminId != null) {
+                    revisionUserIds.add(superAdminId);
+                }
+            }
+        }
         // 清除 Role 缓存
         List<Role> roles = roleService.findByMenuId(id);
-        redisUtils.delByKeys(CacheKey.ROLE_ID, roles.stream().map(Role::getId).collect(Collectors.toSet()));
-        clearSuperAdminMenuCaches();
+        final Set<Long> roleIds = roles == null
+                ? Collections.emptySet()
+                : roles.stream().map(Role::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+        UserCacheManager.runAfterCommit(() -> {
+            redisUtils.del(CacheKey.MENU_ID + id);
+            revisionUserIds.forEach(userCacheManager::advanceAuthorizationRevision);
+            usernames.forEach(userCacheManager::cleanUserCache);
+            redisUtils.delByKeys(CacheKey.ROLE_ID, roleIds);
+        });
     }
 
     /**

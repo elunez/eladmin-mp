@@ -263,10 +263,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             }).collect(Collectors.toCollection(LinkedHashSet::new));
             userRoleMapper.insertData(userId, roleSet);
         }
-        redisUtils.del(CacheKey.MENU_USER + userId);
-        redisUtils.del(CacheKey.ROLE_AUTH + userId);
-        redisUtils.del(CacheKey.ROLE_USER + userId);
-        delCaches(user.getId(), user.getUsername());
+        final String username = user.getUsername();
+        UserCacheManager.runAfterCommit(() -> {
+            userCacheManager.advanceAuthorizationRevision(userId);
+            delCaches(userId, username);
+        });
     }
 
     /**
@@ -310,16 +311,22 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User operator = authorizationService.getCurrentOperator();
         authorizationService.checkUserDelete(operator, targets);
 
+        Map<Long, String> deletedSnapshots = new LinkedHashMap<>(targets.size());
         for (User user : targets) {
-            delCaches(user.getId(), user.getUsername());
-            redisUtils.del(CacheKey.MENU_USER + user.getId());
-            redisUtils.del(CacheKey.ROLE_AUTH + user.getId());
-            redisUtils.del(CacheKey.ROLE_USER + user.getId());
-            onlineUserService.kickOutForUsername(user.getUsername());
+            deletedSnapshots.put(user.getId(), user.getUsername());
         }
         userMapper.deleteBatchIds(ids);
         userJobMapper.deleteByUserIds(ids);
         userRoleMapper.deleteByUserIds(ids);
+        UserCacheManager.runAfterCommit(() -> {
+            for (Map.Entry<Long, String> entry : deletedSnapshots.entrySet()) {
+                Long deletedId = entry.getKey();
+                String deletedUsername = entry.getValue();
+                delCaches(deletedId, deletedUsername);
+                userCacheManager.advanceAuthorizationRevision(deletedId);
+                onlineUserService.kickOutForUsername(deletedUsername);
+            }
+        });
     }
 
     /**

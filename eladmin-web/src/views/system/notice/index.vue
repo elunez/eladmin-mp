@@ -211,7 +211,7 @@
     <!--已读用户明细弹窗-->
     <el-dialog
       :visible.sync="readersVisible"
-      width="680px"
+      :width="readersHistory ? '760px' : '680px'"
       append-to-body
       @closed="handleReadersClosed"
     >
@@ -220,7 +220,7 @@
         <span v-if="readersNotice" class="readers-title-notice" :title="readersNotice.title">
           {{ readersNotice.title }}
         </span>
-        <span v-if="readersNotice" class="readers-title-count">
+        <span v-if="readersNotice && !readersHistory" class="readers-title-count">
           {{ readersHeaderCountText }}
         </span>
       </div>
@@ -236,6 +236,7 @@
         />
         <el-button size="small" type="primary" icon="el-icon-search" @click="handleReadersSearch">搜索</el-button>
         <el-button size="small" icon="el-icon-refresh-left" @click="resetReadersQuery">重置</el-button>
+        <el-checkbox v-model="readersHistory" @change="handleReadersSearch">包含历史阅读</el-checkbox>
       </div>
       <el-table
         v-loading="readersLoading"
@@ -259,6 +260,9 @@
           <template slot-scope="scope">
             {{ scope.row.deptName || '-' }}
           </template>
+        </el-table-column>
+        <el-table-column v-if="readersHistory" prop="publishVersion" width="85" label="发布轮次">
+          <template slot-scope="scope">{{ scope.row.publishVersion || '初始版本' }}</template>
         </el-table-column>
         <el-table-column :show-overflow-tooltip="true" prop="readTime" width="165" label="阅读时间">
           <template slot-scope="scope">
@@ -476,6 +480,8 @@ export default {
       previewLoading: false,
       previewData: null,
       readersVisible: false,
+      readersHistory: false,
+      readersRequest: 0,
       readersLoading: false,
       readersNotice: null,
       readersList: [],
@@ -651,6 +657,7 @@ export default {
         return
       }
       this.readersNotice = row
+      this.readersHistory = false
       this.readersQuery.blurry = ''
       this.readersPage = 1
       this.readersList = []
@@ -663,11 +670,15 @@ export default {
       this.loadReadersList()
     },
     resetReadersQuery() {
+      this.readersHistory = false
       this.readersQuery.blurry = ''
       this.readersPage = 1
       this.loadReadersList()
     },
     handleReadersClosed() {
+      this.readersRequest += 1
+      this.readersLoading = false
+      this.readersHistory = false
       this.readersQuery.blurry = ''
       this.readersList = []
       this.readersTotal = 0
@@ -677,24 +688,32 @@ export default {
       if (!this.readersNotice || !this.readersNotice.id) {
         return
       }
+      const requestId = ++this.readersRequest
       this.readersLoading = true
       const blurry = this.readersQuery.blurry ? this.readersQuery.blurry.trim() : ''
       const params = {
         page: this.readersPage,
-        size: this.readersSize
+        size: this.readersSize,
+        history: this.readersHistory
       }
       if (blurry) {
         params.blurry = blurry
       }
       getNoticeReaders(this.readersNotice.id, params).then(res => {
+        if (requestId !== this.readersRequest) {
+          return
+        }
         this.readersList = Array.isArray(res && res.content) ? res.content : []
         const total = Number(res && res.totalElements) || 0
         this.readersTotal = total
-        if (!blurry && this.readersNotice && this.readersNotice.readCount !== total) {
+        if (!blurry && !params.history && this.readersNotice && this.readersNotice.readCount !== total) {
           this.readersNotice.readCount = total
         }
         this.readersLoading = false
       }).catch(() => {
+        if (requestId !== this.readersRequest) {
+          return
+        }
         this.readersList = []
         this.readersTotal = 0
         this.readersLoading = false

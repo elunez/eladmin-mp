@@ -17,6 +17,8 @@ package vip.eladmin.tools.service;
 
 import vip.eladmin.tools.model.entity.S3Storage;
 import vip.eladmin.tools.model.query.S3StorageQueryCriteria;
+import vip.eladmin.tools.model.req.S3StorageUpdateReq;
+import vip.eladmin.tools.model.resp.S3StorageVo;
 import java.util.Map;
 import java.util.List;
 import java.io.IOException;
@@ -39,14 +41,14 @@ public interface S3StorageService extends IService<S3Storage> {
     * @param page 分页参数
     * @return PageResult
     */
-    PageResult<S3Storage> queryAll(S3StorageQueryCriteria criteria, Page<Object> page);
+    PageResult<S3StorageVo> queryAll(S3StorageQueryCriteria criteria, Page<Object> page);
 
     /**
     * 查询所有数据不分页
     * @param criteria 条件参数
-    * @return List<S3StorageDto>
+    * @return List<S3StorageVo>
     */
-    List<S3Storage> queryAll(S3StorageQueryCriteria criteria);
+    List<S3StorageVo> queryAll(S3StorageQueryCriteria criteria);
 
     /**
     * 多选删除
@@ -60,7 +62,7 @@ public interface S3StorageService extends IService<S3Storage> {
     * @param response /
     * @throws IOException /
     */
-    void download(List<S3Storage> all, HttpServletResponse response) throws IOException;
+    void download(List<S3StorageVo> all, HttpServletResponse response) throws IOException;
 
     /**
      * 私有化下载，仅供参考，还有许多方式
@@ -71,7 +73,13 @@ public interface S3StorageService extends IService<S3Storage> {
     /**
      * 上传文件
      * @param file 上传的文件
-     * @return S3Storage 对象，包含文件存储信息
+     * @return S3StorageVo 对象，包含文件存储信息
      */
-    S3Storage upload(MultipartFile file);
+    S3StorageVo upload(MultipartFile file);
+
+    /**
+     * 编辑文件名称（不允许修改后缀）
+     * @param resources 修改参数
+     */
+    void update(S3StorageUpdateReq resources);
 }

@@ -33,8 +33,8 @@ public class S3StorageQueryCriteria{
     @ApiModelProperty(value = "每页数据量", example = "10")
     private Integer size = 10;
 
-    @ApiModelProperty(value = "文件名称")
-    private String fileName;
+    @ApiModelProperty(value = "模糊查询")
+    private String blurry;
 
     @ApiModelProperty(value = "创建时间")
     private List<Timestamp> createTime;

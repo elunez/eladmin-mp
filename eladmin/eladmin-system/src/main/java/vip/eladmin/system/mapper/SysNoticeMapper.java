@@ -13,12 +13,19 @@ import vip.eladmin.system.model.resp.UserNoticeVo;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 系统通知公告 Mapper
  */
 @Mapper
 public interface SysNoticeMapper extends BaseMapper<SysNotice> {
+
+    /** 查询单条公告并加写锁，用于变更发布状态或编辑。 */
+    SysNotice findForUpdate(@Param("id") Long id);
+
+    /** 按 ID 集合查询并锁定通知公告，用于批量删除前检查状态。 */
+    List<SysNotice> findAllForUpdate(@Param("ids") Set<Long> ids);
 
     /**
      * 管理端分页查询通知公告

@@ -20,6 +20,7 @@ module.exports = {
   devServer: {
     port: port,
     open: true,
+    transportMode: 'ws',
     overlay: {
       warnings: false,
       errors: true

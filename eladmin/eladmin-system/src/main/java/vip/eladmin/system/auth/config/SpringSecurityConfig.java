@@ -96,7 +96,7 @@ public class SpringSecurityConfig {
                 // 演示环境的限制优先于匿名访问规则，对管理员同样生效。
                 .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .antMatchers(
-                        "/webSocket/**", "/api/email/**", "/api/aliPay/**",
+                        "/webSocket/**", "/auth/websocket-ticket", "/api/aliPay/return", "/api/aliPay/notify",
                         "/api/code/**", "/api/users/updateEmail/**", "/api/logs/del/**"
                 ).denyAll()
                 // 静态资源等等

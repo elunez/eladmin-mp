@@ -201,6 +201,7 @@ CREATE TABLE `sys_notice` (
   `target_type` varchar(20) NOT NULL DEFAULT 'ALL' COMMENT '推送范围：ALL全部用户 / USER指定用户',
   `target_user_ids` varchar(2000) DEFAULT NULL COMMENT '指定接收用户ID列表（逗号分隔）',
   `status` varchar(20) NOT NULL DEFAULT 'DRAFT' COMMENT '状态：DRAFT草稿 / PUBLISHED已发布 / REVOKED已撤回',
+  `publish_version` int NOT NULL DEFAULT 0 COMMENT '发布轮次',
   `publish_time` datetime DEFAULT NULL COMMENT '发布时间',
   `revoke_time` datetime DEFAULT NULL COMMENT '撤回时间',
   `create_by` varchar(255) DEFAULT NULL COMMENT '创建者',
@@ -218,10 +219,11 @@ CREATE TABLE `sys_notice_user` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'ID',
   `notice_id` bigint(20) NOT NULL COMMENT '通知ID',
   `user_id` bigint(20) NOT NULL COMMENT '用户ID',
+  `publish_version` int NOT NULL DEFAULT 0 COMMENT '发布轮次',
   `is_read` bit(1) NOT NULL DEFAULT b'0' COMMENT '是否已读（1已读 0未读）',
   `read_time` datetime DEFAULT NULL COMMENT '阅读时间',
   PRIMARY KEY (`id`) USING BTREE,
-  UNIQUE KEY `uniq_notice_user` (`notice_id`, `user_id`),
+  UNIQUE KEY `uniq_notice_version_user` (`notice_id`, `publish_version`, `user_id`),
   KEY `idx_user_read` (`user_id`, `is_read`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='用户通知阅读记录';
 
@@ -342,58 +344,63 @@ CREATE TABLE `tool_alipay_config` (
   `app_id` varchar(255) DEFAULT NULL COMMENT '应用ID',
   `charset` varchar(255) DEFAULT NULL COMMENT '编码',
   `format` varchar(255) DEFAULT NULL COMMENT '类型 固定格式json',
-  `gateway_url` varchar(255) DEFAULT NULL COMMENT '网关地址',
-  `notify_url` varchar(255) DEFAULT NULL COMMENT '异步回调',
-  `private_key` text DEFAULT NULL COMMENT '私钥',
-  `public_key` text DEFAULT NULL COMMENT '公钥',
-  `return_url` varchar(255) DEFAULT NULL COMMENT '回调地址',
+  `gateway_url` varchar(255) DEFAULT NULL COMMENT '支付宝网关地址',
+  `notify_url` varchar(255) DEFAULT NULL COMMENT '异步通知地址',
+  `private_key` text DEFAULT NULL COMMENT '应用私钥（加密存储）',
+  `public_key` text DEFAULT NULL COMMENT '支付宝公钥',
+  `return_url` varchar(255) DEFAULT NULL COMMENT '同步回调地址',
   `sign_type` varchar(255) DEFAULT NULL COMMENT '签名方式',
-  `sys_service_provider_id` varchar(255) DEFAULT NULL COMMENT '商户号',
+  `sys_service_provider_id` varchar(255) DEFAULT NULL COMMENT '系统商编号（ISV服务商返佣PID，选填）',
   PRIMARY KEY (`config_id`) USING BTREE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='支付宝配置类';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='支付宝配置';
 
 DROP TABLE IF EXISTS `tool_email_config`;
 CREATE TABLE `tool_email_config` (
   `config_id` bigint(20) NOT NULL COMMENT 'ID',
-  `from_user` varchar(255) DEFAULT NULL COMMENT '收件人',
+  `from_user` varchar(255) DEFAULT NULL COMMENT '发件人邮箱',
   `host` varchar(255) DEFAULT NULL COMMENT '邮件服务器SMTP地址',
-  `pass` varchar(255) DEFAULT NULL COMMENT '密码',
-  `port` varchar(255) DEFAULT NULL COMMENT '端口',
-  `user` varchar(255) DEFAULT NULL COMMENT '发件者用户名',
+  `pass` varchar(255) DEFAULT NULL COMMENT 'SMTP密码或授权码（加密存储）',
+  `port` varchar(255) DEFAULT NULL COMMENT 'SMTP端口',
+  `user` varchar(255) DEFAULT NULL COMMENT '发件人显示名称',
+  `auth_user` varchar(255) DEFAULT NULL COMMENT 'SMTP登录账号（留空默认使用发件人邮箱）',
+  `security_type` varchar(16) NOT NULL DEFAULT 'SSL' COMMENT '加密方式（SSL/STARTTLS/NONE）',
   PRIMARY KEY (`config_id`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='邮箱配置';
 
 DROP TABLE IF EXISTS `tool_local_storage`;
 CREATE TABLE `tool_local_storage` (
   `storage_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'ID',
-  `real_name` varchar(255) DEFAULT NULL COMMENT '文件真实的名称',
-  `name` varchar(255) DEFAULT NULL COMMENT '文件名',
-  `suffix` varchar(255) DEFAULT NULL COMMENT '文件后缀',
-  `path` varchar(255) DEFAULT NULL COMMENT '文件存储路径',
-  `type` varchar(255) DEFAULT NULL COMMENT '文件类型',
-  `size` varchar(256) DEFAULT NULL COMMENT '文件大小',
+  `name` varchar(255) NOT NULL COMMENT '文件名称',
+  `suffix` varchar(32) NOT NULL DEFAULT '' COMMENT '文件后缀',
+  `type` varchar(32) NOT NULL DEFAULT '其他' COMMENT '文件分类',
+  `mime_type` varchar(128) NOT NULL DEFAULT '' COMMENT '文件MIME类型',
+  `size` bigint(20) NOT NULL DEFAULT 0 COMMENT '文件大小（字节）',
+  `path` varchar(512) NOT NULL COMMENT '相对存储路径',
   `create_by` varchar(255) DEFAULT NULL COMMENT '创建者',
   `update_by` varchar(255) DEFAULT NULL COMMENT '更新者',
   `create_time` datetime DEFAULT NULL COMMENT '创建日期',
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`storage_id`) USING BTREE
+  PRIMARY KEY (`storage_id`) USING BTREE,
+  KEY `idx_local_storage_create_time` (`create_time`) USING BTREE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=COMPACT COMMENT='本地存储';
 
 DROP TABLE IF EXISTS `tool_s3_storage`;
 CREATE TABLE `tool_s3_storage` (
   `storage_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键',
-  `file_name` varchar(255) NOT NULL COMMENT '文件名称',
-  `file_real_name` varchar(255) NOT NULL COMMENT '真实存储的名称',
-  `file_size` varchar(100) NOT NULL COMMENT '文件大小',
-  `file_mime_type` varchar(50) NOT NULL COMMENT '文件MIME 类型',
-  `file_type` varchar(50) NOT NULL COMMENT '文件类型',
-  `file_path` tinytext NOT NULL COMMENT '文件路径',
-  `create_by` varchar(255) NOT NULL COMMENT '创建者',
-  `update_by` varchar(255) NOT NULL COMMENT '更新者',
-  `create_time` datetime NOT NULL COMMENT '创建日期',
-  `update_time` datetime NOT NULL COMMENT '更新时间',
-  PRIMARY KEY (`storage_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='s3 协议对象存储';
+  `name` varchar(255) NOT NULL COMMENT '文件名称',
+  `bucket` varchar(100) NOT NULL DEFAULT '' COMMENT '存储桶',
+  `suffix` varchar(32) NOT NULL DEFAULT '' COMMENT '文件后缀',
+  `type` varchar(32) NOT NULL DEFAULT '其他' COMMENT '文件分类',
+  `mime_type` varchar(128) NOT NULL DEFAULT '' COMMENT '文件MIME类型',
+  `size` bigint(20) NOT NULL DEFAULT 0 COMMENT '文件大小（字节）',
+  `object_key` varchar(512) NOT NULL COMMENT '对象存储键',
+  `create_by` varchar(255) DEFAULT NULL COMMENT '创建者',
+  `update_by` varchar(255) DEFAULT NULL COMMENT '更新者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建日期',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`storage_id`) USING BTREE,
+  KEY `idx_s3_storage_create_time` (`create_time`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='S3 协议对象存储';
 
 -- 默认数据
 START TRANSACTION;
@@ -643,9 +650,6 @@ INSERT INTO `sys_users_jobs` (`user_id`, `job_id`) VALUES
 INSERT INTO `sys_users_roles` (`user_id`, `role_id`) VALUES
   (1, 1),
   (2, 2);
-
-INSERT INTO `tool_alipay_config` (`config_id`, `app_id`, `charset`, `format`, `gateway_url`, `notify_url`, `private_key`, `public_key`, `return_url`, `sign_type`, `sys_service_provider_id`) VALUES
-  (1, '2016091700532697', 'utf-8', 'JSON', 'https://openapi.alipaydev.com/gateway.do', 'http://api.auauz.net/api/aliPay/notify', 'MIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQC5js8sInU10AJ0cAQ8UMMyXrQ+oHZEkVt5lBwsStmTJ7YikVYgbskx1YYEXTojRsWCb+SH/kDmDU4pK/u91SJ4KFCRMF2411piYuXU/jF96zKrADznYh/zAraqT6hvAIVtQAlMHN53nx16rLzZ/8jDEkaSwT7+HvHiS+7sxSojnu/3oV7BtgISoUNstmSe8WpWHOaWv19xyS+Mce9MY4BfseFhzTICUymUQdd/8hXA28/H6osUfAgsnxAKv7Wil3aJSgaJczWuflYOve0dJ3InZkhw5Cvr0atwpk8YKBQjy5CdkoHqvkOcIB+cYHXJKzOE5tqU7inSwVbHzOLQ3XbnAgMBAAECggEAVJp5eT0Ixg1eYSqFs9568WdetUNCSUchNxDBu6wxAbhUgfRUGZuJnnAll63OCTGGck+EGkFh48JjRcBpGoeoHLL88QXlZZbC/iLrea6gcDIhuvfzzOffe1RcZtDFEj9hlotg8dQj1tS0gy9pN9g4+EBH7zeu+fyv+qb2e/v1l6FkISXUjpkD7RLQr3ykjiiEw9BpeKb7j5s7Kdx1NNIzhkcQKNqlk8JrTGDNInbDM6inZfwwIO2R1DHinwdfKWkvOTODTYa2MoAvVMFT9Bec9FbLpoWp7ogv1JMV9svgrcF9XLzANZ/OQvkbe9TV9GWYvIbxN6qwQioKCWO4GPnCAQKBgQDgW5MgfhX8yjXqoaUy/d1VjI8dHeIyw8d+OBAYwaxRSlCfyQ+tieWcR2HdTzPca0T0GkWcKZm0ei5xRURgxt4DUDLXNh26HG0qObbtLJdu/AuBUuCqgOiLqJ2f1uIbrz6OZUHns+bT/jGW2Ws8+C13zTCZkZt9CaQsrp3QOGDx5wKBgQDTul39hp3ZPwGNFeZdkGoUoViOSd5Lhowd5wYMGAEXWRLlU8z+smT5v0POz9JnIbCRchIY2FAPKRdVTICzmPk2EPJFxYTcwaNbVqL6lN7J2IlXXMiit5QbiLauo55w7plwV6LQmKm9KV7JsZs5XwqF7CEovI7GevFzyD3w+uizAQKBgC3LY1eRhOlpWOIAhpjG6qOoohmeXOphvdmMlfSHq6WYFqbWwmV4rS5d/6LNpNdL6fItXqIGd8I34jzql49taCmi+A2nlR/E559j0mvM20gjGDIYeZUz5MOE8k+K6/IcrhcgofgqZ2ZED1ksHdB/E8DNWCswZl16V1FrfvjeWSNnAoGAMrBplCrIW5xz+J0Hm9rZKrs+AkK5D4fUv8vxbK/KgxZ2KaUYbNm0xv39c+PZUYuFRCz1HDGdaSPDTE6WeWjkMQd5mS6ikl9hhpqFRkyh0d0fdGToO9yLftQKOGE/q3XUEktI1XvXF0xyPwNgUCnq0QkpHyGVZPtGFxwXiDvpvgECgYA5PoB+nY8iDiRaJNko9w0hL4AeKogwf+4TbCw+KWVEn6jhuJa4LFTdSqp89PktQaoVpwv92el/AhYjWOl/jVCm122f9b7GyoelbjMNolToDwe5pF5RnSpEuDdLy9MfE8LnE3PlbE7E5BipQ3UjSebkgNboLHH/lNZA5qvEtvbfvQ==', 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAut9evKRuHJ/2QNfDlLwvN/S8l9hRAgPbb0u61bm4AtzaTGsLeMtScetxTWJnVvAVpMS9luhEJjt+Sbk5TNLArsgzzwARgaTKOLMT1TvWAK5EbHyI+eSrc3s7Awe1VYGwcubRFWDm16eQLv0k7iqiw+4mweHSz/wWyvBJVgwLoQ02btVtAQErCfSJCOmt0Q/oJQjj08YNRV4EKzB19+f5A+HQVAKy72dSybTzAK+3FPtTtNen/+b5wGeat7c32dhYHnGorPkPeXLtsqqUTp1su5fMfd4lElNdZaoCI7osZxWWUo17vBCZnyeXc9fk0qwD9mK6yRAxNbrY72Xx5VqIqwIDAQAB', 'http://api.auauz.net/api/aliPay/return', 'RSA2', '2088102176044281');
 
 COMMIT;
 

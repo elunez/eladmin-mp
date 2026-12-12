@@ -2,14 +2,14 @@
   <div>
     <el-form ref="form" :model="form" :rules="rules" style="margin-top: 6px;" size="small" label-width="100px">
       <el-form-item label="商品名称" prop="subject">
-        <el-input v-model="form.subject" style="width: 420px; max-width: 100%;" />
+        <el-input v-model="form.subject" placeholder="例如：测试订单" style="width: 420px; max-width: 100%;" />
       </el-form-item>
       <el-form-item label="商品价格" prop="totalAmount">
-        <el-input v-model="form.totalAmount" style="width: 420px; max-width: 100%;" />
-        <span style="color: #9ca3af; margin-left: 10px;">测试允许区间(0,5000]</span>
+        <el-input v-model="form.totalAmount" placeholder="例如：0.01" style="width: 420px; max-width: 100%;" />
+        <span style="color: #9ca3af; margin-left: 10px;">测试允许区间 (0, 5000]，最多两位小数</span>
       </el-form-item>
       <el-form-item label="商品描述" prop="body">
-        <el-input v-model="form.body" style="width: 420px; max-width: 100%;" rows="6" type="textarea" />
+        <el-input v-model="form.body" placeholder="请输入商品描述" style="width: 420px; max-width: 100%;" rows="6" type="textarea" />
       </el-form-item>
       <el-form-item label="">
         <el-button :loading="loading" size="small" type="primary" @click="doSubmit">去支付</el-button>
@@ -19,20 +19,32 @@
 </template>
 
 <script>
-import { toAliPay } from '@/api/tools/alipay'
 export default {
+  name: 'ToPay',
   data() {
+    const validateAmount = (rule, value, callback) => {
+      const text = value === undefined || value === null ? '' : String(value).trim()
+      if (!/^\d+(\.\d{1,2})?$/.test(text)) {
+        callback(new Error('请输入合法金额，最多保留两位小数'))
+        return
+      }
+      const num = Number(text)
+      if (!Number.isFinite(num) || num <= 0 || num > 5000) {
+        callback(new Error('测试金额需大于 0 且不超过 5000'))
+        return
+      }
+      callback()
+    }
     return {
-      url: '',
-      // 新窗口的引用
-      newWin: null,
-      loading: false, form: { subject: '', totalAmount: '', body: '' },
+      loading: false,
+      form: { subject: '', totalAmount: '', body: '' },
       rules: {
         subject: [
           { required: true, message: '商品名称不能为空', trigger: 'blur' }
         ],
         totalAmount: [
-          { required: true, message: '商品价格不能为空', trigger: 'blur' }
+          { required: true, message: '商品价格不能为空', trigger: 'blur' },
+          { validator: validateAmount, trigger: 'blur' }
         ],
         body: [
           { required: true, message: '商品描述不能为空', trigger: 'blur' }
@@ -40,42 +52,9 @@ export default {
       }
     }
   },
-  watch: {
-    url(newVal, oldVal) {
-      if (newVal && this.newWin) {
-        this.newWin.sessionStorage.clear()
-        this.newWin.location.href = newVal
-        // 重定向后把url和newWin重置
-        this.url = ''
-        this.newWin = null
-      }
-    }
-  },
   methods: {
     doSubmit() {
-      this.$refs['form'].validate((valid) => {
-        if (valid) {
-          this.loading = true
-          // 先打开一个空的新窗口，再请求
-          this.newWin = window.open()
-          let url = ''
-          if (/(Android)/i.test(navigator.userAgent)) { // 判断是否为Android手机
-            url = 'aliPay/toPayAsWeb'
-          } else if (/(iPhone|iPad|iPod|iOS)/i.test(navigator.userAgent)) { // 判断是否为苹果手机
-            url = 'aliPay/toPayAsWeb'
-          } else {
-            url = 'aliPay/toPayAsPC'
-          }
-          toAliPay(url, this.form).then(res => {
-            this.loading = false
-            this.url = res
-          }).catch(() => {
-            this.loading = false
-          })
-        } else {
-          return false
-        }
-      })
+      this.$message.warning('演示环境不允许发起支付测试')
     }
   }
 }
