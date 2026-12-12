@@ -16,8 +16,10 @@
 package vip.eladmin.tools.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import vip.eladmin.tools.model.entity.AlipayConfig;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import vip.eladmin.tools.model.entity.AlipayConfig;
 
 /**
  * @author Zheng Jie
@@ -27,4 +29,12 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface AliPayConfigMapper extends BaseMapper<AlipayConfig> {
 
+    /**
+     * 按主键加排他锁查询支付宝配置
+     *
+     * @param id 配置主键
+     * @return 支付宝配置实体
+     */
+    @Select("SELECT config_id AS id, app_id, charset, format, gateway_url, notify_url, private_key, public_key, return_url, sign_type, sys_service_provider_id FROM tool_alipay_config WHERE config_id = #{id} FOR UPDATE")
+    AlipayConfig selectByIdForUpdate(@Param("id") Long id);
 }
