@@ -31,7 +31,7 @@ import java.math.BigDecimal;
 <#assign hasExportTimestamp = false>
 <#if columns??>
     <#list columns as column>
-        <#if column.columnKey != 'PRI'>
+        <#if column.columnKey != 'PRI' && column.columnShow>
             <#assign hasExportColumn = true>
             <#if column.columnType = 'Timestamp'>
                 <#assign hasExportTimestamp = true>
@@ -93,7 +93,7 @@ public class ${className} implements Serializable {
     <#else>
     @ApiModelProperty(value = "${column.changeColumnName}")
     </#if>
-    <#if column.columnKey != 'PRI'>
+    <#if column.columnKey != 'PRI' && column.columnShow>
     <#if column.remark != ''>
     @ExcelProperty("${column.remark?j_string}")
     <#else>

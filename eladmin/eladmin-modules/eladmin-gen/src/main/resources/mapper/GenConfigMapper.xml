@@ -27,6 +27,16 @@
         FROM code_config
         WHERE table_name = #{tableName}
     </select>
+    <!-- 按表名批量查询代码生成配置 -->
+    <select id="findByTableNames" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM code_config
+        WHERE table_name IN
+        <foreach collection="tableNames" item="tableName" open="(" separator="," close=")">
+            #{tableName}
+        </foreach>
+    </select>
     <!-- 查询语句：findTableComment -->
     <select id="findTableComment" resultType="java.lang.String">
         SELECT COALESCE(table_comment, '')

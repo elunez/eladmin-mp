@@ -25,6 +25,7 @@ import vip.eladmin.gen.utils.GeneratorPaths;
 import vip.eladmin.common.utils.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * @author Zheng Jie
@@ -32,7 +33,6 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-@SuppressWarnings({"unchecked","all"})
 public class GenConfigServiceImpl extends ServiceImpl<GenConfigMapper, GenConfig> implements GenConfigService {
 
     private final GenConfigMapper genConfigMapper;
@@ -63,8 +63,20 @@ public class GenConfigServiceImpl extends ServiceImpl<GenConfigMapper, GenConfig
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public GenConfig update(String tableName, GenConfig genConfig) {
         GeneratorPaths.validateConfig(genConfig);
+        if (StringUtils.isNotBlank(tableName) && !tableName.equals(genConfig.getTableName())) {
+            throw new BadRequestException("表名不一致");
+        }
+        String comment = genConfigMapper.findTableComment(genConfig.getTableName());
+        if (comment == null) {
+            throw new BadRequestException("表 " + genConfig.getTableName() + " 不存在");
+        }
+        GenConfig existing = genConfigMapper.findByTableName(genConfig.getTableName());
+        if (existing != null) {
+            genConfig.setId(existing.getId());
+        }
         genConfig.setPath(GeneratorPaths.frontendViewPath(genConfig.getPath()));
         genConfig.setApiPath(GeneratorPaths.FRONTEND_API_PATH);
         saveOrUpdate(genConfig);
