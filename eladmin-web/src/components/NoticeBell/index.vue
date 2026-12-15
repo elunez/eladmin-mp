@@ -459,7 +459,7 @@ export default {
         this.demoAllRead = true
         this.unreadCount = 0
         this.$notify({
-          title: '操作成功',
+          title: '',
           message: '演示环境已标记全部已读，刷新页面后将重新显示未读提醒',
           type: 'success',
           duration: 3000
