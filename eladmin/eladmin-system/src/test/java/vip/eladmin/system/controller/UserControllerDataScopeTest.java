@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import vip.eladmin.system.model.entity.User;
 import vip.eladmin.system.model.query.UserQueryCriteria;
 import vip.eladmin.common.api.ConfigApi;
+import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.system.service.AuthorizationService;
 import vip.eladmin.system.service.DataScopePermissions;
 import vip.eladmin.system.service.UserService;
@@ -113,5 +114,16 @@ class UserControllerDataScopeTest {
 
         controller.queryUser(new UserQueryCriteria());
         verify(authorizationService).populateUserActionFlags(operator, rows);
+    }
+
+    @Test
+    void createUserRejectsNonNullId() {
+        User payload = new User();
+        payload.setId(1L);
+        payload.setUsername("pwned_admin");
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> controller.createUser(payload));
+        assertTrue(ex.getMessage().contains("不能包含 ID"));
+        verify(userService, never()).create(any(User.class));
     }
 }
