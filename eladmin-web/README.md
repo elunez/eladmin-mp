@@ -1,5 +1,7 @@
 # ELADMIN-WEB
 
+ELADMIN 前端源码（`develop` 分支），基于 **Vue 3 + Vite + Element Plus + Pinia** 构建；稳定 Vue 2 前端请使用 `master` 分支。
+
 #### 前端模板
 
 初始模板基于： [https://github.com/PanJiaChen/vue-element-admin](https://github.com/PanJiaChen/vue-element-admin)

@@ -7,7 +7,7 @@
     <!--表格渲染-->
     <el-table ref="table" v-loading="crud.loading" :data="crud.data" style="width: 100%;" @selection-change="crud.selectionChangeHandler">
       <el-table-column type="expand" width="48">
-        <template slot-scope="props">
+        <template #default="props">
           <el-form label-position="left" class="demo-table-expand">
             <el-form-item label="请求方法">
               <span>{{ props.row.method }}</span>
@@ -55,7 +55,7 @@ export default {
   border-radius: 6px;
   border: 1px solid #eef2f6;
 
-  ::v-deep .el-form-item {
+  :deep(.el-form-item) {
     display: flex;
     align-items: flex-start;
     margin-right: 0;
@@ -67,7 +67,7 @@ export default {
     }
   }
 
-  ::v-deep .el-form-item__label {
+  :deep(.el-form-item__label) {
     width: 78px;
     flex-shrink: 0;
     line-height: 22px;
@@ -77,7 +77,7 @@ export default {
     padding-right: 12px;
   }
 
-  ::v-deep .el-form-item__content {
+  :deep(.el-form-item__content) {
     flex: 1;
     min-width: 0;
     line-height: 22px;

@@ -10,7 +10,7 @@
             <div class="profile-name">{{ user.nickName || user.username || '-' }}</div>
             <div class="profile-sub">
               <span>@{{ user.username || '-' }}</span>
-              <el-tag v-if="user.dept && user.dept.name" size="mini" effect="plain">{{ user.dept.name }}</el-tag>
+              <el-tag v-if="user.dept && user.dept.name" size="small" effect="plain">{{ user.dept.name }}</el-tag>
             </div>
           </div>
 
@@ -28,7 +28,7 @@
               <span class="user-right" :title="user.email || '-'">{{ user.email || '-' }}</span>
             </li>
             <li class="align-top-item">
-              <span class="user-label"><i class="el-icon-time info-icon" /> 最近登录</span>
+              <span class="user-label"><el-icon class="info-icon"><Clock /></el-icon> 最近登录</span>
               <div class="user-right-stack" :title="latestLoginTitle">
                 <div class="user-right">{{ latestLogin ? (latestLogin.createTime || '-') : '-' }}</div>
                 <div v-if="latestLoginLocation" class="user-right-sub">{{ latestLoginLocation }}</div>
@@ -70,8 +70,8 @@
                 </el-form-item>
                 <el-form-item label="性别">
                   <el-radio-group v-model="form.gender">
-                    <el-radio label="男">男</el-radio>
-                    <el-radio label="女">女</el-radio>
+                    <el-radio value="男">男</el-radio>
+                    <el-radio value="女">女</el-radio>
                   </el-radio-group>
                 </el-form-item>
                 <el-form-item>
@@ -99,7 +99,7 @@
                       </div>
                     </div>
                   </div>
-                  <el-button size="mini" plain @click="handleOpenPass">修改密码</el-button>
+                  <el-button size="small" plain @click="handleOpenPass">修改密码</el-button>
                 </div>
 
                 <div class="security-item">
@@ -114,7 +114,7 @@
                       </div>
                     </div>
                   </div>
-                  <el-button size="mini" plain @click="handleOpenEmail">修改邮箱</el-button>
+                  <el-button size="small" plain @click="handleOpenEmail">修改邮箱</el-button>
                 </div>
               </div>
             </el-tab-pane>
@@ -126,26 +126,26 @@
                 <el-table-column :show-overflow-tooltip="true" prop="description" min-width="120" label="行为" />
                 <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="130" label="IP（脱敏）" />
                 <el-table-column :show-overflow-tooltip="true" prop="address" min-width="110" label="IP来源">
-                  <template slot-scope="scope">
+                  <template #default="scope">
                     {{ scope.row.address || '-' }}
                   </template>
                 </el-table-column>
                 <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="120" label="浏览器" />
                 <el-table-column prop="time" width="100" label="请求耗时" align="center">
-                  <template slot-scope="scope">
+                  <template #default="scope">
                     <el-tag v-if="scope.row.time <= 300" size="small">{{ scope.row.time }}ms</el-tag>
                     <el-tag v-else-if="scope.row.time <= 1000" size="small" type="warning">{{ scope.row.time }}ms</el-tag>
                     <el-tag v-else size="small" type="danger">{{ scope.row.time }}ms</el-tag>
                   </template>
                 </el-table-column>
                 <el-table-column :show-overflow-tooltip="true" width="166">
-                  <template slot="header">
+                  <template #header>
                     <div class="refresh-header" title="刷新操作日志" @click="init">
                       <span>创建日期</span>
-                      <i class="el-icon-refresh" />
+                      <el-icon><Refresh /></el-icon>
                     </div>
                   </template>
-                  <template slot-scope="scope">
+                  <template #default="scope">
                     <span>{{ scope.row.createTime }}</span>
                   </template>
                 </el-table-column>
@@ -169,7 +169,7 @@
               <el-table v-loading="loginLogLoading" :data="loginLogList" size="small" style="width: 100%;">
                 <el-table-column type="index" :index="getLoginLogRowIndex" label="序号" width="60" align="center" />
                 <el-table-column prop="status" width="84" label="登录状态" align="center">
-                  <template slot-scope="scope">
+                  <template #default="scope">
                     <el-tag :type="scope.row.status ? 'success' : 'danger'" size="small" effect="plain">
                       {{ scope.row.status ? '成功' : '失败' }}
                     </el-tag>
@@ -177,25 +177,25 @@
                 </el-table-column>
                 <el-table-column :show-overflow-tooltip="true" prop="requestIp" width="128" label="登录IP（脱敏）" />
                 <el-table-column :show-overflow-tooltip="true" prop="address" min-width="110" label="登录地点">
-                  <template slot-scope="scope">
+                  <template #default="scope">
                     {{ scope.row.address || '-' }}
                   </template>
                 </el-table-column>
                 <el-table-column :show-overflow-tooltip="true" prop="browser" min-width="115" label="浏览器" />
                 <el-table-column :show-overflow-tooltip="true" prop="os" min-width="100" label="操作系统" />
                 <el-table-column :show-overflow-tooltip="true" prop="msg" min-width="130" label="提示消息">
-                  <template slot-scope="scope">
+                  <template #default="scope">
                     {{ scope.row.msg || '-' }}
                   </template>
                 </el-table-column>
                 <el-table-column :show-overflow-tooltip="true" width="166">
-                  <template slot="header">
+                  <template #header>
                     <div class="refresh-header" title="刷新登录日志" @click="loadLoginLogs">
                       <span>登录时间</span>
-                      <i class="el-icon-refresh" />
+                      <el-icon><Refresh /></el-icon>
                     </div>
                   </template>
-                  <template slot-scope="scope">
+                  <template #default="scope">
                     <span>{{ scope.row.createTime }}</span>
                   </template>
                 </el-table-column>
@@ -223,9 +223,8 @@
 </template>
 
 <script>
-import { mapGetters } from 'vuex'
-import updatePass from './center/updatePass'
-import store from '@/store'
+import { useUserStore, useApiStore } from '@/store'
+import updatePass from './center/updatePass.vue'
 import { isvalidPhone } from '@/utils/validate'
 import { parseTime } from '@/utils/index'
 import crud from '@/mixins/crud'
@@ -277,10 +276,12 @@ export default {
     }
   },
   computed: {
-    ...mapGetters([
-      'user',
-      'baseApi'
-    ]),
+    user() {
+      return useUserStore().user
+    },
+    baseApi() {
+      return useApiStore().baseApi
+    },
     isDemoProtectedAccount() {
       return this.user.username === 'admin' || this.user.username === 'test'
     },
@@ -313,7 +314,7 @@ export default {
   },
   created() {
     this.syncFormFromUser(this.user)
-    store.dispatch('GetInfo').then(() => {
+    useUserStore().GetInfo().then(() => {
       this.syncFormFromUser(this.user)
     }).catch(() => {})
     this.loadLatestLogin()
@@ -346,9 +347,10 @@ export default {
       this.$message.warning('演示环境不支持修改邮箱')
     },
     handleClick(tab) {
-      if (tab.name === 'second') {
+      const name = tab.paneName || tab.name
+      if (name === 'second') {
         this.init()
-      } else if (tab.name === 'third') {
+      } else if (name === 'third') {
         this.loadLoginLogs()
       }
     },
@@ -399,7 +401,7 @@ export default {
             this.saveLoading = true
             editUser(this.form).then(() => {
               this.editSuccessNotify()
-              store.dispatch('GetInfo').then(() => {
+              useUserStore().GetInfo().then(() => {
                 this.syncFormFromUser(this.user)
               }).catch(() => {})
               this.saveLoading = false

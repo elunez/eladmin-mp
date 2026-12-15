@@ -4,21 +4,22 @@
     <div class="head-container">
       <div v-if="crud.props.searchToggle">
         <!-- 搜索 -->
-        <el-input v-model="query.jobName" clearable size="small" placeholder="输入任务名称搜索" style="width: 200px;" class="filter-item" @keyup.enter.native="crud.toQuery" />
+        <el-input v-model="query.jobName" clearable size="small" placeholder="输入任务名称搜索" style="width: 200px;" class="filter-item" @keyup.enter="crud.toQuery" />
         <date-range-picker v-model="query.createTime" class="date-item" />
         <rrOperation />
       </div>
       <crudOperation>
         <!-- 任务日志 -->
-        <el-button
-          slot="right"
-          class="filter-item"
-          size="small"
-          type="info"
-          plain
-          icon="el-icon-tickets"
-          @click="doLog"
-        >日志</el-button>
+        <template #right>
+          <el-button
+            class="filter-item"
+            size="small"
+            type="info"
+            plain
+            icon="Tickets"
+            @click="doLog"
+          >日志</el-button>
+        </template>
       </crudOperation>
       <Log ref="log" />
     </div>
@@ -31,15 +32,15 @@
       <el-table-column :show-overflow-tooltip="true" prop="params" min-width="80" label="参数" />
       <el-table-column :show-overflow-tooltip="true" prop="cronExpression" min-width="118" label="Cron表达式" />
       <el-table-column :show-overflow-tooltip="true" prop="isPause" width="84" align="center" label="状态">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag size="small" :type="scope.row.isPause ? 'warning' : 'success'">{{ scope.row.isPause ? '已暂停' : '运行中' }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="description" min-width="120" label="描述" />
       <el-table-column :show-overflow-tooltip="true" prop="createTime" width="165" label="创建日期" />
       <el-table-column v-if="checkPer(['timing:edit'])" label="操作" width="90" align="center" fixed="right">
-        <template slot-scope="scope">
-          <el-button type="text" size="mini" @click="execute(scope.row.id)">执行</el-button>
+        <template #default="scope">
+          <el-button link type="primary" size="small" @click="execute(scope.row.id)">执行</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -71,11 +72,9 @@ export default {
   methods: {
     // 执行
     execute(id) {
-      crudJob.execution(id).then(res => {
+      crudJob.execution(id).then(() => {
         this.crud.notify('执行成功', CRUD.NOTIFICATION_TYPE.SUCCESS)
-      }).catch(err => {
-        console.log(err.response.data.message)
-      })
+      }).catch(() => {})
     },
     // 显示日志
     doLog() {

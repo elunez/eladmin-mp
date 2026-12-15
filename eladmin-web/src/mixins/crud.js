@@ -174,6 +174,15 @@ export default {
     /**
      * 通用的删除
      */
+    closePopoverRef(id) {
+      const target = this.$refs[id]
+      const pop = Array.isArray(target) ? target[0] : target
+      if (pop && typeof pop.hide === 'function') {
+        pop.hide()
+      } else if (pop && typeof pop.doClose === 'function') {
+        pop.doClose()
+      }
+    },
     delMethod(id) {
       if (!this.beforeDelMethod()) {
         return
@@ -181,14 +190,14 @@ export default {
       this.delLoading = true
       this.crudMethod.del(id).then(() => {
         this.delLoading = false
-        this.$refs[id].doClose()
+        this.closePopoverRef(id)
         this.dleChangePage()
         this.delSuccessNotify()
         this.afterDelMethod()
         this.init()
       }).catch(() => {
         this.delLoading = false
-        this.$refs[id].doClose()
+        this.closePopoverRef(id)
       })
     },
     afterDelMethod() {},

@@ -10,7 +10,7 @@
           placeholder="输入参数名称、键名或备注搜索"
           style="width: 240px;"
           class="filter-item"
-          @keyup.enter.native="crud.toQuery"
+          @keyup.enter="crud.toQuery"
         />
         <el-select
           v-model="query.builtIn"
@@ -28,19 +28,20 @@
         <rrOperation />
       </div>
       <crudOperation :permission="permission">
-        <el-button
-          slot="right"
-          v-permission="['config:edit']"
-          disabled
-          title="演示环境不支持刷新系统参数缓存"
-          class="filter-item"
-          size="small"
-          type="info"
-          plain
-          icon="el-icon-refresh"
-        >
-          刷新缓存
-        </el-button>
+        <template #right>
+          <el-button
+            v-permission="['config:edit']"
+            disabled
+            title="演示环境不支持刷新系统参数缓存"
+            class="filter-item"
+            size="small"
+            type="info"
+            plain
+            icon="Refresh"
+          >
+            刷新缓存
+          </el-button>
+        </template>
       </crudOperation>
     </div>
 
@@ -49,7 +50,7 @@
       append-to-body
       :close-on-click-modal="false"
       :before-close="crud.cancelCU"
-      :visible="crud.status.cu > 0"
+      :model-value="crud.status.cu > 0"
       :title="crud.status.title"
       width="520px"
     >
@@ -79,8 +80,8 @@
         </el-form-item>
         <el-form-item label="系统内置" prop="builtIn">
           <el-radio-group v-model="form.builtIn" disabled>
-            <el-radio :label="true">是</el-radio>
-            <el-radio :label="false">否</el-radio>
+            <el-radio :value="true">是</el-radio>
+            <el-radio :value="false">否</el-radio>
           </el-radio-group>
           <div class="config-form-hint">演示环境仅支持维护非内置自定义参数</div>
         </el-form-item>
@@ -98,10 +99,12 @@
           />
         </el-form-item>
       </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="text" @click="crud.cancelCU">取消</el-button>
-        <el-button :loading="crud.status.cu === 2" type="primary" @click="handleSubmitConfig">确认</el-button>
-      </div>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button link @click="crud.cancelCU">取消</el-button>
+          <el-button :loading="crud.status.cu === 2" type="primary" @click="handleSubmitConfig">确认</el-button>
+        </div>
+      </template>
     </el-dialog>
 
     <!--表格渲染-->
@@ -116,19 +119,19 @@
       <el-table-column type="index" :index="crud.getRowIndex" label="序号" width="64" />
       <el-table-column :show-overflow-tooltip="true" prop="name" width="136" label="参数名称" />
       <el-table-column :show-overflow-tooltip="true" prop="configKey" width="225" label="参数键名">
-        <template slot-scope="scope">
+        <template #default="scope">
           <span class="config-key-link" title="点击复制参数键名" @click.stop="copyConfigKey(scope.row.configKey)">
             {{ scope.row.configKey }}
           </span>
         </template>
       </el-table-column>
       <el-table-column :show-overflow-tooltip="true" prop="configValue" width="110" label="参数键值">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.configValue !== '' && scope.row.configValue != null ? scope.row.configValue : '-' }}
         </template>
       </el-table-column>
       <el-table-column prop="builtIn" width="90" label="系统内置">
-        <template slot-scope="scope">
+        <template #default="scope">
           <el-tag :type="scope.row.builtIn ? 'primary' : 'info'" size="small" effect="plain">
             {{ scope.row.builtIn ? '是' : '否' }}
           </el-tag>
@@ -136,7 +139,7 @@
       </el-table-column>
       <el-table-column prop="configSort" width="68" align="center" label="排序" />
       <el-table-column :show-overflow-tooltip="true" prop="remark" min-width="180" label="备注">
-        <template slot-scope="scope">
+        <template #default="scope">
           {{ scope.row.remark || '-' }}
         </template>
       </el-table-column>
@@ -148,7 +151,7 @@
         align="center"
         fixed="right"
       >
-        <template slot-scope="scope">
+        <template #default="scope">
           <udOperation
             :data="scope.row"
             :permission="permission"
@@ -165,6 +168,7 @@
 
 <script>
 import crudConfig from '@/api/system/config'
+import { useSettingsStore } from '@/store'
 import DateRangePicker from '@/components/DateRangePicker'
 import CRUD, { presenter, header, form } from '@crud/crud'
 import crudOperation from '@crud/CRUD.operation'
@@ -238,7 +242,7 @@ export default {
       // 保持内置标记状态在弹窗关闭后由下次打开刷新
     },
     [CRUD.HOOK.afterSubmit]() {
-      this.$store.dispatch('settings/loadSiteConfig')
+      useSettingsStore().loadSiteConfig()
     },
     handleSubmitConfig() {
       if (this.crud.status.edit > 0 && (this.editingBuiltIn || this.isBuiltInRow(this.form))) {
