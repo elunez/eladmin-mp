@@ -19,6 +19,7 @@ import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.common.api.ConfigApi;
 import vip.eladmin.common.config.properties.FileProperties;
 import vip.eladmin.common.constant.SysConfigKeys;
@@ -61,6 +62,11 @@ import javax.servlet.http.HttpServletResponse;
 import javax.validation.constraints.NotBlank;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -73,6 +79,7 @@ import java.util.stream.Collectors;
  * @author Zheng Jie
  * @date 2018-11-23
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
@@ -158,9 +165,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(User resources) {
+        if (resources == null) {
+            throw new BadRequestException("用户信息不能为空");
+        }
+        if (resources.getId() != null) {
+            throw new BadRequestException("新增用户不能包含 ID");
+        }
         User operator = authorizationService.getCurrentOperator();
         authorizationService.checkUserCreate(operator, resources);
-        resources.setDeptId(resources.getDept().getId());
         if (userMapper.findByUsername(resources.getUsername()) != null) {
             throw new EntityExistException("用户名 [" + resources.getUsername() + "] 已存在");
         }
@@ -170,12 +182,26 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (userMapper.findByPhone(resources.getPhone()) != null) {
             throw new EntityExistException("手机号 [" + resources.getPhone() + "] 已存在");
         }
-        save(resources);
-        if (CollUtil.isNotEmpty(resources.getJobs())) {
-            userJobMapper.insertData(resources.getId(), resources.getJobs());
+        User newUser = new User();
+        newUser.setUsername(resources.getUsername());
+        newUser.setNickName(resources.getNickName());
+        newUser.setEmail(resources.getEmail());
+        newUser.setPhone(resources.getPhone());
+        newUser.setGender(resources.getGender());
+        newUser.setEnabled(resources.getEnabled());
+        newUser.setPassword(resources.getPassword());
+        newUser.setDept(resources.getDept());
+        newUser.setDeptId(resources.getDept().getId());
+        Set<Job> jobs = resources.getJobs() == null ? new LinkedHashSet<>() : new LinkedHashSet<>(resources.getJobs());
+        Set<Role> roles = resources.getRoles() == null ? new LinkedHashSet<>() : new LinkedHashSet<>(resources.getRoles());
+        newUser.setJobs(jobs);
+        newUser.setRoles(roles);
+        save(newUser);
+        if (CollUtil.isNotEmpty(jobs)) {
+            userJobMapper.insertData(newUser.getId(), jobs);
         }
-        if (CollUtil.isNotEmpty(resources.getRoles())) {
-            userRoleMapper.insertData(resources.getId(), resources.getRoles());
+        if (CollUtil.isNotEmpty(roles)) {
+            userRoleMapper.insertData(newUser.getId(), roles);
         }
     }
 
@@ -428,14 +454,56 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setAvatarPath(file.getPath());
         user.setAvatarName(file.getName());
         saveOrUpdate(user);
-        if (StringUtils.isNotBlank(oldPath)) {
-            FileUtil.del(oldPath);
-        }
+        deleteOldAvatarIfManaged(oldPath, file);
         @NotBlank String username = user.getUsername();
         flushCache(username);
         return new HashMap<String, String>(1) {{
             put("avatar", file.getName());
         }};
+    }
+
+    /**
+     * 仅当旧头像路径位于系统配置的头像根目录内且为普通文件时执行删除，防止任意文件或目录删除
+     *
+     * @param oldPath   旧头像路径
+     * @param newAvatar 本次新上传的头像文件
+     */
+    private void deleteOldAvatarIfManaged(String oldPath, File newAvatar) {
+        if (StringUtils.isBlank(oldPath)) {
+            return;
+        }
+        String avatarDirConfig = properties.getPath() == null ? null : properties.getPath().getAvatar();
+        if (StringUtils.isBlank(avatarDirConfig)) {
+            return;
+        }
+        try {
+            Path rootDir = Paths.get(avatarDirConfig).toAbsolutePath().normalize();
+            Path rawPath = Paths.get(oldPath);
+            Path stored = rawPath.isAbsolute() ? rawPath.normalize() : rootDir.resolve(rawPath).normalize();
+            if (!rawPath.isAbsolute() && !stored.startsWith(rootDir)) {
+                log.warn("跳过删除非受管旧头像路径: {}", oldPath);
+                return;
+            }
+            if (Files.notExists(stored, LinkOption.NOFOLLOW_LINKS)) {
+                return;
+            }
+            if (!Files.isRegularFile(stored, LinkOption.NOFOLLOW_LINKS)) {
+                log.warn("跳过删除非普通文件旧头像路径: {}", oldPath);
+                return;
+            }
+            Path realRoot = rootDir.toRealPath();
+            Path realFile = stored.toRealPath();
+            if (!realFile.startsWith(realRoot) || realFile.equals(realRoot)) {
+                log.warn("跳过删除超出头像目录范围的旧头像路径: {}", oldPath);
+                return;
+            }
+            if (newAvatar != null && realFile.equals(newAvatar.toPath().toRealPath())) {
+                return;
+            }
+            Files.deleteIfExists(realFile);
+        } catch (IOException | InvalidPathException e) {
+            log.warn("删除旧头像文件失败: {}", oldPath, e);
+        }
     }
 
     /**
