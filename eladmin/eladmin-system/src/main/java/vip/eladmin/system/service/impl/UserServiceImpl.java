@@ -206,7 +206,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     /**
-     * 更新用户基础信息与岗位关联（不修改角色），校验部门范围、白名单及唯一性，禁用时强制下线并清理缓存
+     * 更新用户基础信息与岗位关联（不修改角色），校验部门范围、白名单及唯一性，禁用或修改用户名时强制下线并清理缓存
      *
      * @param resources 待更新的用户信息
      * @throws Exception 更新过程中发生异常时抛出
@@ -235,10 +235,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (user3 != null && !user.getId().equals(user3.getId())) {
             throw new EntityExistException("手机号 [" + resources.getPhone() + "] 已存在");
         }
-        // 如果用户被禁用，则清除用户登录信息
-        if (!Boolean.TRUE.equals(resources.getEnabled())) {
-            onlineUserService.kickOutForUsername(previousUsername);
-        }
         user.setDeptId(resources.getDept().getId());
         user.setUsername(resources.getUsername());
         user.setEmail(resources.getEmail());
@@ -256,11 +252,19 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 userJobMapper.insertData(resources.getId(), resources.getJobs());
             }
         }
-        // 清除缓存
-        delCaches(user.getId(), user.getUsername());
-        if (!Objects.equals(previousUsername, user.getUsername())) {
-            flushCache(previousUsername);
-        }
+        boolean usernameChanged = !Objects.equals(previousUsername, user.getUsername());
+        boolean shouldKickOut = !Boolean.TRUE.equals(resources.getEnabled()) || usernameChanged;
+        Long userId = user.getId();
+        String currentUsername = user.getUsername();
+        UserCacheManager.runAfterCommit(() -> {
+            delCaches(userId, currentUsername);
+            if (usernameChanged) {
+                flushCache(previousUsername);
+            }
+            if (shouldKickOut) {
+                onlineUserService.kickOutForUsername(previousUsername);
+            }
+        });
     }
 
     /**
