@@ -31,8 +31,8 @@ function CRUD(options) {
     form: {},
     // 重置表单
     defaultForm: () => {},
-    // 等待时间
-    time: 50,
+    // 等待时间（默认 0，数据到达立即结束 loading；页面可按需覆写）
+    time: 0,
     // CRUD Method
     crudMethod: {
       add: (form) => {},
@@ -144,13 +144,17 @@ function CRUD(options) {
           crud.page.total = data.totalElements
           crud.data = data.content
           crud.resetDataStatus()
-          // time 毫秒后显示表格
-          setTimeout(() => {
+          const finishRefresh = () => {
             if (requestToken === crud._refreshToken) {
               crud.loading = false
               callVmHook(crud, CRUD.HOOK.afterRefresh)
             }
-          }, crud.time)
+          }
+          if (crud.time > 0) {
+            setTimeout(finishRefresh, crud.time)
+          } else {
+            finishRefresh()
+          }
           resolve(data)
         }).catch(err => {
           if (requestToken === crud._refreshToken) {

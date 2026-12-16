@@ -827,7 +827,6 @@ export default {
           this.crud.cancelCU()
           this.$notify({
             title: '发布成功',
-            message: `通知「${payload.title}」已发布并实时推送`,
             type: 'success',
             duration: 2500
           })
@@ -849,7 +848,6 @@ export default {
         }
         this.$notify({
           title: '发布成功',
-          message: `通知「${row.title}」已发布并实时推送`,
           type: 'success',
           duration: 2500
         })
@@ -870,7 +868,6 @@ export default {
         }
         this.$notify({
           title: '撤回成功',
-          message: `通知「${row.title}」已撤回`,
           type: 'success',
           duration: 2500
         })
