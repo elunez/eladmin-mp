@@ -214,4 +214,85 @@ class UserServiceImplSecurityTest {
         userService.updateAvatar(upload3);
         assertFalse(Files.exists(managedOldAvatar), "受管旧头像文件应正常删除");
     }
+
+    @Test
+    void updateKicksOutPreviousUsernameWhenUsernameChanged() throws Exception {
+        User operator = new User();
+        operator.setId(1L);
+        when(authorizationService.getCurrentOperator()).thenReturn(operator);
+
+        Dept dept = new Dept();
+        dept.setId(7L);
+
+        User existing = new User();
+        existing.setId(2L);
+        existing.setUsername("test");
+        existing.setEmail("test@example.com");
+        existing.setPhone("19999999999");
+        existing.setEnabled(true);
+        existing.setDept(dept);
+        existing.setDeptId(7L);
+        doReturn(existing).when(userService).getById(2L);
+        doReturn(true).when(userService).saveOrUpdate(any(User.class));
+        when(roleMapper.findByUserId(2L)).thenReturn(Collections.emptyList());
+        when(userMapper.findByUsername("test2")).thenReturn(null);
+        when(userMapper.findByEmail("test@example.com")).thenReturn(existing);
+        when(userMapper.findByPhone("19999999999")).thenReturn(existing);
+
+        User resources = new User();
+        resources.setId(2L);
+        resources.setUsername("test2");
+        resources.setNickName("测试");
+        resources.setEmail("test@example.com");
+        resources.setPhone("19999999999");
+        resources.setGender("男");
+        resources.setEnabled(true);
+        resources.setDept(dept);
+
+        userService.update(resources);
+
+        verify(onlineUserService).kickOutForUsername("test");
+        verify(userCacheManager).cleanUserCache("test");
+        verify(userCacheManager).cleanUserCache("test2");
+    }
+
+    @Test
+    void updateDoesNotKickOutWhenEnabledAndUsernameUnchanged() throws Exception {
+        User operator = new User();
+        operator.setId(1L);
+        when(authorizationService.getCurrentOperator()).thenReturn(operator);
+
+        Dept dept = new Dept();
+        dept.setId(7L);
+
+        User existing = new User();
+        existing.setId(2L);
+        existing.setUsername("test");
+        existing.setEmail("test@example.com");
+        existing.setPhone("19999999999");
+        existing.setEnabled(true);
+        existing.setDept(dept);
+        existing.setDeptId(7L);
+        doReturn(existing).when(userService).getById(2L);
+        doReturn(true).when(userService).saveOrUpdate(any(User.class));
+        when(roleMapper.findByUserId(2L)).thenReturn(Collections.emptyList());
+        when(userMapper.findByUsername("test")).thenReturn(existing);
+        when(userMapper.findByEmail("test@example.com")).thenReturn(existing);
+        when(userMapper.findByPhone("19999999999")).thenReturn(existing);
+
+        User resources = new User();
+        resources.setId(2L);
+        resources.setUsername("test");
+        resources.setNickName("测试改昵称");
+        resources.setEmail("test@example.com");
+        resources.setPhone("19999999999");
+        resources.setGender("男");
+        resources.setEnabled(true);
+        resources.setDept(dept);
+
+        userService.update(resources);
+
+        verify(onlineUserService, never()).kickOutForUsername(anyString());
+        verify(userCacheManager).cleanUserCache("test");
+    }
 }
