@@ -1,5 +1,7 @@
 # ELADMIN 后台管理系统 · MyBatis-Plus 版
 
+[English](README.en.md) | 简体中文
+
 ELADMIN 是一个前后端分离的后台管理系统，使用 Spring Boot 2.7.18、MyBatis-Plus、Spring Security、JWT、Redis 和 Vue 3（Vite + Element Plus + Pinia）。前后端源码和数据库初始化脚本位于同一仓库。
 
 - 本版源码 [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
