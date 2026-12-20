@@ -6,7 +6,7 @@ ELADMIN is an admin system with a separated front end and back end. It uses Spri
 
 - This edition: [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
 - JPA edition: [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin)
-- Mobile edition: [GitHub](https://github.com/elunez/eladmin-app)
+- Mobile edition: [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app)
 - [Documentation](https://eladmin.vip/en/) · [Desktop demo](https://eladmin.vip/demo/) · [Mobile demo](https://eladmin.vip/app-demo)
 
 The demo account is `admin` with the password `123456`.
@@ -46,7 +46,7 @@ The demo account is `admin` with the password `123456`.
 
 The companion mobile console [eladmin-app](https://github.com/elunez/eladmin-app) lives in its own repository and is built with **uni-app (Vue 3 + TypeScript + Vite + Pinia)**, targeting **H5, iOS & Android App, and WeChat Mini Program** from a single codebase. It covers a customizable workbench, server and Redis monitoring, online-session kick-out, log auditing, scheduled job control, user management, and real-time WebSocket notifications, working out of the box with this edition (1-based pagination).
 
-- [Repository](https://github.com/elunez/eladmin-app) · [Mobile Docs](https://eladmin.vip/en/pages/050101/) · [Mobile Demo](https://eladmin.vip/app-demo)
+- [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app) · [Mobile Docs](https://eladmin.vip/en/pages/050101/) · [Mobile Demo](https://eladmin.vip/app-demo)
 
 ## JWT Secret in Production
 
