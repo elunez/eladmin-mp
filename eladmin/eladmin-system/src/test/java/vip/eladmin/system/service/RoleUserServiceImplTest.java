@@ -95,7 +95,7 @@ class RoleUserServiceImplTest {
         User u1 = user(11L, "alice", 2L, true);
         User u2 = user(12L, "bob", 2L, true);
         Set<Long> userIds = new LinkedHashSet<>(Arrays.asList(11L, 12L));
-        when(userMapper.selectBatchIds(userIds)).thenReturn(Arrays.asList(u1, u2));
+        when(userMapper.selectByIds(userIds)).thenReturn(Arrays.asList(u1, u2));
 
         Role existingRole = role(2L, "普通用户", "user");
         when(roleMapper.findByUserId(11L)).thenReturn(Collections.singletonList(existingRole));
@@ -123,7 +123,7 @@ class RoleUserServiceImplTest {
         User s1 = user(1L, "admin1", 2L, true);
         User s2 = user(2L, "admin2", 2L, true);
         Set<Long> ids = new LinkedHashSet<>(Arrays.asList(1L, 2L));
-        when(userMapper.selectBatchIds(ids)).thenReturn(Arrays.asList(s1, s2));
+        when(userMapper.selectByIds(ids)).thenReturn(Arrays.asList(s1, s2));
         when(roleMapper.findByUserId(1L)).thenReturn(Collections.singletonList(superRole));
         when(roleMapper.findByUserId(2L)).thenReturn(Collections.singletonList(superRole));
         when(userMapper.countEnabledByRoleCode(ElConstant.SUPER_ADMIN_ROLE)).thenReturn(2);
@@ -141,7 +141,7 @@ class RoleUserServiceImplTest {
 
         User target = user(20L, "member", 5L, true);
         Set<Long> ids = Collections.singleton(20L);
-        when(userMapper.selectBatchIds(ids)).thenReturn(Collections.singletonList(target));
+        when(userMapper.selectByIds(ids)).thenReturn(Collections.singletonList(target));
         when(roleMapper.findByUserId(20L)).thenReturn(Collections.singletonList(role));
 
         service.cancelUsers(2L, ids);

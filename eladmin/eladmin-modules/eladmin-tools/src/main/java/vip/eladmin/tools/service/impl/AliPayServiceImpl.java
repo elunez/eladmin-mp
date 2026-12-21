@@ -15,17 +15,18 @@
  */
 package vip.eladmin.tools.service.impl;
 
-import com.alibaba.fastjson2.JSONObject;
 import com.alipay.api.AlipayClient;
 import com.alipay.api.DefaultAlipayClient;
 import com.alipay.api.request.AlipayTradePagePayRequest;
 import com.alipay.api.request.AlipayTradeWapPayRequest;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import tools.jackson.databind.node.ObjectNode;
 import vip.eladmin.common.exception.BadRequestException;
+import vip.eladmin.common.utils.JsonUtils;
 import vip.eladmin.tools.mapper.AliPayConfigMapper;
 import vip.eladmin.tools.model.entity.AlipayConfig;
 import vip.eladmin.tools.model.req.TradeDto;
@@ -173,18 +174,18 @@ public class AliPayServiceImpl extends ServiceImpl<AliPayConfigMapper, AlipayCon
     }
 
     String buildBizContent(AlipayConfig alipay, TradeDto trade, String productCode, BigDecimal money) {
-        JSONObject bizContent = new JSONObject();
+        ObjectNode bizContent = JsonUtils.createObjectNode();
         bizContent.put("out_trade_no", trade.getOutTradeNo());
         bizContent.put("product_code", productCode);
         bizContent.put("total_amount", money.toPlainString());
         bizContent.put("subject", trade.getSubject());
         bizContent.put("body", trade.getBody());
         if (StringUtils.hasText(alipay.getSysServiceProviderId())) {
-            JSONObject extendParams = new JSONObject();
+            ObjectNode extendParams = JsonUtils.createObjectNode();
             extendParams.put("sys_service_provider_id", alipay.getSysServiceProviderId().trim());
-            bizContent.put("extend_params", extendParams);
+            bizContent.set("extend_params", extendParams);
         }
-        return bizContent.toJSONString();
+        return JsonUtils.toJson(bizContent);
     }
 
     static String normalizeKey(String key) {

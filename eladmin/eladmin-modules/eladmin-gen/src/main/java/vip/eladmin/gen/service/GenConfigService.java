@@ -15,7 +15,7 @@
  */
 package vip.eladmin.gen.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.spring.service.IService;
 import vip.eladmin.gen.model.entity.GenConfig;
 
 /**

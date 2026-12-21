@@ -84,7 +84,7 @@ class SysNoticeServiceImplTest {
 
         when(sysNoticeMapper.findAllForUpdate(Collections.singleton(5L))).thenReturn(Collections.singletonList(published));
         assertThrows(BadRequestException.class, () -> service.delete(Collections.singleton(5L)));
-        verify(sysNoticeMapper, never()).deleteBatchIds(any());
+        verify(sysNoticeMapper, never()).deleteByIds(any());
     }
 
     @Test
@@ -165,7 +165,7 @@ class SysNoticeServiceImplTest {
         service.delete(ids);
 
         verify(sysNoticeUserMapper).deleteByNoticeIds(ids);
-        verify(sysNoticeMapper).deleteBatchIds(ids);
+        verify(sysNoticeMapper).deleteByIds(ids);
     }
 
     @Test

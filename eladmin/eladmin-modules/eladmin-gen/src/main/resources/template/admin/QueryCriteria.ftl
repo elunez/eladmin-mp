@@ -25,7 +25,7 @@ import java.math.BigDecimal;
 <#if betweens?? && (betweens?size > 0)>
 import java.util.List;
 </#if>
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
 * @author ${author}
@@ -34,18 +34,18 @@ import io.swagger.annotations.ApiModelProperty;
 @Data
 public class ${className}QueryCriteria{
 
-    @ApiModelProperty(value = "页码", example = "1")
+    @Schema(description = "页码", example = "1")
     private Integer page = 1;
 
-    @ApiModelProperty(value = "每页数据量", example = "10")
+    @Schema(description = "每页数据量", example = "10")
     private Integer size = 10;
 <#if queryColumns??>
     <#list queryColumns as column>
 
         <#if column.remark != ''>
-    @ApiModelProperty(value = "${column.remark?j_string}")
+    @Schema(description = "${column.remark?j_string}")
         <#else>
-    @ApiModelProperty(value = "${column.changeColumnName}")
+    @Schema(description = "${column.changeColumnName}")
         </#if>
     private ${column.columnType} ${column.changeColumnName};
     </#list>

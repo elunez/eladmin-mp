@@ -255,7 +255,7 @@ public class RoleUserServiceImpl implements RoleUserService {
     }
 
     private List<User> requireAllUsers(Set<Long> cleanUserIds) {
-        List<User> targets = userMapper.selectBatchIds(cleanUserIds);
+        List<User> targets = userMapper.selectByIds(cleanUserIds);
         if (targets == null || targets.size() != cleanUserIds.size()) {
             throw new BadRequestException("所选用户中包含不存在的账号");
         }

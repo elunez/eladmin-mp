@@ -3,7 +3,7 @@ package vip.eladmin.system.model.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -25,17 +25,17 @@ public class SysNoticeUser implements Serializable {
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
-    @ApiModelProperty(value = "通知 ID")
+    @Schema(description = "通知 ID")
     private Long noticeId;
 
-    @ApiModelProperty(value = "用户 ID")
+    @Schema(description = "用户 ID")
     private Long userId;
 
     private int publishVersion;
 
-    @ApiModelProperty(value = "是否已读")
+    @Schema(description = "是否已读")
     private Boolean isRead;
 
-    @ApiModelProperty(value = "阅读时间")
+    @Schema(description = "阅读时间")
     private Timestamp readTime;
 }

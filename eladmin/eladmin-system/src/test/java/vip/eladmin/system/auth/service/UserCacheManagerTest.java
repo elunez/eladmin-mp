@@ -1,30 +1,32 @@
 package vip.eladmin.system.auth.service;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONFactory;
-import com.alibaba.fastjson2.JSONWriter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import vip.eladmin.common.config.RedisConfiguration;
 import vip.eladmin.common.constant.CacheKey;
 import vip.eladmin.common.utils.RedisUtils;
 import vip.eladmin.system.auth.config.LoginProperties;
-import vip.eladmin.system.model.entity.User;
+import vip.eladmin.system.model.entity.*;
 import vip.eladmin.system.model.resp.AuthorityDto;
 import vip.eladmin.system.model.resp.JwtUserDto;
+import vip.eladmin.system.model.resp.OnlineSession;
+import vip.eladmin.system.model.resp.OnlineUserDto;
 
-import java.util.Collections;
+import java.sql.Timestamp;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 /**
- * {@link UserCacheManager} 与 FastJson2 序列化往返及事务同步单元测试
+ * {@link UserCacheManager} 与 Jackson 3 Redis 序列化往返及事务同步单元测试
  */
 @ExtendWith(MockitoExtension.class)
 class UserCacheManagerTest {
@@ -33,8 +35,8 @@ class UserCacheManagerTest {
     private RedisUtils redisUtils;
 
     @Test
-    void fastJson2RoundTripPreservesJwtUserDtoAuthorizationRevision() {
-        JSONFactory.getDefaultObjectReaderProvider().addAutoTypeAccept("vip.eladmin");
+    void jackson3RedisRoundTripPreservesJwtUserDtoAuthorizationRevision() {
+        RedisSerializer<Object> serializer = RedisConfiguration.createJsonRedisSerializer();
         User user = new User();
         user.setId(7L);
         user.setUsername("alice");
@@ -43,15 +45,80 @@ class UserCacheManagerTest {
         JwtUserDto original = new JwtUserDto(user, Collections.singletonList(new AuthorityDto("user:list")));
         original.setAuthorizationRevision(3L);
 
-        String json = JSON.toJSONString(original, JSONWriter.Feature.WriteClassName);
-        Object parsedObj = JSON.parseObject(json, Object.class);
-        assertTrue(parsedObj instanceof JwtUserDto);
+        byte[] serialized = serializer.serialize(original);
+        Object parsedObj = serializer.deserialize(serialized);
+        assertInstanceOf(JwtUserDto.class, parsedObj);
 
         JwtUserDto parsed = (JwtUserDto) parsedObj;
         assertNotNull(parsed.getUser());
         assertEquals("alice", parsed.getUsername());
         assertEquals(Collections.singleton("user:list"), parsed.getPermissions());
         assertEquals(3L, parsed.getAuthorizationRevision());
+    }
+
+    @Test
+    void jackson3RedisRoundTripPreservesEntitiesWithTimestampsAndDates() {
+        RedisSerializer<Object> serializer = RedisConfiguration.createJsonRedisSerializer();
+        Timestamp now = Timestamp.valueOf("2026-12-21 09:30:00");
+        Date loginDate = new Date(now.getTime());
+
+        Dept dept = new Dept();
+        dept.setId(2L);
+        dept.setName("研发部");
+        dept.setCreateTime(now);
+
+        Role role = new Role();
+        role.setId(1L);
+        role.setName("超级管理员");
+        role.setCode("super_admin");
+        role.setCreateTime(now);
+
+        Job job = new Job();
+        job.setId(3L);
+        job.setName("架构师");
+        job.setCreateTime(now);
+
+        User user = new User();
+        user.setId(1L);
+        user.setUsername("admin");
+        user.setPassword("$2a$10$encoded");
+        user.setEnabled(true);
+        user.setDept(dept);
+        user.setRoles(new LinkedHashSet<>(Collections.singleton(role)));
+        user.setJobs(new LinkedHashSet<>(Collections.singleton(job)));
+        user.setCreateTime(now);
+        user.setUpdateTime(now);
+        user.setPwdResetTime(loginDate);
+
+        JwtUserDto jwtUser = new JwtUserDto(user, new ArrayList<>(Collections.singletonList(new AuthorityDto("ROLE_super_admin"))));
+        jwtUser.setAuthorizationRevision(5L);
+        JwtUserDto parsedJwt = (JwtUserDto) serializer.deserialize(serializer.serialize(jwtUser));
+        assertNotNull(parsedJwt);
+        assertEquals("$2a$10$encoded", parsedJwt.getPassword());
+        assertEquals(now, parsedJwt.getUser().getCreateTime());
+        assertEquals(loginDate, parsedJwt.getUser().getPwdResetTime());
+        assertEquals("研发部", parsedJwt.getUser().getDept().getName());
+        assertEquals(1, parsedJwt.getUser().getRoles().size());
+
+        Menu menu = new Menu();
+        menu.setId(10L);
+        menu.setTitle("系统管理");
+        menu.setIFrame(false);
+        menu.setCreateTime(now);
+        List<Menu> menus = new ArrayList<>(Collections.singletonList(menu));
+        @SuppressWarnings("unchecked")
+        List<Menu> parsedMenus = (List<Menu>) serializer.deserialize(serializer.serialize(menus));
+        assertNotNull(parsedMenus);
+        assertEquals(1, parsedMenus.size());
+        assertEquals(Boolean.FALSE, parsedMenus.get(0).getIFrame());
+        assertEquals(now, parsedMenus.get(0).getCreateTime());
+
+        OnlineUserDto onlineUser = new OnlineUserDto("sid-1", "admin", "管理员", "研发部", "Chrome", "127.0.0.1", "内网IP", loginDate);
+        OnlineSession session = new OnlineSession(onlineUser, "token-hash");
+        OnlineSession parsedSession = (OnlineSession) serializer.deserialize(serializer.serialize(session));
+        assertNotNull(parsedSession);
+        assertEquals("token-hash", parsedSession.getTokenHash());
+        assertEquals(loginDate, parsedSession.getUser().getLoginTime());
     }
 
     @Test

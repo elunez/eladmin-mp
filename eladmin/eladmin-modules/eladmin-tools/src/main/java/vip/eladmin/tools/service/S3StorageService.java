@@ -22,9 +22,9 @@ import vip.eladmin.tools.model.resp.S3StorageVo;
 import java.util.Map;
 import java.util.List;
 import java.io.IOException;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.spring.service.IService;
 import vip.eladmin.common.model.PageResult;
 import org.springframework.web.multipart.MultipartFile;
 

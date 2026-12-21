@@ -19,9 +19,9 @@ import ${package}.model.entity.${className};
 import ${package}.model.query.${className}QueryCriteria;
 import java.util.List;
 import java.io.IOException;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.spring.service.IService;
 import vip.eladmin.common.model.PageResult;
 
 /**

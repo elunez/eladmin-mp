@@ -17,7 +17,7 @@ package vip.eladmin.system.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -36,7 +36,7 @@ import vip.eladmin.system.model.entity.SysConfig;
 import vip.eladmin.system.model.query.SysConfigQueryCriteria;
 import vip.eladmin.system.model.resp.SysConfigExportVo;
 import vip.eladmin.system.service.SysConfigService;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -194,13 +194,13 @@ public class SysConfigServiceImpl extends ServiceImpl<SysConfigMapper, SysConfig
         if (ids == null || ids.isEmpty()) {
             return;
         }
-        List<SysConfig> targets = sysConfigMapper.selectBatchIds(ids);
+        List<SysConfig> targets = sysConfigMapper.selectByIds(ids);
         for (SysConfig target : targets) {
             if (Boolean.TRUE.equals(target.getBuiltIn())) {
                 throw new BadRequestException("系统内置参数 [" + target.getConfigKey() + "] 不允许删除");
             }
         }
-        sysConfigMapper.deleteBatchIds(ids);
+        sysConfigMapper.deleteByIds(ids);
         for (SysConfig target : targets) {
             if (StringUtils.isNotBlank(target.getConfigKey())) {
                 redisUtils.del(CacheKey.CONFIG_KEY + target.getConfigKey());

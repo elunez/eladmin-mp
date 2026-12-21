@@ -151,7 +151,7 @@ class AuthorizationServiceImplTest {
         Role employeeRole = role(201L, "普通员工", DataScopeEnum.DEPT, null);
 
         when(roleMapper.findByUserId(40L)).thenReturn(Collections.singletonList(addOnlyRole));
-        when(roleMapper.selectBatchIds(Collections.singleton(201L))).thenReturn(Collections.singletonList(employeeRole));
+        when(roleMapper.selectByIds(Collections.singleton(201L))).thenReturn(Collections.singletonList(employeeRole));
 
         User noRoleNewUser = user(null, "newbie", 2L, false);
         assertDoesNotThrow(() -> service.checkUserCreate(operator, noRoleNewUser));
@@ -173,7 +173,7 @@ class AuthorizationServiceImplTest {
         Role auditorRole = role(202L, "全公司审计", DataScopeEnum.ALL, null);
 
         when(roleMapper.findByUserId(50L)).thenReturn(Collections.singletonList(mgrRole));
-        when(roleMapper.selectBatchIds(Collections.singleton(201L))).thenReturn(Collections.singletonList(normalRole));
+        when(roleMapper.selectByIds(Collections.singleton(201L))).thenReturn(Collections.singletonList(normalRole));
 
         User auditor = user(60L, "auditor", 2L, false);
         when(roleMapper.findByUserId(60L)).thenReturn(Arrays.asList(normalRole, auditorRole));
@@ -202,7 +202,7 @@ class AuthorizationServiceImplTest {
                 service.checkUserUpdate(superAdmin, superAdmin, Collections.singletonList(superAdminRole), disableReq));
 
         User anotherAdmin = user(9L, "admin2", 2L, true);
-        when(roleMapper.selectBatchIds(Collections.singleton(2L))).thenReturn(Collections.singletonList(normalRole));
+        when(roleMapper.selectByIds(Collections.singleton(2L))).thenReturn(Collections.singletonList(normalRole));
         assertThrows(BadRequestException.class, () ->
                 service.checkUserAssignRoles(superAdmin, anotherAdmin,
                         Collections.singletonList(superAdminRole), Collections.singleton(2L)));

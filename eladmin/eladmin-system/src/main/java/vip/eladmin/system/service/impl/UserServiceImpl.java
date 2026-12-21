@@ -17,7 +17,7 @@ package vip.eladmin.system.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.common.api.ConfigApi;
@@ -58,8 +58,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletResponse;
-import javax.validation.constraints.NotBlank;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.NotBlank;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -334,7 +334,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)) {
             throw new BadRequestException("请选择需要删除的用户");
         }
-        List<User> targets = userMapper.selectBatchIds(ids);
+        List<User> targets = userMapper.selectByIds(ids);
         if (targets.size() != ids.size()) {
             throw new BadRequestException("所选用户不存在或已被删除");
         }
@@ -345,7 +345,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         for (User user : targets) {
             deletedSnapshots.put(user.getId(), user.getUsername());
         }
-        userMapper.deleteBatchIds(ids);
+        userMapper.deleteByIds(ids);
         userJobMapper.deleteByUserIds(ids);
         userRoleMapper.deleteByUserIds(ids);
         UserCacheManager.runAfterCommit(() -> {
@@ -406,7 +406,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)) {
             throw new BadRequestException("请选择需要重置密码的用户");
         }
-        List<User> users = userMapper.selectBatchIds(ids);
+        List<User> users = userMapper.selectByIds(ids);
         if (users.size() != ids.size()) {
             throw new BadRequestException("没有权限重置所选用户的密码");
         }

@@ -2,7 +2,7 @@
 
 English | [简体中文](README.md)
 
-ELADMIN uses Spring Boot 2.7.18, MyBatis-Plus, JWT, Spring Security and Redis with a separate [Vue front end](../eladmin-web/README.en.md). See the [project overview](../README.en.md) for the full stack and quick start.
+ELADMIN uses Spring Boot 4.1.4, MyBatis-Plus, JWT, Spring Security and Redis with a separate [Vue front end](../eladmin-web/README.en.md). See the [project overview](../README.en.md) for the full stack and quick start.
 
 - Source code: [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
 - [Developer documentation (Chinese)](https://eladmin.vip)
@@ -10,7 +10,7 @@ ELADMIN uses Spring Boot 2.7.18, MyBatis-Plus, JWT, Spring Security and Redis wi
 
 ## Local Development
 
-1. Install JDK 8, Maven, MySQL and Redis. Open [pom.xml](pom.xml) in your IDE.
+1. Install JDK 17+ (JDK 17 / 21 LTS recommended), Maven, MySQL and Redis. Open [pom.xml](pom.xml) in your IDE.
 2. Initialize MySQL with [eladmin.sql](../sql/eladmin.sql). If you enable Quartz clustering, also import [quartz.sql](../sql/quartz.sql).
 3. The `dev` profile is active by default. Configure MySQL and Redis in [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) and [application.yml](eladmin-server/src/main/resources/config/application.yml).
 4. Run [EladminApplication](eladmin-server/src/main/java/vip/eladmin/EladminApplication.java) in the `eladmin-server` module.

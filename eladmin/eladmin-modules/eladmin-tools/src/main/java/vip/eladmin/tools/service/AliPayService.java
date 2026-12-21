@@ -15,7 +15,7 @@
  */
 package vip.eladmin.tools.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.spring.service.IService;
 import vip.eladmin.tools.model.req.TradeDto;
 import vip.eladmin.tools.model.entity.AlipayConfig;
 

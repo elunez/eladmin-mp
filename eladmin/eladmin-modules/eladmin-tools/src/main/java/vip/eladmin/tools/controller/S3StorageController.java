@@ -16,8 +16,8 @@
 package vip.eladmin.tools.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.Log;
 import vip.eladmin.common.exception.BadRequestException;
@@ -35,7 +35,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
@@ -49,13 +49,13 @@ import java.util.Map;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/s3Storage")
-@Api(tags = "工具：S3协议云存储管理")
+@Tag(name = "工具：S3协议云存储管理")
 public class S3StorageController {
 
     private final AmzS3Config amzS3Config;
     private final S3StorageService s3StorageService;
 
-    @ApiOperation("导出数据")
+    @Operation(summary = "导出数据")
     @GetMapping(value = "/download")
     @PreAuthorize("@el.check('storage:list')")
     public void exportS3Storage(HttpServletResponse response, S3StorageQueryCriteria criteria) throws IOException {
@@ -63,7 +63,7 @@ public class S3StorageController {
     }
 
     @GetMapping
-    @ApiOperation("查询文件")
+    @Operation(summary = "查询文件")
     @PreAuthorize("@el.check('storage:list')")
     public ResponseEntity<PageResult<S3StorageVo>> queryS3Storage(S3StorageQueryCriteria criteria){
         Page<Object> page = new Page<>(criteria.getPage(), criteria.getSize());
@@ -71,14 +71,14 @@ public class S3StorageController {
     }
 
     @PostMapping
-    @ApiOperation("上传文件")
+    @Operation(summary = "上传文件")
     @PreAuthorize("@el.check('storage:add')")
     public ResponseEntity<S3StorageVo> uploadS3Storage(@RequestParam MultipartFile file){
         return new ResponseEntity<>(s3StorageService.upload(file), HttpStatus.OK);
     }
 
     @Log("下载文件")
-    @ApiOperation("下载文件")
+    @Operation(summary = "下载文件")
     @GetMapping(value = "/download/{id}")
     @PreAuthorize("@el.check('storage:list')")
     public ResponseEntity<Object> downloadS3Storage(@PathVariable Long id){
@@ -101,7 +101,7 @@ public class S3StorageController {
 
     @PutMapping
     @Log("修改文件")
-    @ApiOperation("修改文件")
+    @Operation(summary = "修改文件")
     @PreAuthorize("@el.check('storage:edit')")
     public ResponseEntity<Object> updateS3Storage(@Validated @RequestBody S3StorageUpdateReq resources){
         s3StorageService.update(resources);
@@ -110,7 +110,7 @@ public class S3StorageController {
 
     @Log("删除多个文件")
     @DeleteMapping
-    @ApiOperation("删除多个文件")
+    @Operation(summary = "删除多个文件")
     @PreAuthorize("@el.check('storage:del')")
     public ResponseEntity<Object> deleteAllS3Storage(@RequestBody List<Long> ids) {
         s3StorageService.deleteAll(ids);

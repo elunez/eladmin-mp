@@ -15,7 +15,7 @@
  */
 package vip.eladmin.quartz.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import java.sql.Timestamp;
 import java.util.List;
@@ -27,18 +27,18 @@ import java.util.List;
 @Data
 public class QuartzJobQueryCriteria {
 
-    @ApiModelProperty(value = "定时任务名称")
+    @Schema(description = "定时任务名称")
     private String jobName;
 
-    @ApiModelProperty(value = "是否成功")
+    @Schema(description = "是否成功")
     private Boolean isSuccess;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     private List<Timestamp> createTime;
 
-    @ApiModelProperty(value = "页码", example = "1")
+    @Schema(description = "页码", example = "1")
     private Integer page = 1;
 
-    @ApiModelProperty(value = "每页数据量", example = "10")
+    @Schema(description = "每页数据量", example = "10")
     private Integer size = 10;
 }

@@ -1,6 +1,6 @@
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
@@ -9,15 +9,15 @@ import lombok.Data;
 @Data
 public class UserNoticeQueryCriteria {
 
-    @ApiModelProperty(value = "类型：NOTICE / ANNOUNCEMENT")
+    @Schema(description = "类型：NOTICE / ANNOUNCEMENT")
     private String type;
 
-    @ApiModelProperty(value = "已读状态：true 已读 / false 未读")
+    @Schema(description = "已读状态：true 已读 / false 未读")
     private Boolean read;
 
-    @ApiModelProperty(value = "页码", example = "1")
+    @Schema(description = "页码", example = "1")
     private Integer page = 1;
 
-    @ApiModelProperty(value = "每页数据量", example = "10")
+    @Schema(description = "每页数据量", example = "10")
     private Integer size = 10;
 }

@@ -15,22 +15,22 @@
  */
 package vip.eladmin.system.model.entity;
 
-import com.alibaba.fastjson2.annotation.JSONField;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.base.BaseEntity;
 import vip.eladmin.common.constant.ElConstant;
 import vip.eladmin.common.enums.DataScopeEnum;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Pattern;
-import javax.validation.groups.Default;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.groups.Default;
 import java.io.Serializable;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -47,60 +47,60 @@ public class Role extends BaseEntity implements Serializable {
 
     @NotNull(groups = {Update.class})
     @TableId(value="role_id", type = IdType.AUTO)
-    @ApiModelProperty(value = "ID", hidden = true)
+    @Schema(description = "ID", hidden = true)
     private Long id;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "用户", hidden = true)
+    @Schema(description = "用户", hidden = true)
     private Set<User> users;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "菜单")
+    @Schema(description = "菜单")
     private Set<Menu> menus;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "菜单ID集合（用于一站式编辑提交与回显）")
+    @Schema(description = "菜单ID集合（用于一站式编辑提交与回显）")
     private Set<Long> menuIds;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "已分配菜单数量（列表展示用）", hidden = true)
+    @Schema(description = "已分配菜单数量（列表展示用）", hidden = true)
     private Integer menuCount;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "已关联用户数量（列表展示用）", hidden = true)
+    @Schema(description = "已关联用户数量（列表展示用）", hidden = true)
     private Integer userCount;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "自定义数据权限部门ID集合（CUSTOM 时生效）")
+    @Schema(description = "自定义数据权限部门ID集合（CUSTOM 时生效）")
     private Set<Long> deptIds;
 
-    @JSONField(serialize = false, deserialize = false)
-    @TableField(value = "assignable_role_ids", updateStrategy = FieldStrategy.IGNORED)
-    @ApiModelProperty(value = "可分配目标角色ID持久化字段（逗号分隔）", hidden = true)
+    @JsonIgnore
+    @TableField(value = "assignable_role_ids", updateStrategy = FieldStrategy.ALWAYS)
+    @Schema(description = "可分配目标角色ID持久化字段（逗号分隔）", hidden = true)
     private String assignableRoleIdsRaw;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "可分配目标角色ID白名单")
+    @Schema(description = "可分配目标角色ID白名单")
     private Set<Long> assignableRoleIds;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "可分配目标角色名称摘要（列表展示用）", hidden = true)
+    @Schema(description = "可分配目标角色名称摘要（列表展示用）", hidden = true)
     private List<String> assignableRoleNames;
 
     @NotBlank
-    @ApiModelProperty(value = "名称", hidden = true)
+    @Schema(description = "名称", hidden = true)
     private String name;
 
     @NotBlank(groups = {Default.class, Update.class}, message = "角色编码不能为空")
     @Pattern(regexp = "[A-Za-z][A-Za-z0-9_-]{0,63}", groups = {Default.class, Update.class},
             message = "角色编码须以字母开头，最多 64 位，可包含字母、数字、下划线和连字符")
-    @ApiModelProperty(value = "角色编码")
+    @Schema(description = "角色编码")
     private String code;
 
-    @ApiModelProperty(value = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
+    @Schema(description = "数据范围：ALL/DEPT_AND_CHILD/DEPT/CUSTOM/SELF")
     private String dataScope = DataScopeEnum.DEPT.getCode();
 
-    @ApiModelProperty(value = "描述")
+    @Schema(description = "描述")
     private String description;
 
     /**

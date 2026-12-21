@@ -731,7 +731,7 @@ public class AuthorizationServiceImpl implements AuthorizationService, DataScope
         if (roleIds.stream().anyMatch(Objects::isNull)) {
             throw new BadRequestException("请选择有效的用户角色");
         }
-        List<Role> existingRoles = roleMapper.selectBatchIds(roleIds);
+        List<Role> existingRoles = roleMapper.selectByIds(roleIds);
         if (existingRoles == null || existingRoles.size() != roleIds.size()) {
             throw new BadRequestException("所选角色不存在或已被删除");
         }

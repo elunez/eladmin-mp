@@ -171,7 +171,7 @@ class LocalStorageServiceImplTest {
         LocalStorage inside = new LocalStorage("demo", "png", "图片", "image/png", 10L, "图片/" + insideFile.getFileName());
         inside.setId(1L);
 
-        when(localStorageMapper.selectBatchIds(Collections.singletonList(1L)))
+        when(localStorageMapper.selectByIds(Collections.singletonList(1L)))
                 .thenReturn(Collections.singletonList(inside));
         when(localStorageMapper.deleteById(1L)).thenReturn(1);
 
@@ -183,7 +183,7 @@ class LocalStorageServiceImplTest {
         try {
             LocalStorage outside = new LocalStorage("bad", "txt", "文档", "text/plain", 10L, "../" + outsideFile.getFileName());
             outside.setId(2L);
-            when(localStorageMapper.selectBatchIds(Collections.singletonList(2L)))
+            when(localStorageMapper.selectByIds(Collections.singletonList(2L)))
                     .thenReturn(Collections.singletonList(outside));
 
             assertThrows(BadRequestException.class, () -> service.deleteAll(new Long[]{2L}));

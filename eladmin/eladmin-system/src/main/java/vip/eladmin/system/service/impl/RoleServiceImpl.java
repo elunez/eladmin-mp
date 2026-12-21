@@ -18,7 +18,7 @@ package vip.eladmin.system.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.exception.EntityExistException;
@@ -46,7 +46,7 @@ import vip.eladmin.common.utils.StringUtils;
 import vip.eladmin.common.enums.DataScopeEnum;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -244,7 +244,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Set<Long> ids) {
-        List<Role> toDelete = roleMapper.selectBatchIds(ids);
+        List<Role> toDelete = roleMapper.selectByIds(ids);
         if (CollUtil.isNotEmpty(toDelete)) {
             for (Role role : toDelete) {
                 if (role != null && Role.isSuperAdminCode(role.getCode())) {
@@ -385,7 +385,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
      */
     @Override
     public void verification(Set<Long> ids) {
-        List<Role> roles = roleMapper.selectBatchIds(ids);
+        List<Role> roles = roleMapper.selectByIds(ids);
         if (CollUtil.isNotEmpty(roles)) {
             for (Role role : roles) {
                 if (role != null && Role.isSuperAdminCode(role.getCode())) {
@@ -561,7 +561,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
             throw new BadRequestException("自定义数据权限必须至少选择一个有效部门");
         }
         Set<Long> cleanDeptIds = new LinkedHashSet<>(deptIds);
-        List<Dept> existingDepts = deptMapper.selectBatchIds(cleanDeptIds);
+        List<Dept> existingDepts = deptMapper.selectByIds(cleanDeptIds);
         if (existingDepts == null || existingDepts.size() != cleanDeptIds.size()) {
             throw new BadRequestException("自定义数据权限包含不存在的部门");
         }
@@ -602,7 +602,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
             throw new BadRequestException("可分配角色白名单包含无效的角色ID");
         }
         Set<Long> cleanIds = new LinkedHashSet<>(assignableRoleIds);
-        List<Role> existingRoles = roleMapper.selectBatchIds(cleanIds);
+        List<Role> existingRoles = roleMapper.selectByIds(cleanIds);
         if (existingRoles == null || existingRoles.size() != cleanIds.size()) {
             throw new BadRequestException("可分配角色白名单包含不存在的角色");
         }

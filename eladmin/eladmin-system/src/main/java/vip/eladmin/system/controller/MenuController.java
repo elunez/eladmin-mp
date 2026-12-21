@@ -16,8 +16,8 @@
 package vip.eladmin.system.controller;
 
 import cn.hutool.core.collection.CollectionUtil;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.Log;
 import vip.eladmin.system.model.entity.Menu;
@@ -34,7 +34,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
  */
 @RestController
 @RequiredArgsConstructor
-@Api(tags = "系统：菜单管理")
+@Tag(name = "系统：菜单管理")
 @RequestMapping("/api/menus")
 public class MenuController {
 
@@ -52,7 +52,7 @@ public class MenuController {
     private final AuthorizationService authorizationService;
     private static final String ENTITY_NAME = "菜单";
 
-    @ApiOperation("导出菜单数据")
+    @Operation(summary = "导出菜单数据")
     @GetMapping(value = "/download")
     @PreAuthorize("@el.check('menu:list')")
     public void exportMenu(HttpServletResponse response, MenuQueryCriteria criteria) throws Exception {
@@ -60,14 +60,14 @@ public class MenuController {
     }
 
     @GetMapping(value = "/build")
-    @ApiOperation("获取前端所需菜单")
+    @Operation(summary = "获取前端所需菜单")
     public ResponseEntity<List<MenuVo>> buildMenus(){
         List<Menu> menuList = menuService.findByUser(SecurityUtils.getCurrentUserId());
         List<Menu> menus = menuService.buildTree(menuList);
         return new ResponseEntity<>(menuService.buildMenus(menus),HttpStatus.OK);
     }
 
-    @ApiOperation("返回全部菜单树")
+    @Operation(summary = "返回全部菜单树")
     @GetMapping(value = "/tree")
     @PreAuthorize("@el.check('menu:list','roles:list')")
     public ResponseEntity<List<Menu>> queryMenuTree() throws Exception {
@@ -75,14 +75,14 @@ public class MenuController {
         return new ResponseEntity<>(menuService.buildTree(menus), HttpStatus.OK);
     }
 
-    @ApiOperation("返回全部的菜单")
+    @Operation(summary = "返回全部的菜单")
     @GetMapping(value = "/lazy")
     @PreAuthorize("@el.check('menu:list','roles:list')")
     public ResponseEntity<List<Menu>> queryAllMenu(@RequestParam Long pid){
         return new ResponseEntity<>(menuService.getMenus(pid),HttpStatus.OK);
     }
 
-    @ApiOperation("根据菜单ID返回所有子节点ID，包含自身ID")
+    @Operation(summary = "根据菜单ID返回所有子节点ID，包含自身ID")
     @GetMapping(value = "/child")
     @PreAuthorize("@el.check('menu:list','roles:list')")
     public ResponseEntity<Object> childMenu(@RequestParam Long id){
@@ -98,7 +98,7 @@ public class MenuController {
     }
 
     @GetMapping
-    @ApiOperation("查询菜单")
+    @Operation(summary = "查询菜单")
     @PreAuthorize("@el.check('menu:list')")
     public ResponseEntity<PageResult<Menu>> queryMenu(MenuQueryCriteria criteria) throws Exception {
         List<Menu> menuList = menuService.queryAll(criteria, false);
@@ -108,7 +108,7 @@ public class MenuController {
         return new ResponseEntity<>(PageUtil.toPage(menuService.buildTree(menuList)), HttpStatus.OK);
     }
 
-    @ApiOperation("查询菜单:根据ID获取同级与上级数据")
+    @Operation(summary = "查询菜单:根据ID获取同级与上级数据")
     @PostMapping("/superior")
     @PreAuthorize("@el.check('menu:list')")
     public ResponseEntity<List<Menu>> getMenuSuperior(@RequestBody List<Long> ids) {
@@ -132,7 +132,7 @@ public class MenuController {
     }
 
     @Log("新增菜单")
-    @ApiOperation("新增菜单（仅超级管理员维护）")
+    @Operation(summary = "新增菜单（仅超级管理员维护）")
     @PostMapping
     @PreAuthorize("@el.check('menu:add')")
     public ResponseEntity<Object> createMenu(@Validated @RequestBody Menu resources){
@@ -145,7 +145,7 @@ public class MenuController {
     }
 
     @Log("修改菜单")
-    @ApiOperation("修改菜单（仅超级管理员维护）")
+    @Operation(summary = "修改菜单（仅超级管理员维护）")
     @PutMapping
     @PreAuthorize("@el.check('menu:edit')")
     public ResponseEntity<Object> updateMenu(@Validated(Menu.Update.class) @RequestBody Menu resources){
@@ -155,7 +155,7 @@ public class MenuController {
     }
 
     @Log("删除菜单")
-    @ApiOperation("删除菜单（仅超级管理员维护）")
+    @Operation(summary = "删除菜单（仅超级管理员维护）")
     @DeleteMapping
     @PreAuthorize("@el.check('menu:del')")
     public ResponseEntity<Object> deleteMenu(@RequestBody Set<Long> ids){

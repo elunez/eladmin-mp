@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import java.sql.Timestamp;
 import java.util.List;
@@ -29,18 +29,18 @@ import java.util.List;
 @Data
 public class SysConfigQueryCriteria {
 
-    @ApiModelProperty(value = "模糊搜索（参数名称/键名/备注）")
+    @Schema(description = "模糊搜索（参数名称/键名/备注）")
     private String blurry;
 
-    @ApiModelProperty(value = "是否系统内置")
+    @Schema(description = "是否系统内置")
     private Boolean builtIn;
 
-    @ApiModelProperty(value = "创建时间区间")
+    @Schema(description = "创建时间区间")
     private List<Timestamp> createTime;
 
-    @ApiModelProperty(value = "页码", example = "1")
+    @Schema(description = "页码", example = "1")
     private Integer page = 1;
 
-    @ApiModelProperty(value = "每页数据量", example = "10")
+    @Schema(description = "每页数据量", example = "10")
     private Integer size = 10;
 }

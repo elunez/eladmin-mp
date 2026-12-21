@@ -18,7 +18,7 @@ package vip.eladmin.system.service.impl;
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.exception.EntityExistException;
@@ -38,7 +38,7 @@ import vip.eladmin.system.mapper.DictMapper;
 import vip.eladmin.system.service.DictService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -109,12 +109,12 @@ public class DictServiceImpl extends ServiceImpl<DictMapper, Dict> implements Di
             return;
         }
         // 清理缓存
-        List<Dict> dicts = dictMapper.selectBatchIds(ids);
+        List<Dict> dicts = dictMapper.selectByIds(ids);
         for (Dict dict : dicts) {
             delCaches(dict);
         }
         // 删除字典
-        dictMapper.deleteBatchIds(ids);
+        dictMapper.deleteByIds(ids);
         // 删除字典详情
         dictDetailMapper.deleteByDictBatchIds(ids);
     }
