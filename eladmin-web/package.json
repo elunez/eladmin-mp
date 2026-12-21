@@ -1,6 +1,6 @@
 {
   "name": "eladmin-web",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "ELADMIN-MP 前端源码 (Vue 3 + Vite + Element Plus)",
   "author": "Zheng Jie",
   "license": "Apache-2.0",
