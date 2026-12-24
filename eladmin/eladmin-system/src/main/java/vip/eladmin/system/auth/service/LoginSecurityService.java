@@ -241,7 +241,10 @@ public class LoginSecurityService {
 
     private BasicAccount resolveBasicAccount(String trimmedUsername) {
         User user = userMapper.findBasicByUsername(trimmedUsername);
-        if (user == null || user.getId() == null) {
+        if (user == null || user.getId() == null || StringUtils.isBlank(user.getUsername())) {
+            return null;
+        }
+        if (!normalizeUsername(user.getUsername()).equals(normalizeUsername(trimmedUsername))) {
             return null;
         }
         return new BasicAccount(user.getId(), user.getUsername());

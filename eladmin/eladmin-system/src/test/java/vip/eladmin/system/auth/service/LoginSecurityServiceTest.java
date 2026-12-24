@@ -151,6 +151,24 @@ class LoginSecurityServiceTest {
     }
 
     @Test
+    void isLockedAndUnlockDoNotMapAccentAliasToCanonicalAccount() {
+        when(configApi.getInt(eq(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT), anyInt())).thenReturn(5);
+        String alias = "\u00e1dm\u00edn";
+        String aliasHash = LoginSecurityService.accountHash(alias);
+        when(redisUtils.scan(CacheKey.LOGIN_SOURCE_LOCK + aliasHash + ":*")).thenReturn(Collections.emptyList());
+        when(redisUtils.scan(CacheKey.LOGIN_SOURCE_FAIL_COUNT + aliasHash + ":*")).thenReturn(Collections.emptyList());
+        when(redisUtils.getExpire(CacheKey.LOGIN_LOCK + alias)).thenReturn(-2L);
+        User canonical = new User();
+        canonical.setId(1L);
+        canonical.setUsername("admin");
+        when(userMapper.findBasicByUsername(alias)).thenReturn(canonical);
+
+        assertFalse(service.isLocked(alias));
+        assertThrows(BadRequestException.class, () -> service.unlock(alias));
+        verify(redisUtils, never()).del(any(String[].class));
+    }
+
+    @Test
     void checkCodeRateLimitUsesConfiguredThresholdAndSupportsDisabling() {
         assertEquals(120, loginProperties.getRateLimit().getCodeCount());
         loginProperties.getRateLimit().setCodeCount(2);
