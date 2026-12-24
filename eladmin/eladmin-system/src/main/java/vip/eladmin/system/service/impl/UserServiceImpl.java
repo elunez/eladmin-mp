@@ -17,7 +17,7 @@ package vip.eladmin.system.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import vip.eladmin.common.api.ConfigApi;
@@ -58,8 +58,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletResponse;
-import javax.validation.constraints.NotBlank;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.constraints.NotBlank;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -337,7 +337,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)) {
             throw new BadRequestException("请选择需要删除的用户");
         }
-        List<User> targets = userMapper.selectBatchIds(ids);
+        List<User> targets = userMapper.selectByIds(ids);
         if (targets.size() != ids.size()) {
             throw new BadRequestException("所选用户不存在或已被删除");
         }
@@ -348,7 +348,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         for (User user : targets) {
             deletedSnapshots.put(user.getId(), user.getUsername());
         }
-        userMapper.deleteBatchIds(ids);
+        userMapper.deleteByIds(ids);
         userJobMapper.deleteByUserIds(ids);
         userRoleMapper.deleteByUserIds(ids);
         UserCacheManager.runAfterCommit(() -> {
@@ -393,12 +393,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updatePass(String username, String pass) {
+        // 轻量查询账号 ID 与规范用户名，仅拉取标识字段
         User basicUser = userMapper.findBasicByUsername(username);
         Long userId = basicUser == null ? null : basicUser.getId();
         String canonicalUsername = (basicUser != null && StringUtils.isNotBlank(basicUser.getUsername()))
                 ? basicUser.getUsername()
                 : username;
         userMapper.updatePass(canonicalUsername, pass, new Date());
+        // 事务提交后再推进授权版本、清缓存并踢出在线会话，避免提交前并发读将旧密码回填到新版本
         UserCacheManager.runAfterCommit(() -> {
             if (userId != null) {
                 userCacheManager.advanceAuthorizationRevision(userId);
@@ -425,7 +427,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (ids == null || ids.isEmpty() || ids.stream().anyMatch(Objects::isNull)) {
             throw new BadRequestException("请选择需要重置密码的用户");
         }
-        List<User> users = userMapper.selectBatchIds(ids);
+        List<User> users = userMapper.selectByIds(ids);
         if (users.size() != ids.size()) {
             throw new BadRequestException("没有权限重置所选用户的密码");
         }
@@ -445,6 +447,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             resetSnapshots.put(user.getId(), user.getUsername());
             result.add(new PasswordResetResult(user.getUsername(), password));
         }
+        // 事务提交后再失效旧版本缓存与在线会话，避免并发回填旧密码或回滚导致状态偏离
         UserCacheManager.runAfterCommit(() -> {
             for (Map.Entry<Long, String> entry : resetSnapshots.entrySet()) {
                 Long resetUserId = entry.getKey();

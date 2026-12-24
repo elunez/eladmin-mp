@@ -23,12 +23,11 @@ import vip.eladmin.common.model.DataScopeContextHolder;
 import vip.eladmin.common.api.DataScopeProvider;
 import net.sf.jsqlparser.expression.Expression;
 import net.sf.jsqlparser.expression.LongValue;
-import net.sf.jsqlparser.expression.Parenthesis;
 import net.sf.jsqlparser.expression.StringValue;
 import net.sf.jsqlparser.expression.operators.conditional.OrExpression;
 import net.sf.jsqlparser.expression.operators.relational.EqualsTo;
-import net.sf.jsqlparser.expression.operators.relational.ExpressionList;
 import net.sf.jsqlparser.expression.operators.relational.InExpression;
+import net.sf.jsqlparser.expression.operators.relational.ParenthesedExpressionList;
 import net.sf.jsqlparser.schema.Column;
 import net.sf.jsqlparser.schema.Table;
 import org.springframework.beans.factory.ObjectProvider;
@@ -132,7 +131,7 @@ public class ElDataPermissionHandler implements MultiDataPermissionHandler {
             List<Expression> deptValues = scope.getDeptIds().stream()
                     .map(LongValue::new)
                     .collect(Collectors.toList());
-            deptExpr = new InExpression(deptColumn, new ExpressionList(deptValues));
+            deptExpr = new InExpression(deptColumn, new ParenthesedExpressionList<>(deptValues));
         }
 
         Expression selfExpr = null;
@@ -148,7 +147,7 @@ public class ElDataPermissionHandler implements MultiDataPermissionHandler {
         }
 
         if (deptExpr != null && selfExpr != null) {
-            return new Parenthesis(new OrExpression(deptExpr, selfExpr));
+            return new ParenthesedExpressionList<>(new OrExpression(deptExpr, selfExpr));
         }
         if (deptExpr != null) {
             return deptExpr;

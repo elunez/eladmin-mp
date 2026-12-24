@@ -15,7 +15,7 @@
  */
 package vip.eladmin.system.model.query;
 
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import java.sql.Timestamp;
 import java.util.List;
@@ -27,24 +27,24 @@ import java.util.List;
 @Data
 public class DeptQueryCriteria {
 
-    @ApiModelProperty(value = "部门id集合")
+    @Schema(description = "部门id集合")
     private List<Long> ids;
 
-    @ApiModelProperty(value = "查询场景对应的操作权限码（如 user:list/user:add/user:edit/dept:list）")
+    @Schema(description = "查询场景对应的操作权限码（如 user:list/user:add/user:edit/dept:list）")
     private String permission;
 
-    @ApiModelProperty(value = "部门名称")
+    @Schema(description = "部门名称")
     private String name;
 
-    @ApiModelProperty(value = "是否启用")
+    @Schema(description = "是否启用")
     private Boolean enabled;
 
-    @ApiModelProperty(value = "上级部门")
+    @Schema(description = "上级部门")
     private Long pid;
 
-    @ApiModelProperty(value = "PID为空查询")
+    @Schema(description = "PID为空查询")
     private Boolean pidIsNull;
 
-    @ApiModelProperty(value = "创建时间")
+    @Schema(description = "创建时间")
     private List<Timestamp> createTime;
 }

@@ -18,17 +18,17 @@ package vip.eladmin.system.model.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.base.BaseEntity;
-import javax.validation.constraints.Max;
-import javax.validation.constraints.Min;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Pattern;
-import javax.validation.constraints.Size;
-import javax.validation.groups.Default;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.Default;
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -45,36 +45,36 @@ public class SysConfig extends BaseEntity implements Serializable {
 
     @NotNull(groups = Update.class, message = "参数 ID 不能为空")
     @TableId(value = "config_id", type = IdType.AUTO)
-    @ApiModelProperty(value = "参数 ID", hidden = true)
+    @Schema(description = "参数 ID", hidden = true)
     private Long id;
 
     @NotBlank(message = "参数名称不能为空")
     @Size(max = 120, message = "参数名称长度不能超过 120 个字符")
-    @ApiModelProperty(value = "参数名称")
+    @Schema(description = "参数名称")
     private String name;
 
     @NotBlank(message = "参数键名不能为空")
     @Pattern(regexp = "^[A-Za-z][A-Za-z0-9._-]{0,119}$", groups = {Default.class, Update.class},
             message = "参数键名须以字母开头，最多 120 位，可包含字母、数字、点、下划线和连字符")
-    @ApiModelProperty(value = "参数键名", example = "sys.user.initPassword")
+    @Schema(description = "参数键名", example = "sys.user.initPassword")
     private String configKey;
 
     @NotNull(message = "参数键值不能为空")
     @Size(max = 1000, message = "参数键值长度不能超过 1000 个字符")
-    @ApiModelProperty(value = "参数键值")
+    @Schema(description = "参数键值")
     private String configValue = "";
 
     @NotNull(message = "是否系统内置不能为空")
-    @ApiModelProperty(value = "是否系统内置")
+    @Schema(description = "是否系统内置")
     private Boolean builtIn = Boolean.FALSE;
 
     @Min(value = 0, message = "排序不能小于 0")
     @Max(value = 999, message = "排序不能大于 999")
-    @ApiModelProperty(value = "排序")
+    @Schema(description = "排序")
     private Integer configSort = 99;
 
     @Size(max = 500, message = "备注长度不能超过 500 个字符")
-    @ApiModelProperty(value = "备注")
+    @Schema(description = "备注")
     private String remark;
 
     @Override

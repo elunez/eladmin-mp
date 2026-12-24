@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -25,35 +25,35 @@ public class SysLoginLog implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @TableId(value = "login_log_id", type = IdType.AUTO)
-    @ApiModelProperty(value = "ID")
+    @Schema(description = "ID")
     private Long id;
 
-    @ApiModelProperty(value = "用户名")
+    @Schema(description = "用户名")
     private String username;
 
-    @ApiModelProperty(value = "登录状态（true 成功，false 失败）")
+    @Schema(description = "登录状态（true 成功，false 失败）")
     private Boolean status;
 
-    @ApiModelProperty(value = "提示消息")
+    @Schema(description = "提示消息")
     private String msg;
 
-    @ApiModelProperty(value = "登录 IP")
+    @Schema(description = "登录 IP")
     private String requestIp;
 
-    @ApiModelProperty(value = "登录地点")
+    @Schema(description = "登录地点")
     private String address;
 
-    @ApiModelProperty(value = "浏览器")
+    @Schema(description = "浏览器")
     private String browser;
 
-    @ApiModelProperty(value = "操作系统")
+    @Schema(description = "操作系统")
     private String os;
 
-    @ApiModelProperty(value = "登录时间")
+    @Schema(description = "登录时间")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd HH:mm:ss")
     private Timestamp createTime;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "该账号当前是否处于临时锁定状态")
+    @Schema(description = "该账号当前是否处于临时锁定状态")
     private Boolean locked;
 }

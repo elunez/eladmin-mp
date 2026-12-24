@@ -339,7 +339,7 @@ class UserServiceImplSecurityTest {
         User target = new User();
         target.setId(2L);
         target.setUsername("test");
-        when(userMapper.selectBatchIds(Collections.singleton(2L))).thenReturn(Collections.singletonList(target));
+        when(userMapper.selectByIds(Collections.singleton(2L))).thenReturn(Collections.singletonList(target));
         when(passwordEncoder.encode(anyString())).thenReturn("encoded-random");
         when(userMapper.resetPwd(eq(2L), eq("encoded-random"), any(Date.class))).thenReturn(1);
 

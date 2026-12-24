@@ -15,8 +15,8 @@
  */
 package vip.eladmin.tools.controller;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.Log;
 import vip.eladmin.common.exception.BadRequestException;
@@ -36,28 +36,28 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("api/email")
-@Api(tags = "工具：邮件管理")
+@Tag(name = "工具：邮件管理")
 @PreAuthorize("@el.check('email:manage')")
 public class EmailController {
 
     private final EmailService emailService;
 
     @GetMapping
-    @ApiOperation("查询邮件配置")
+    @Operation(summary = "查询邮件配置")
     public ResponseEntity<EmailConfigForm> queryEmailConfig() {
         return ResponseEntity.ok(EmailConfigForm.from(emailService.find()));
     }
 
     @Log("配置邮件")
     @PutMapping
-    @ApiOperation("配置邮件")
+    @Operation(summary = "配置邮件")
     public ResponseEntity<Object> updateEmailConfig(@Validated @RequestBody EmailConfigForm form) {
         throw new BadRequestException("演示环境不允许保存邮件配置");
     }
 
     @Log("发送邮件")
     @PostMapping
-    @ApiOperation("发送邮件")
+    @Operation(summary = "发送邮件")
     public ResponseEntity<Object> sendEmail(@Validated @RequestBody EmailDto emailDto){
         throw new BadRequestException("演示环境不允许发送测试邮件");
     }

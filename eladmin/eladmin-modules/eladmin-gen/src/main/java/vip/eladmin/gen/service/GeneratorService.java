@@ -16,14 +16,14 @@
 package vip.eladmin.gen.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.spring.service.IService;
 import vip.eladmin.gen.model.dto.PreviewFileDto;
 import vip.eladmin.gen.model.entity.GenConfig;
 import vip.eladmin.gen.model.entity.ColumnInfo;
 import vip.eladmin.gen.model.dto.TableInfo;
 import vip.eladmin.common.model.PageResult;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 
 /**

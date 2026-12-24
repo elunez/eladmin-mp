@@ -20,7 +20,7 @@ import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.utils.ExcelUtil;
 import lombok.RequiredArgsConstructor;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import ${package}.service.${className}Service;
 import ${package}.model.query.${className}QueryCriteria;
 import ${package}.mapper.${className}Mapper;
@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vip.eladmin.common.utils.PageUtil;
 import java.util.List;
 import java.io.IOException;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import vip.eladmin.common.model.PageResult;
 
 /**
@@ -73,7 +73,7 @@ public class ${className}ServiceImpl extends ServiceImpl<${className}Mapper, ${c
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteAll(List<${pkColumnType}> ids) {
-        ${changeClassName}Mapper.deleteBatchIds(ids);
+        ${changeClassName}Mapper.deleteByIds(ids);
     }
 
     @Override

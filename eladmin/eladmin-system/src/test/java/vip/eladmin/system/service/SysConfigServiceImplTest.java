@@ -139,16 +139,16 @@ class SysConfigServiceImplTest {
     @Test
     void deleteRejectsBuiltInAndClearsCustomCache() {
         SysConfig builtIn = buildConfig(1L, "内置", "sys.user.initPassword", "123456", true, null);
-        when(sysConfigMapper.selectBatchIds(Collections.singleton(1L))).thenReturn(Collections.singletonList(builtIn));
+        when(sysConfigMapper.selectByIds(Collections.singleton(1L))).thenReturn(Collections.singletonList(builtIn));
         assertThrows(BadRequestException.class, () -> service.delete(Collections.singleton(1L)));
-        verify(sysConfigMapper, never()).deleteBatchIds(any());
+        verify(sysConfigMapper, never()).deleteByIds(any());
 
         SysConfig custom = buildConfig(5L, "自定义", "biz.switch", "on", false, null);
         Set<Long> ids = new HashSet<>(Collections.singletonList(5L));
-        when(sysConfigMapper.selectBatchIds(ids)).thenReturn(Collections.singletonList(custom));
+        when(sysConfigMapper.selectByIds(ids)).thenReturn(Collections.singletonList(custom));
         service.delete(ids);
 
-        verify(sysConfigMapper).deleteBatchIds(ids);
+        verify(sysConfigMapper).deleteByIds(ids);
         verify(redisUtils).del(CacheKey.CONFIG_KEY + "biz.switch");
     }
 
