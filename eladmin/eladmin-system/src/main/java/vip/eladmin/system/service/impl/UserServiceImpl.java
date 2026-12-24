@@ -257,6 +257,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         Long userId = user.getId();
         String currentUsername = user.getUsername();
         UserCacheManager.runAfterCommit(() -> {
+            if (shouldKickOut) {
+                userCacheManager.advanceAuthorizationRevision(userId);
+            }
             delCaches(userId, currentUsername);
             if (usernameChanged) {
                 flushCache(previousUsername);
@@ -382,7 +385,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     /**
-     * 更新指定用户密码并刷新登录缓存
+     * 更新指定用户密码，并在事务提交后推进授权版本、清理缓存并强制下线既有在线会话
      *
      * @param username 用户名
      * @param pass     加密后的新密码
@@ -390,12 +393,30 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updatePass(String username, String pass) {
-        userMapper.updatePass(username, pass, new Date());
-        flushCache(username);
+        // 轻量查询账号 ID 与规范用户名，仅拉取标识字段
+        User basicUser = userMapper.findBasicByUsername(username);
+        Long userId = basicUser == null ? null : basicUser.getId();
+        String canonicalUsername = (basicUser != null && StringUtils.isNotBlank(basicUser.getUsername()))
+                ? basicUser.getUsername()
+                : username;
+        userMapper.updatePass(canonicalUsername, pass, new Date());
+        // 事务提交后再推进授权版本、清缓存并踢出在线会话，避免提交前并发读将旧密码回填到新版本
+        UserCacheManager.runAfterCommit(() -> {
+            if (userId != null) {
+                userCacheManager.advanceAuthorizationRevision(userId);
+                delCaches(userId, canonicalUsername);
+            } else {
+                flushCache(canonicalUsername);
+            }
+            if (!Objects.equals(username, canonicalUsername)) {
+                flushCache(username);
+            }
+            onlineUserService.kickOutForUsername(canonicalUsername);
+        });
     }
 
     /**
-     * 批量重置目标用户密码为高强度随机密码，清理缓存、强制下线并返回各账号的一次性明文新密码
+     * 批量重置目标用户密码为高强度随机密码，事务提交后推进授权版本、清理缓存、强制下线并返回各账号的一次性明文新密码
      *
      * @param ids 待重置密码的用户 ID 集合
      * @return 各账号重置结果列表
@@ -415,6 +436,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         Date resetTime = new Date();
         List<PasswordResetResult> result = new ArrayList<>(users.size());
+        Map<Long, String> resetSnapshots = new LinkedHashMap<>(users.size());
         for (User user : users) {
             byte[] random = new byte[18];
             PASSWORD_RANDOM.nextBytes(random);
@@ -422,11 +444,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             if (userMapper.resetPwd(user.getId(), passwordEncoder.encode(password), resetTime) != 1) {
                 throw new BadRequestException("用户状态已变更，请刷新后重试");
             }
+            resetSnapshots.put(user.getId(), user.getUsername());
             result.add(new PasswordResetResult(user.getUsername(), password));
         }
-        users.forEach(user -> {
-            delCaches(user.getId(), user.getUsername());
-            onlineUserService.kickOutForUsername(user.getUsername());
+        // 事务提交后再失效旧版本缓存与在线会话，避免并发回填旧密码或回滚导致状态偏离
+        UserCacheManager.runAfterCommit(() -> {
+            for (Map.Entry<Long, String> entry : resetSnapshots.entrySet()) {
+                Long resetUserId = entry.getKey();
+                String resetUsername = entry.getValue();
+                userCacheManager.advanceAuthorizationRevision(resetUserId);
+                delCaches(resetUserId, resetUsername);
+                onlineUserService.kickOutForUsername(resetUsername);
+            }
         });
         return result;
     }
@@ -820,6 +849,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             }
         });
         if (!Boolean.TRUE.equals(enabled)) {
+            userCacheManager.advanceAuthorizationRevision(existing.getId());
             onlineUserService.kickOutForUsername(existing.getUsername());
         }
         delCaches(existing.getId(), existing.getUsername());

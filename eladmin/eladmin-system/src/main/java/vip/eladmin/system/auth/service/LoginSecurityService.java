@@ -135,7 +135,13 @@ public class LoginSecurityService {
 
     private BasicAccount resolveBasicAccount(String trimmedUsername) {
         User user = userMapper.findBasicByUsername(trimmedUsername);
-        if (user == null || user.getId() == null) {
+        if (user == null || user.getId() == null || StringUtils.isBlank(user.getUsername())) {
+            return null;
+        }
+        // 拒绝仅凭数据库重音/全角不敏感排序规则匹配到的别名，防止锁定校验与解锁误映射到规范账号
+        String normalizedRequest = UserCacheManager.normalizeUsernameKey(trimmedUsername);
+        if (normalizedRequest == null
+                || !normalizedRequest.equals(UserCacheManager.normalizeUsernameKey(user.getUsername()))) {
             return null;
         }
         return new BasicAccount(user.getId(), user.getUsername());

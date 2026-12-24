@@ -133,4 +133,19 @@ class LoginSecurityServiceTest {
         verify(redisUtils).del(CacheKey.LOGIN_FAIL_COUNT_BY_ID + "4", CacheKey.LOGIN_LOCK_BY_ID + "4",
                 CacheKey.LOGIN_FAIL_COUNT + "test", CacheKey.LOGIN_LOCK + "test");
     }
+
+    @Test
+    void checkIsLockedAndUnlockIgnoreAccentAliasCollision() {
+        when(configApi.getInt(eq(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT), anyInt())).thenReturn(5);
+        String alias = "\u00e1dm\u00edn";
+        User canonical = new User();
+        canonical.setId(1L);
+        canonical.setUsername("admin");
+        when(userMapper.findBasicByUsername(alias)).thenReturn(canonical);
+
+        assertDoesNotThrow(() -> service.checkNotLockedByUsername(alias));
+        assertFalse(service.isLocked(alias));
+        assertThrows(BadRequestException.class, () -> service.unlock(alias));
+        verifyNoInteractions(redisUtils);
+    }
 }
