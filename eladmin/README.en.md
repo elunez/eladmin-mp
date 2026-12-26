@@ -1,84 +1,63 @@
-# ELADMIN MyBatis-Plus Back End
+# ELADMIN MyBatis-Plus Backend
 
-English | [简体中文](README.md)
+English | [简体中文](README.md) · [Project overview](../README.en.md) · [Frontend guide](../eladmin-web/README.en.md)
 
-ELADMIN uses Spring Boot 2.7.18, MyBatis-Plus, JWT, Spring Security and Redis with a separate [Vue front end](../eladmin-web/README.en.md). See the [project overview](../README.en.md) for the full stack and quick start.
+The backend is a modular Spring Boot 2.7.18 application that uses MyBatis-Plus for data access. Maven builds the modules into a single application with `eladmin-server` as its entry point.
 
-- Source code: [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp)
-- [Developer documentation (Chinese)](https://eladmin.vip)
-- [Online demo (MyBatis-Plus edition)](https://eladmin.vip/demo/) — sign in as `admin` with password `123456`.
+## Local development
 
-## Local Development
+1. Install JDK 8 and Maven. Follow the [quick start](../README.en.md#quick-start) to set up MySQL and Redis. For a fresh database, select `eladmin-mp` and import [eladmin.sql](../sql/eladmin.sql). Back up existing databases and use the relevant [upgrade scripts](../sql/upgrade/).
+2. Open [pom.xml](pom.xml) in your IDE. The default profile is `dev`. Check MySQL settings in [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) and Redis settings in [application.yml](eladmin-server/src/main/resources/config/application.yml). The default Redis database is `1`.
+3. Run [EladminApplication](eladmin-server/src/main/java/vip/eladmin/EladminApplication.java). The default port is `8000`. Open the [API docs](http://localhost:8000/doc.html) or start the [frontend](../eladmin-web/README.en.md).
 
-1. Install JDK 8, Maven, MySQL and Redis. Open [pom.xml](pom.xml) in your IDE.
-2. Initialize MySQL with [eladmin.sql](../sql/eladmin.sql). If you enable Quartz clustering, also import [quartz.sql](../sql/quartz.sql).
-3. The `dev` profile is active by default. Configure MySQL and Redis in [application-dev.yml](eladmin-server/src/main/resources/config/application-dev.yml) and [application.yml](eladmin-server/src/main/resources/config/application.yml).
-4. Run [EladminApplication](eladmin-server/src/main/java/vip/eladmin/EladminApplication.java) in the `eladmin-server` module.
+For production, review [application-prod.yml](eladmin-server/src/main/resources/config/application-prod.yml), configure the [JWT secret](../README.en.md#jwt-secret-in-production), and check the [Druid console](../README.en.md#druid-console-in-production) settings. The production database defaults to `eladmin`. Set `DB_NAME` explicitly if you use `eladmin-mp`.
 
-Before enabling `prod`, set `JWT_BASE64_SECRET` as described in [JWT Secret in Production](../README.en.md#jwt-secret-in-production).
+## Modules
 
-## Key Features
-
-- Generate front-end and back-end code together. Reuse table components for data fetching and dictionaries for status labels.
-- Apply rate limits to protect services from excessive requests. Use annotations to enforce permissions or allow anonymous access.
-- Control access to individual APIs and restrict the data each role can see.
-- Handle errors consistently across the front end and back end.
-- Manage online users, limit each account to a single session and monitor server performance.
-
-## System Functions
-
-| Area | Capabilities |
+| Module | Responsibility |
 | --- | --- |
-| Users | Create and configure accounts. The default initial password is `123456`. |
-| Roles | Assign permissions and menus and set department-level data access. |
-| Menus | Configure dynamic routes and nested menus on the server. |
-| Departments and positions | Manage the organization in a tree table and define positions for each department. |
-| Dictionaries | Maintain shared values such as status and gender. |
-| Logs | Review user operations and exceptions for troubleshooting. |
-| SQL monitoring | Monitor database performance with Druid. The console is disabled in production by default. See [Druid Console in Production](../README.en.md#druid-console-in-production). |
-| Scheduled tasks | Schedule jobs with Quartz and inspect execution logs. |
-| Code generation | Customize generated front-end and back-end code. |
-| Email | Compose HTML email with a rich text editor. |
-| Object storage | Use Amazon S3 or compatible providers such as Qiniu and Alibaba Cloud. |
-| Payments | Test Alipay integration with a test account. |
-| Server monitoring | Track server load. |
+| [eladmin-server](eladmin-server/) | Startup and assembly, including `EladminApplication`, `AuthController`, and `MonitorController` |
+| [eladmin-common](eladmin-common/) | Shared annotations, [cross-module interfaces](eladmin-common/src/main/java/vip/eladmin/common/api/), logging, rate limiting, exception handling, configuration, and utilities |
+| [eladmin-system](eladmin-system/) | Authentication, authorization, users, roles, menus, departments, positions, dictionaries, and operation logs |
+| [eladmin-gen](eladmin-modules/eladmin-gen/) | CRUD code generation, preview, and ZIP downloads for both the backend and frontend |
+| [eladmin-quartz](eladmin-modules/eladmin-quartz/) | Job registration, scheduling, and execution logs |
+| [eladmin-tools](eladmin-modules/eladmin-tools/) | Email, local storage, S3-compatible object storage, and Alipay |
 
-## Code Generation
+## Pagination and data access
 
-Enter a path relative to `eladmin-web/src/views`, such as `system/report`. For legacy absolute paths, the generator uses only the part after `src/views`. It writes the page to `index.vue` in the selected directory and API files to `eladmin-web/src/api`. ZIP downloads preserve the same front-end and back-end directory structure.
+The first page of the user list uses `GET /api/users?page=1&size=10`. The [PageResult](eladmin-common/src/main/java/vip/eladmin/common/model/PageResult.java) response contains the records in `content` and the total count in `totalElements`.
 
-You can preview code and download a ZIP before saving a table's settings. The generator uses the table comment as the API name, falling back to the table name if the comment is empty. The defaults are:
+[UserController](eladmin-system/src/main/java/vip/eladmin/system/controller/UserController.java) creates a `Page` from `page` and `size`. [UserServiceImpl](eladmin-system/src/main/java/vip/eladmin/system/service/impl/UserServiceImpl.java) calculates the offset and calls [UserMapper](eladmin-system/src/main/java/vip/eladmin/system/mapper/UserMapper.java). The list and count queries are in [UserMapper.xml](eladmin-system/src/main/resources/mapper/UserMapper.xml).
+
+## Code generation
+
+You can preview code or download a ZIP before saving a table’s settings. The generator uses the table comment as the API name, falling back to the table name. Save the settings before writing files directly to the project.
 
 | Setting | Default |
 | --- | --- |
-| Back-end module | `eladmin-system` |
+| Backend module | `eladmin-system` |
 | Java package | `vip.eladmin.generated` |
 | View directory | `generated/<table_name>` |
-| Author | `ELADMIN` (override with `generator.default-author`) |
+| Author | `ELADMIN`, configurable with `generator.default-author` |
 
-Save the settings before generating files directly in the project. By default, the server looks for the `eladmin` project near its working directory and for `eladmin-web` alongside it. To use other locations, set `generator.backend-root` and `generator.frontend-root` on the server.
+- Enter a path relative to `eladmin-web/src/views`. For example, `system/report` produces `system/report/index.vue`. API files go into `eladmin-web/src/api`. For legacy absolute paths, the generator keeps only the part after `src/views`.
+- The generator looks for `eladmin` near its working directory and `eladmin-web` alongside it. Set `generator.backend-root` and `generator.frontend-root` to override these locations.
+- Select up to 100 tables across pages and click **批量下载** (Batch Download). The ZIP preserves the project layout for both backend and frontend code. Resolve any validation errors or output path conflicts before retrying.
 
-To download code for multiple tables, select up to 100 tables across pages and click **批量下载** (Batch Download). The ZIP includes both front-end and back-end code for all selected tables. If validation fails or output paths conflict, correct the problem shown on the page and try again.
+## Tool permissions
 
-## Tool Permissions
-
-The initial SQL script assigns these permissions to the corresponding menu items:
-
-| Tool | Permission |
+| Action | Required permission |
 | --- | --- |
-| Code generator | `generator:manage` |
-| Email | `email:manage` |
-| Alipay | `alipay:manage` |
+| Generate code | `generator:manage` |
+| Manage email | `email:manage` |
+| Manage Alipay | `alipay:manage` |
+| Execute database scripts | `database:execute`, plus `database:list` for access through the UI |
 
-When upgrading, set these permissions in Menu Management and keep the menu items assigned to any non-admin roles that need access. Users must sign in again for changes to take effect. Alipay still verifies signatures on both synchronous returns and asynchronous notifications.
+The initialization script defines these permissions. When upgrading, check the menu entries and role assignments. Add `database:execute` as a button under Database Management if missing. Grant it only to roles that run scripts. Users should sign in again after permission changes. Alipay verifies signatures on both synchronous returns and asynchronous notifications.
 
-Running database scripts requires `database:execute`. The initial SQL script defines this button permission under Database Management. On existing installations, add the button there and grant it only to roles that need to run scripts. To run scripts through the UI, roles also need `database:list`. Users must sign in again after the permissions change.
+## Registering scheduled tasks
 
-## Registering Scheduled Tasks
-
-The scheduler runs only explicitly registered methods. `QuartzTasksConfig` already registers `testTask.run`, `testTask.run1` and `testTask.run2`, so existing records for these tasks remain valid.
-
-For a custom task, declare a `QuartzTaskRegistration` bean in your Spring configuration. Map the existing bean and method names to the corresponding Spring bean method. For example, to register a task with no arguments:
+The scheduler runs only registered methods. [QuartzTasksConfig](eladmin-modules/eladmin-quartz/src/main/java/vip/eladmin/quartz/config/QuartzTasksConfig.java) registers `testTask.run`, `testTask.run1`, and `testTask.run2`. To register a custom no-argument method, declare a [QuartzTaskRegistration](eladmin-modules/eladmin-quartz/src/main/java/vip/eladmin/quartz/task/QuartzTaskRegistration.java) bean in a Spring configuration class.
 
 ```java
 @Bean
@@ -87,62 +66,24 @@ public QuartzTaskRegistration reportTaskRun(ReportTask task) {
 }
 ```
 
-Use `withStringArgument` for a method that takes one string. A blank parameter selects the no-argument method. A nonblank value selects the string method. Before upgrading, register the custom tasks you still need using their existing names and argument signatures. At startup, the application skips tasks with missing registrations or mismatched arguments.
+Use `withStringArgument` for a method that accepts one string. A blank parameter selects the no-argument method. A nonblank parameter selects the string method. Before upgrading, register your existing tasks with the same bean names, method names, and parameter types. At startup, the scheduler skips unregistered tasks and tasks with mismatched arguments.
 
-## Session Upgrades
+For clustering, initialize the Quartz tables with [quartz.sql](../sql/quartz.sql) only on a fresh installation. Review [application-quartz.yml](eladmin-server/src/main/resources/config/application-quartz.yml) and activate `dev,quartz` locally or `prod,quartz` in production.
 
-After all back-end instances have been upgraded, existing Redis sessions become invalid and users must sign in again. Old keys expire on their original schedule, so you can leave Redis intact. The online user API returns only session IDs and display information. To force a logout, pass the session ID from that list.
+## Session upgrades
 
-## Password Length on Upgrade
+Redis session keys use the `online_session:v2:` prefix. If your previous version used a different prefix, users must sign in again once all instances have been upgraded. Legacy keys expire on their original schedule. There is no need to flush Redis. To force a logout, pass the session ID returned by the online user list, which contains only IDs and display information.
 
-Sign-in and password changes enforce a limit of 72 UTF-8 bytes. Before upgrading, make sure at least one administrator with `user:edit` can sign in with a password within this limit. Users with longer passwords should change them before the upgrade. Afterwards, that administrator can reset passwords in User Management.
+## Password length on upgrade
 
-## SMTP Credentials
+Sign-in and password changes enforce a limit of 72 UTF-8 bytes. Before upgrading, make sure at least one administrator with `user:edit` can sign in within that limit. Users with longer passwords should change them beforehand. That administrator can reset passwords in User Management after the upgrade.
 
-Before enabling email, generate a key with `openssl rand -base64 16` and set the same `SMTP_CREDENTIAL_KEY` environment variable on every back-end instance. The shared `application.yml` maps it to `smtp.credential-key`. Store the key securely and reuse it across restarts. Without it, saving SMTP credentials and sending email both fail.
+## SMTP credentials
 
-After upgrading, open **工具管理 → 邮件管理** (Tools → Email Management) and save the SMTP password or authorization code again. Legacy DES credentials are not migrated. The application encrypts credentials with the new key before storing them in the database. Configuration queries return only non-sensitive fields. Once saved, you can leave the password blank when editing other settings. If you rotate the key, enter and save the SMTP password again.
+Generate a key once with `openssl rand -base64 16` and set the same `SMTP_CREDENTIAL_KEY` on every instance. `application.yml` maps it to `smtp.credential-key`. Keep it across restarts. Without it, saving SMTP credentials and sending email both fail.
 
-## Project Structure
+When upgrading from legacy DES credentials or rotating the key, enter and save the SMTP password or authorization code again under **工具管理 → 邮件管理** (Tools → Email Management). Legacy DES credentials are not migrated. The server encrypts saved credentials and returns only non-sensitive settings. Leave the password blank when editing unrelated fields.
 
-The back end is a modular monolith. `eladmin-common` provides shared infrastructure, including the `LoginUser` context. `eladmin-system` implements authentication and role-based access control for users, roles, menus, departments and positions. It also manages dictionaries and operation logs.
+## Project links
 
-`eladmin-modules` groups optional business modules. `eladmin-server` assembles them with the core system, supplies global configuration and exposes authentication and monitoring endpoints. Package and deploy this module as the executable application.
-
-### Package Layout
-
-```text
-eladmin-common (vip.eladmin.common.*)
-    annotation    Shared annotations (@Log, @DataScope, @Limit, @AnonymousAccess)
-    api           Cross-module interfaces (UserApi, MailApi, TokenAuthApi, DataScopeProvider)
-    aspect        Logging and rate limiting (LogAspect, LimitAspect)
-    base          Base entity (BaseEntity)
-    config        MyBatis-Plus, web, Redis, Redisson, thread pools and access control
-    constant      Shared constants (ElConstant, CacheKey)
-    enums         Shared enumerations
-    exception     Exception types and global handlers
-    model         Context and event types (LoginUser, LogRecordEvent, MailMessage, PageResult)
-    utils         Utilities (SecurityUtils, StringUtils, RedisUtils, ExcelUtil, FileUtil)
-eladmin-system (vip.eladmin.system.*)
-    auth          Authentication and token management (config, token, service)
-    controller / service / mapper / model / enums / listener
-eladmin-modules
-    eladmin-gen     Code generation (vip.eladmin.gen.*)
-    eladmin-quartz  Scheduled tasks (vip.eladmin.quartz.*)
-    eladmin-tools   Email, S3, local storage and Alipay (vip.eladmin.tools.*)
-eladmin-server (vip.eladmin.*)
-    EladminApplication / SystemRunner
-    controller / service / model
-        AuthController       Authentication
-        MonitorController    System and cache monitoring
-```
-
-## Credits
-
-- Front-end template: [PanJiaChen](https://github.com/PanJiaChen/vue-element-admin)
-- Generic CRUD components: [Moxun](https://github.com/moxun1639)
-- Anonymous endpoints and Redis rate limiting: [j.yao.SUSE](https://github.com/everhopingandwaiting)
-
-## Support the Project
-
-[Donate to ELADMIN](https://eladmin.vip/pages/030101/) (Chinese page)
+[GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp) · [Documentation](https://eladmin.vip/en/) · [Live demo](https://eladmin.vip/demo/) · [Credits](../README.en.md#credits) · [Donate](https://eladmin.vip/pages/030101/)
