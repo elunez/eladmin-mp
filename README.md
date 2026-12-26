@@ -10,7 +10,7 @@ ELADMIN 是一套基于 Spring Boot、MyBatis-Plus 和 Vue 3 的后台管理系�
 
 ## 快速开始
 
-准备 JDK 8、Maven、MySQL、Redis、Node.js 20+ 和 npm 10+。
+准备 JDK 17+、Maven、MySQL、Redis、Node.js 20+ 和 npm 10+。
 
 ### 1. 初始化数据库
 
@@ -22,7 +22,7 @@ ELADMIN 是一套基于 Spring Boot、MyBatis-Plus 和 Vue 3 的后台管理系�
 
 在 IDE 中导入 [eladmin/pom.xml](eladmin/pom.xml)。默认使用 `dev` 环境，在 [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) 中配置 MySQL，在 [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml) 中核对 Redis 连接（默认使用 `1` 号库）。
 
-运行 [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)。后端默认监听 `8000` 端口，可通过 [Knife4j](http://localhost:8000/doc.html) 查看接口文档。
+运行 [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java)。后端默认监听 `8000` 端口，可通过 [Knife4j 5.0.0](http://localhost:8000/doc.html) 查看接口文档。
 
 ### 3. 启动前端
 
@@ -40,7 +40,7 @@ npm run dev
 
 | 目录 | 技术与用途 |
 | --- | --- |
-| [eladmin/](eladmin/README.md) | Spring Boot 2.7.18、MyBatis-Plus、Spring Security、JWT 和 Redis |
+| [eladmin/](eladmin/README.md) | Spring Boot 4.1.4、MyBatis-Plus、Spring Security、JWT 和 Redis |
 | [eladmin-web/](eladmin-web/README.md) | Vue 3、Vite、Element Plus 和 Pinia |
 | [sql/](sql/) | 业务表、Quartz 表的初始化脚本和版本升级脚本 |
 

@@ -30,10 +30,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import io.swagger.annotations.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
@@ -42,21 +43,21 @@ import java.io.IOException;
 */
 @RestController
 @RequiredArgsConstructor
-@Api(tags = "工具：本地存储管理")
+@Tag(name = "工具：本地存储管理")
 @RequestMapping("/api/localStorage")
 public class LocalStorageController {
 
     private final LocalStorageService localStorageService;
 
     @GetMapping
-    @ApiOperation("查询文件")
+    @Operation(summary = "查询文件")
     @PreAuthorize("@el.check('storage:list')")
     public ResponseEntity<PageResult<LocalStorageVo>> queryFile(LocalStorageQueryCriteria criteria){
         Page<Object> page = new Page<>(criteria.getPage(), criteria.getSize());
         return new ResponseEntity<>(localStorageService.queryAll(criteria,page),HttpStatus.OK);
     }
 
-    @ApiOperation("导出数据")
+    @Operation(summary = "导出数据")
     @GetMapping(value = "/download")
     @PreAuthorize("@el.check('storage:list')")
     public void exportFile(HttpServletResponse response, LocalStorageQueryCriteria criteria) throws IOException {
@@ -64,7 +65,7 @@ public class LocalStorageController {
     }
 
     @Log("下载文件")
-    @ApiOperation("下载文件")
+    @Operation(summary = "下载文件")
     @GetMapping(value = "/download/{id}")
     @PreAuthorize("@el.check('storage:list')")
     public void downloadFile(@PathVariable Long id, HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -72,14 +73,14 @@ public class LocalStorageController {
     }
 
     @PostMapping
-    @ApiOperation("上传文件")
+    @Operation(summary = "上传文件")
     @PreAuthorize("@el.check('storage:add')")
     public ResponseEntity<Object> createFile(@RequestParam(required = false) String name, @RequestParam("file") MultipartFile file){
         localStorageService.create(name, file);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
-    @ApiOperation("上传图片")
+    @Operation(summary = "上传图片")
     @PostMapping("/pictures")
     public ResponseEntity<LocalStorageVo> uploadPicture(@RequestParam MultipartFile file){
         // 判断文件是否为图片
@@ -93,7 +94,7 @@ public class LocalStorageController {
 
     @PutMapping
     @Log("修改文件")
-    @ApiOperation("修改文件")
+    @Operation(summary = "修改文件")
     @PreAuthorize("@el.check('storage:edit')")
     public ResponseEntity<Object> updateFile(@Validated @RequestBody LocalStorageUpdateReq resources){
         localStorageService.update(resources);
@@ -102,7 +103,7 @@ public class LocalStorageController {
 
     @Log("删除文件")
     @DeleteMapping
-    @ApiOperation("多选删除")
+    @Operation(summary = "多选删除")
     @PreAuthorize("@el.check('storage:del')")
     public ResponseEntity<Object> deleteFile(@RequestBody Long[] ids) {
         localStorageService.deleteAll(ids);

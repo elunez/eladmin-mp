@@ -17,7 +17,7 @@ package vip.eladmin.system.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.exception.BadRequestException;
 import vip.eladmin.common.exception.EntityExistException;

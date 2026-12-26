@@ -17,9 +17,9 @@ package vip.eladmin.tools.model.entity;
 
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import javax.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
@@ -36,28 +36,28 @@ public class EmailConfig implements Serializable {
     private Long id;
 
     @NotBlank
-    @ApiModelProperty(value = "邮件服务器SMTP地址")
+    @Schema(description = "邮件服务器SMTP地址")
     private String host;
 
     @NotBlank
-    @ApiModelProperty(value = "SMTP端口")
+    @Schema(description = "SMTP端口")
     private String port;
 
     @NotBlank
-    @ApiModelProperty(value = "发件人显示名称")
+    @Schema(description = "发件人显示名称")
     private String user;
 
     @NotBlank
-    @ApiModelProperty(value = "SMTP密码或授权码")
+    @Schema(description = "SMTP密码或授权码")
     private String pass;
 
     @NotBlank
-    @ApiModelProperty(value = "发件人邮箱")
+    @Schema(description = "发件人邮箱")
     private String fromUser;
 
-    @ApiModelProperty(value = "SMTP登录账号，留空默认使用发件人邮箱")
+    @Schema(description = "SMTP登录账号，留空默认使用发件人邮箱")
     private String authUser;
 
-    @ApiModelProperty(value = "加密方式（SSL/STARTTLS/NONE）")
+    @Schema(description = "加密方式（SSL/STARTTLS/NONE）")
     private String securityType = "SSL";
 }

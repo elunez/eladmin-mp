@@ -18,14 +18,14 @@ package vip.eladmin.system.model.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.base.BaseEntity;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
-import javax.validation.constraints.Pattern;
-import javax.validation.groups.Default;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.groups.Default;
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -40,24 +40,24 @@ public class Job extends BaseEntity implements Serializable {
 
     @NotNull(groups = Update.class)
     @TableId(value="job_id", type = IdType.AUTO)
-    @ApiModelProperty(value = "ID", hidden = true)
+    @Schema(description = "ID", hidden = true)
     private Long id;
 
     @NotBlank
-    @ApiModelProperty(value = "岗位名称")
+    @Schema(description = "岗位名称")
     private String name;
 
     @Pattern(regexp = "(?:[A-Za-z][A-Za-z0-9_-]{0,31})?", groups = {Default.class, Update.class},
             message = "岗位编码须以字母开头，最多 32 位，可包含字母、数字、下划线和连字符")
-    @ApiModelProperty(value = "岗位编码", example = "hr")
+    @Schema(description = "岗位编码", example = "hr")
     private String jobCode;
 
     @NotNull
-    @ApiModelProperty(value = "岗位排序")
+    @Schema(description = "岗位排序")
     private Long jobSort;
 
     @NotNull
-    @ApiModelProperty(value = "是否启用")
+    @Schema(description = "是否启用")
     private Boolean enabled;
 
     @Override

@@ -15,7 +15,7 @@
  */
 package vip.eladmin.gen.service.impl;
 
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.gen.model.entity.GenConfig;
 import vip.eladmin.common.exception.BadRequestException;

@@ -20,12 +20,12 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.base.BaseEntity;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 
 /**
@@ -38,33 +38,33 @@ import java.io.Serializable;
 public class DictDetail extends BaseEntity implements Serializable {
 
     @NotNull(groups = Update.class)
-    @ApiModelProperty(value = "ID", hidden = true)
+    @Schema(description = "ID", hidden = true)
     @TableId(value = "detail_id", type = IdType.AUTO)
     private Long id;
 
     @TableField(value = "dict_id")
-    @ApiModelProperty(hidden = true)
+    @Schema(hidden = true)
     private Long dictId;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "字典")
+    @Schema(description = "字典")
     private Dict dict;
 
     @NotBlank
-    @ApiModelProperty(value = "字典标签")
+    @Schema(description = "字典标签")
     private String label;
 
     @NotBlank
-    @ApiModelProperty(value = "字典值")
+    @Schema(description = "字典值")
     private String value;
 
-    @TableField(value = "tag_type", updateStrategy = FieldStrategy.IGNORED)
-    @ApiModelProperty(value = "标签样式")
+    @TableField(value = "tag_type", updateStrategy = FieldStrategy.ALWAYS)
+    @Schema(description = "标签样式")
     private String tagType;
 
-    @ApiModelProperty(value = "排序")
+    @Schema(description = "排序")
     private Integer dictSort = 999;
 
-    @ApiModelProperty(value = "状态：1启用、0停用")
+    @Schema(description = "状态：1启用、0停用")
     private Boolean enabled = true;
 }

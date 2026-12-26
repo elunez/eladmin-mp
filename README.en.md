@@ -10,7 +10,7 @@ Sign in to the demo as `admin` with the password `123456`. The user interface, s
 
 ## Quick start
 
-You need JDK 8, Maven, MySQL, Redis, Node.js 20+, and npm 10+.
+You need JDK 17+, Maven, MySQL, Redis, Node.js 20+, and npm 10+.
 
 ### 1. Initialize the database
 
@@ -22,7 +22,7 @@ Create and select a new MySQL database named `eladmin-mp`, then import [eladmin.
 
 Import [eladmin/pom.xml](eladmin/pom.xml) into your IDE. The default profile is `dev`. Configure MySQL in [application-dev.yml](eladmin/eladmin-server/src/main/resources/config/application-dev.yml) and check the Redis connection in [application.yml](eladmin/eladmin-server/src/main/resources/config/application.yml). Redis defaults to database `1`.
 
-Run [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java). The backend listens on port `8000` by default. Open [Knife4j](http://localhost:8000/doc.html) to browse the API.
+Run [EladminApplication](eladmin/eladmin-server/src/main/java/vip/eladmin/EladminApplication.java). The backend listens on port `8000` by default. Open [Knife4j 5.0.0](http://localhost:8000/doc.html) to browse the API.
 
 ### 3. Start the frontend
 
@@ -40,7 +40,7 @@ Open the [admin console](http://localhost:8013/). See the [frontend guide](eladm
 
 | Directory | Technologies and contents |
 | --- | --- |
-| [eladmin/](eladmin/README.en.md) | Spring Boot 2.7.18, MyBatis-Plus, Spring Security, JWT, and Redis |
+| [eladmin/](eladmin/README.en.md) | Spring Boot 4.1.4, MyBatis-Plus, Spring Security, JWT, and Redis |
 | [eladmin-web/](eladmin-web/README.en.md) | Vue 3, Vite, Element Plus, and Pinia |
 | [sql/](sql/) | Initialization scripts for application and Quartz tables, plus database upgrades |
 

@@ -16,8 +16,8 @@
 package vip.eladmin.system.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.Log;
 import vip.eladmin.common.exception.BadRequestException;
@@ -40,21 +40,21 @@ import java.util.Map;
 */
 @RestController
 @RequiredArgsConstructor
-@Api(tags = "系统：字典详情管理")
+@Tag(name = "系统：字典详情管理")
 @RequestMapping("/api/dictDetail")
 public class DictDetailController {
 
     private final DictDetailService dictDetailService;
     private static final String ENTITY_NAME = "字典详情";
 
-    @ApiOperation("查询字典详情")
+    @Operation(summary = "查询字典详情")
     @GetMapping
     public ResponseEntity<PageResult<DictDetail>> queryDictDetail(DictDetailQueryCriteria criteria){
         Page<Object> page = new Page<>(criteria.getPage(), criteria.getSize());
         return new ResponseEntity<>(dictDetailService.queryAll(criteria, page),HttpStatus.OK);
     }
 
-    @ApiOperation("查询多个字典详情")
+    @Operation(summary = "查询多个字典详情")
     @GetMapping(value = "/map")
     public ResponseEntity<Object> getDictDetailMaps(@RequestParam String dictName){
         String[] names = dictName.split("[,，]");
@@ -69,7 +69,7 @@ public class DictDetailController {
     }
 
     @Log("新增字典详情")
-    @ApiOperation("新增字典详情")
+    @Operation(summary = "新增字典详情")
     @PostMapping
     @PreAuthorize("@el.check('dict:add')")
     public ResponseEntity<Object> createDictDetail(@Validated @RequestBody DictDetail resources){
@@ -81,7 +81,7 @@ public class DictDetailController {
     }
 
     @Log("修改字典详情")
-    @ApiOperation("修改字典详情")
+    @Operation(summary = "修改字典详情")
     @PutMapping
     @PreAuthorize("@el.check('dict:edit')")
     public ResponseEntity<Object> updateDictDetail(@Validated(DictDetail.Update.class) @RequestBody DictDetail resources){
@@ -90,7 +90,7 @@ public class DictDetailController {
     }
 
     @Log("删除字典详情")
-    @ApiOperation("删除字典详情")
+    @Operation(summary = "删除字典详情")
     @DeleteMapping(value = "/{id}")
     @PreAuthorize("@el.check('dict:del')")
     public ResponseEntity<Object> deleteDictDetail(@PathVariable Long id){

@@ -1,7 +1,7 @@
 package vip.eladmin.system.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.spring.service.IService;
 import vip.eladmin.common.model.PageResult;
 import vip.eladmin.system.model.entity.SysNotice;
 import vip.eladmin.system.model.query.SysNoticeQueryCriteria;

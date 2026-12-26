@@ -16,12 +16,12 @@
 package vip.eladmin.quartz.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.spring.service.IService;
 import vip.eladmin.quartz.model.entity.QuartzJob;
 import vip.eladmin.quartz.model.entity.QuartzLog;
 import vip.eladmin.quartz.model.query.QuartzJobQueryCriteria;
 import vip.eladmin.common.model.PageResult;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;

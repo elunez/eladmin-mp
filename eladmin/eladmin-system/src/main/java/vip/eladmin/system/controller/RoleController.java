@@ -16,8 +16,8 @@
 package vip.eladmin.system.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import vip.eladmin.common.annotation.Log;
 import vip.eladmin.common.exception.BadRequestException;
@@ -36,7 +36,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +48,7 @@ import java.util.Set;
  */
 @RestController
 @RequiredArgsConstructor
-@Api(tags = "系统：角色管理")
+@Tag(name = "系统：角色管理")
 @RequestMapping("/api/roles")
 public class RoleController {
 
@@ -58,28 +58,28 @@ public class RoleController {
 
     private static final String ENTITY_NAME = "角色";
 
-    @ApiOperation("获取单个role")
+    @Operation(summary = "获取单个role")
     @GetMapping(value = "/{id}")
     @PreAuthorize("@el.check('roles:list')")
     public ResponseEntity<Role> findRoleById(@PathVariable Long id) {
         return new ResponseEntity<>(roleService.findById(id), HttpStatus.OK);
     }
 
-    @ApiOperation("导出角色数据")
+    @Operation(summary = "导出角色数据")
     @GetMapping(value = "/download")
     @PreAuthorize("@el.check('roles:list')")
     public void exportRole(HttpServletResponse response, RoleQueryCriteria criteria) throws IOException {
         roleService.download(roleService.queryAll(criteria), response);
     }
 
-    @ApiOperation("返回全部的角色")
+    @Operation(summary = "返回全部的角色")
     @GetMapping(value = "/all")
     @PreAuthorize("@el.check('roles:list')")
     public ResponseEntity<List<Role>> queryAllRole() {
         return new ResponseEntity<>(roleService.queryAll(), HttpStatus.OK);
     }
 
-    @ApiOperation("返回当前用户允许分配的目标角色列表")
+    @Operation(summary = "返回当前用户允许分配的目标角色列表")
     @GetMapping(value = "/assignable")
     @PreAuthorize("@el.check('user:add','user:edit','user:assignRole','roles:list')")
     public ResponseEntity<List<Role>> queryAssignableRoles() {
@@ -87,14 +87,14 @@ public class RoleController {
         return new ResponseEntity<>(authorizationService.getAssignableRoles(operator), HttpStatus.OK);
     }
 
-    @ApiOperation("获取可选数据范围枚举")
+    @Operation(summary = "获取可选数据范围枚举")
     @GetMapping(value = "/data-scopes")
     @PreAuthorize("@el.check('roles:list')")
     public ResponseEntity<List<Map<String, String>>> getDataScopeOptions() {
         return new ResponseEntity<>(DataScopePermissions.getDataScopeOptions(), HttpStatus.OK);
     }
 
-    @ApiOperation("查询角色")
+    @Operation(summary = "查询角色")
     @GetMapping
     @PreAuthorize("@el.check('roles:list')")
     public ResponseEntity<PageResult<Role>> queryRole(RoleQueryCriteria criteria) {
@@ -103,7 +103,7 @@ public class RoleController {
     }
 
     @Log("新增角色")
-    @ApiOperation("一站式新增角色（首版仅超级管理员维护）")
+    @Operation(summary = "一站式新增角色（首版仅超级管理员维护）")
     @PostMapping
     @PreAuthorize("@el.check('roles:add')")
     public ResponseEntity<Object> createRole(@Validated @RequestBody Role resources) {
@@ -116,7 +116,7 @@ public class RoleController {
     }
 
     @Log("修改角色")
-    @ApiOperation("一站式修改角色（首版仅超级管理员维护）")
+    @Operation(summary = "一站式修改角色（首版仅超级管理员维护）")
     @PutMapping
     @PreAuthorize("@el.check('roles:edit')")
     public ResponseEntity<Object> updateRole(@Validated(Role.Update.class) @RequestBody Role resources) {
@@ -126,7 +126,7 @@ public class RoleController {
     }
 
     @Log("删除角色")
-    @ApiOperation("删除角色（首版仅超级管理员维护）")
+    @Operation(summary = "删除角色（首版仅超级管理员维护）")
     @DeleteMapping
     @PreAuthorize("@el.check('roles:del')")
     public ResponseEntity<Object> deleteRole(@RequestBody Set<Long> ids) {
@@ -139,7 +139,7 @@ public class RoleController {
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
-    @ApiOperation("分页查询已关联指定角色的用户")
+    @Operation(summary = "分页查询已关联指定角色的用户")
     @GetMapping(value = "/{roleId}/users")
     @PreAuthorize("@el.check('roles:list','user:list','user:assignRole')")
     public ResponseEntity<PageResult<RoleUserVo>> queryAllocatedUsers(
@@ -147,7 +147,7 @@ public class RoleController {
         return new ResponseEntity<>(roleUserService.queryAllocatedUsers(roleId, criteria), HttpStatus.OK);
     }
 
-    @ApiOperation("分页查询未关联指定角色的可选用户")
+    @Operation(summary = "分页查询未关联指定角色的可选用户")
     @GetMapping(value = "/{roleId}/unallocated-users")
     @PreAuthorize("@el.check('user:assignRole')")
     public ResponseEntity<PageResult<RoleUserVo>> queryUnallocatedUsers(
@@ -156,7 +156,7 @@ public class RoleController {
     }
 
     @Log("角色分配用户")
-    @ApiOperation("批量为角色关联用户")
+    @Operation(summary = "批量为角色关联用户")
     @PostMapping(value = "/{roleId}/users")
     @PreAuthorize("@el.check('user:assignRole')")
     public ResponseEntity<Object> assignRoleUsers(@PathVariable Long roleId, @RequestBody Set<Long> userIds) {
@@ -165,7 +165,7 @@ public class RoleController {
     }
 
     @Log("角色取消用户授权")
-    @ApiOperation("批量取消角色关联的用户")
+    @Operation(summary = "批量取消角色关联的用户")
     @DeleteMapping(value = "/{roleId}/users")
     @PreAuthorize("@el.check('user:assignRole')")
     public ResponseEntity<Object> cancelRoleUsers(@PathVariable Long roleId, @RequestBody Set<Long> userIds) {

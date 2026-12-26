@@ -16,15 +16,15 @@
 package vip.eladmin.tools.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.spring.service.IService;
 import vip.eladmin.tools.model.entity.LocalStorage;
 import vip.eladmin.tools.model.query.LocalStorageQueryCriteria;
 import vip.eladmin.tools.model.req.LocalStorageUpdateReq;
 import vip.eladmin.tools.model.resp.LocalStorageVo;
 import vip.eladmin.common.model.PageResult;
 import org.springframework.web.multipart.MultipartFile;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 

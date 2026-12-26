@@ -34,7 +34,7 @@ import vip.eladmin.system.model.entity.User;
 import vip.eladmin.system.model.query.DeptQueryCriteria;
 import vip.eladmin.system.service.impl.DeptServiceImpl;
 
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -19,12 +19,12 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import vip.eladmin.common.base.BaseEntity;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.List;
 
@@ -38,22 +38,22 @@ import java.util.List;
 public class Dict extends BaseEntity implements Serializable {
 
     @NotNull(groups = Update.class)
-    @ApiModelProperty(value = "ID", hidden = true)
+    @Schema(description = "ID", hidden = true)
     @TableId(value = "dict_id", type = IdType.AUTO)
     private Long id;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "字典详情")
+    @Schema(description = "字典详情")
     private List<DictDetail> dictDetails;
 
     @TableField(exist = false)
-    @ApiModelProperty(value = "字典项数量（列表展示用）", hidden = true)
+    @Schema(description = "字典项数量（列表展示用）", hidden = true)
     private Integer detailCount;
 
     @NotBlank
-    @ApiModelProperty(value = "名称")
+    @Schema(description = "名称")
     private String name;
 
-    @ApiModelProperty(value = "描述")
+    @Schema(description = "描述")
     private String description;
 }
