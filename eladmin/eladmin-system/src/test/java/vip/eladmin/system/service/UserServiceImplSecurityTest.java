@@ -40,7 +40,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Timestamp;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -303,18 +305,29 @@ class UserServiceImplSecurityTest {
         verify(userCacheManager).cleanUserCache("test");
     }
 
+    private User verifiedAccount() {
+        User user = new User();
+        user.setId(1L);
+        user.setUsername("admin");
+        user.setPassword("old-hash");
+        return user;
+    }
+
+    @Test
+    void updatePassRejectsConcurrentPasswordChange() {
+        assertThrows(BadRequestException.class, () -> userService.updatePass(verifiedAccount(), "encoded-new-pass"));
+        verify(userMapper).updatePass(eq(1L), eq("encoded-new-pass"), any(Date.class), eq("old-hash"));
+        verifyNoInteractions(userCacheManager, redisUtils, onlineUserService);
+    }
+
     @Test
     void updatePassAdvancesRevisionClearsCachesAndKicksOutAfterCommit() {
-        User basic = new User();
-        basic.setId(1L);
-        basic.setUsername("admin");
-        when(userMapper.findBasicByUsername("admin")).thenReturn(basic);
+        when(userMapper.updatePass(eq(1L), eq("encoded-new-pass"), any(Date.class), eq("old-hash"))).thenReturn(1);
 
         TransactionSynchronizationManager.initSynchronization();
         try {
-            userService.updatePass("admin", "encoded-new-pass");
-
-            verify(userMapper).updatePass(eq("admin"), eq("encoded-new-pass"), any(Date.class));
+            userService.updatePass(verifiedAccount(), "encoded-new-pass");
+            verify(userMapper, never()).findBasicByUsername(anyString());
             verifyNoInteractions(userCacheManager, redisUtils, onlineUserService);
 
             for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
@@ -325,6 +338,39 @@ class UserServiceImplSecurityTest {
             verify(redisUtils).del(CacheKey.USER_ID + 1L);
             verify(userCacheManager).cleanUserCache("admin");
             verify(onlineUserService).kickOutForUsername("admin");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void resetPwdContinuesCleanupForAllAccountsWhenRevisionUpdateFails() {
+        User first = new User();
+        first.setId(2L);
+        first.setUsername("first");
+        User second = new User();
+        second.setId(3L);
+        second.setUsername("second");
+        HashSet<Long> ids = new HashSet<>(Arrays.asList(2L, 3L));
+        when(userMapper.selectByIds(ids)).thenReturn(Arrays.asList(first, second));
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded-random");
+        when(userMapper.resetPwd(anyLong(), eq("encoded-random"), any(Date.class))).thenReturn(1);
+        doThrow(new IllegalStateException("Redis unavailable")).when(userCacheManager).advanceAuthorizationRevision(2L);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            userService.resetPwd(ids);
+            BadRequestException error = assertThrows(BadRequestException.class, () ->
+                    TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit));
+
+            assertEquals(503, error.getStatus());
+            assertTrue(error.getMessage().contains("密码已更新"));
+            verify(userCacheManager).cleanUserCache("first");
+            verify(onlineUserService).kickOutForUsername("first");
+            verify(redisUtils).del(CacheKey.USER_ID + 2L);
+            verify(userCacheManager).advanceAuthorizationRevision(3L);
+            verify(userCacheManager).cleanUserCache("second");
+            verify(onlineUserService).kickOutForUsername("second");
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }

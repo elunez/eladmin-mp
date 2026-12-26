@@ -15,6 +15,7 @@
  */
 package vip.eladmin.system.model.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -87,6 +88,8 @@ public class User extends BaseEntity implements Serializable {
     @Schema(description = "头像存储的路径", hidden = true)
     private String avatarPath;
 
+    // 普通资料更新不能覆盖并发改密时写入的密码和修改时间。
+    @TableField(updateStrategy = FieldStrategy.NEVER)
     @Schema(description = "密码")
     private String password;
 
@@ -94,6 +97,7 @@ public class User extends BaseEntity implements Serializable {
     @Schema(description = "是否启用")
     private Boolean enabled;
 
+    @TableField(updateStrategy = FieldStrategy.NEVER)
     @Schema(description = "最后修改密码的时间", hidden = true)
     private Date pwdResetTime;
 
