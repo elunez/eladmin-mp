@@ -2,6 +2,8 @@ package vip.eladmin.system.auth.service;
 
 import vip.eladmin.system.mapper.UserMapper;
 import vip.eladmin.system.model.entity.User;
+import vip.eladmin.system.service.RoleService;
+import vip.eladmin.system.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -96,14 +98,16 @@ class LoginSecurityServiceTest {
     }
 
     @Test
-    void checkNotLockedByUsernameUsesBasicQueryAndIgnoresUnknownOrDisabled() {
+    void loginPrecheckUsesBasicQueryAndIgnoresUnknownOrDisabled() {
+        UserDetailsServiceImpl details = new UserDetailsServiceImpl(mock(UserService.class), mock(RoleService.class),
+                mock(UserCacheManager.class), service);
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(0);
-        service.checkNotLockedByUsername("Admin");
+        details.prepareLogin("Admin");
         verifyNoInteractions(userMapper, redisUtils);
 
         when(configApi.getInt(SysConfigKeys.ACCOUNT_LOGIN_MAX_FAIL_COUNT, 5)).thenReturn(5);
         when(userMapper.findBasicByUsername("ghost")).thenReturn(null);
-        assertDoesNotThrow(() -> service.checkNotLockedByUsername(" ghost "));
+        assertDoesNotThrow(() -> details.prepareLogin(" ghost "));
         verifyNoInteractions(redisUtils);
 
         User lockedUser = new User();
@@ -113,7 +117,7 @@ class LoginSecurityServiceTest {
         when(redisUtils.getExpire(CacheKey.LOGIN_LOCK_BY_ID + "9")).thenReturn(120L);
 
         BadRequestException ex = assertThrows(BadRequestException.class,
-                () -> service.checkNotLockedByUsername(" BOB "));
+                () -> details.prepareLogin(" BOB "));
         assertTrue(ex.getMessage().contains("2 分钟"));
     }
 
@@ -143,7 +147,7 @@ class LoginSecurityServiceTest {
         canonical.setUsername("admin");
         when(userMapper.findBasicByUsername(alias)).thenReturn(canonical);
 
-        assertDoesNotThrow(() -> service.checkNotLockedByUsername(alias));
+        assertNull(service.resolveAccountId(alias));
         assertFalse(service.isLocked(alias));
         assertThrows(BadRequestException.class, () -> service.unlock(alias));
         verifyNoInteractions(redisUtils);
