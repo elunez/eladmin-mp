@@ -27,6 +27,7 @@ import vip.eladmin.system.service.DataScopePermissions;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
@@ -101,7 +102,7 @@ public interface UserMapper extends BaseMapper<User> {
     User findByUsername(@Param("username") String username);
 
     /**
-     * 按用户名轻量查询账号 ID 与规范用户名（仅用于锁定校验与解锁）
+     * 按用户名轻量查询账号 ID 与规范用户名（登录和锁定管理共用）
      *
      * @param username 用户名
      * @return 仅包含 id 与 username 的用户对象
@@ -124,15 +125,11 @@ public interface UserMapper extends BaseMapper<User> {
      */
     User findByPhone(@Param("phone") String phone);
 
-    /**
-     * 更新用户密码及密码修改时间
-     *
-     * @param username              用户名
-     * @param password              加密后的新密码
-     * @param lastPasswordResetTime 密码修改时间
-     */
-    @Select("update sys_user set password = #{password} , pwd_reset_time = #{lastPasswordResetTime} where username = #{username}")
-    void updatePass(@Param("username") String username, @Param("password") String password, @Param("lastPasswordResetTime") Date lastPasswordResetTime);
+    /** 按 ID 和已校验的旧哈希原子更新，避免并发修改覆盖新密码。 */
+    @Update("update sys_user set password = #{password}, pwd_reset_time = #{resetTime} " +
+            "where user_id = #{id} and password = cast(#{oldHash} as binary)")
+    int updatePass(@Param("id") Long id, @Param("password") String password,
+                   @Param("resetTime") Date resetTime, @Param("oldHash") String oldHash);
 
     /**
      * 更新用户绑定邮箱

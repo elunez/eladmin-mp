@@ -53,6 +53,7 @@ import vip.eladmin.common.utils.PageUtil;
 import vip.eladmin.common.utils.RedisUtils;
 import vip.eladmin.common.utils.SecurityUtils;
 import vip.eladmin.common.utils.StringUtils;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -384,32 +385,39 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         return userMapper.findByUsername(userName);
     }
 
-    /**
-     * 更新指定用户密码，并在事务提交后推进授权版本、清理缓存并强制下线既有在线会话
-     *
-     * @param username 用户名
-     * @param pass     加密后的新密码
-     */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updatePass(String username, String pass) {
-        User basicUser = userMapper.findBasicByUsername(username);
-        Long userId = basicUser == null ? null : basicUser.getId();
-        String canonicalUsername = (basicUser != null && StringUtils.isNotBlank(basicUser.getUsername()))
-                ? basicUser.getUsername()
-                : username;
-        userMapper.updatePass(canonicalUsername, pass, new Date());
+    public void updatePass(User user, String pass) {
+        if (userMapper.updatePass(user.getId(), pass, new Date(), user.getPassword()) != 1) {
+            throw new BadRequestException("用户状态已变更，请刷新后重试");
+        }
+        invalidateAfterPasswordChange(Collections.singletonMap(user.getId(), user.getUsername()));
+    }
+
+    private void invalidateAfterPasswordChange(Map<Long, String> accounts) {
         UserCacheManager.runAfterCommit(() -> {
-            if (userId != null) {
-                userCacheManager.advanceAuthorizationRevision(userId);
-                delCaches(userId, canonicalUsername);
-            } else {
-                flushCache(canonicalUsername);
+            // 密码已提交，单项失败不能阻止其他清理动作和同批账号下线。
+            boolean failed = false;
+            for (Map.Entry<Long, String> account : accounts.entrySet()) {
+                Long id = account.getKey();
+                String username = account.getValue();
+                List<Runnable> actions = Arrays.asList(
+                        () -> userCacheManager.advanceAuthorizationRevision(id),
+                        () -> userCacheManager.cleanUserCache(username),
+                        () -> onlineUserService.kickOutForUsername(username),
+                        () -> redisUtils.del(CacheKey.USER_ID + id));
+                for (Runnable action : actions) {
+                    try {
+                        action.run();
+                    } catch (RuntimeException ex) {
+                        failed = true;
+                        log.error("密码已更新，清理登录状态失败，用户 ID={}", id, ex);
+                    }
+                }
             }
-            if (!Objects.equals(username, canonicalUsername)) {
-                flushCache(username);
+            if (failed) {
+                throw new BadRequestException(HttpStatus.SERVICE_UNAVAILABLE, "密码已更新，但登录状态清理不完整，请联系管理员");
             }
-            onlineUserService.kickOutForUsername(canonicalUsername);
         });
     }
 
@@ -434,7 +442,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         Date resetTime = new Date();
         List<PasswordResetResult> result = new ArrayList<>(users.size());
-        Map<Long, String> resetSnapshots = new LinkedHashMap<>(users.size());
+        Map<Long, String> accounts = new LinkedHashMap<>(users.size());
         for (User user : users) {
             byte[] random = new byte[18];
             PASSWORD_RANDOM.nextBytes(random);
@@ -442,18 +450,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             if (userMapper.resetPwd(user.getId(), passwordEncoder.encode(password), resetTime) != 1) {
                 throw new BadRequestException("用户状态已变更，请刷新后重试");
             }
-            resetSnapshots.put(user.getId(), user.getUsername());
+            accounts.put(user.getId(), user.getUsername());
             result.add(new PasswordResetResult(user.getUsername(), password));
         }
-        UserCacheManager.runAfterCommit(() -> {
-            for (Map.Entry<Long, String> entry : resetSnapshots.entrySet()) {
-                Long resetUserId = entry.getKey();
-                String resetUsername = entry.getValue();
-                userCacheManager.advanceAuthorizationRevision(resetUserId);
-                delCaches(resetUserId, resetUsername);
-                onlineUserService.kickOutForUsername(resetUsername);
-            }
-        });
+        invalidateAfterPasswordChange(accounts);
         return result;
     }
 

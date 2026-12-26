@@ -84,12 +84,8 @@ public interface UserService extends IService<User> {
      */
     User getLoginData(String userName);
 
-    /**
-     * 修改密码
-     * @param username 用户名
-     * @param encryptPassword 密码
-     */
-    void updatePass(String username, String encryptPassword);
+    /** 使用当前登录用户已验证的账号和旧密码哈希修改密码。 */
+    void updatePass(User user, String encryptPassword);
 
     /**
      * 修改头像
