@@ -95,7 +95,7 @@
         where u.username = #{username}
     </select>
 
-    <!-- 按用户名轻量查询账号标识（仅用于登录锁定校验与解锁，不查密码与部门关联） -->
+    <!-- 按用户名轻量查询账号标识（登录和锁定管理共用，不查密码与部门关联） -->
     <select id="findBasicByUsername" resultType="vip.eladmin.system.model.entity.User">
         select user_id as id, username from sys_user
         where username = #{username}

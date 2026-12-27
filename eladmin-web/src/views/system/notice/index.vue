@@ -502,6 +502,9 @@ export default {
     }
   },
   computed: {
+    canPublish() {
+      return this.checkPer(['notice:publish'])
+    },
     canSaveAndPublish() {
       return this.checkPer(['notice:add']) && this.checkPer(['notice:publish'])
     },

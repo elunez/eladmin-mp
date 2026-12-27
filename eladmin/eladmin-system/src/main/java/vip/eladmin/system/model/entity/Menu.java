@@ -97,7 +97,8 @@ public class Menu extends BaseEntity implements Serializable {
     private Integer subCount = 0;
 
     @Schema(description = "外链菜单")
-    @JsonProperty("iFrame")
+    @Getter(onMethod_ = @JsonProperty("iFrame"))
+    @Setter(onMethod_ = @JsonProperty("iFrame"))
     private Boolean iFrame;
 
     @Override

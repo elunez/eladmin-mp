@@ -24,13 +24,6 @@ spring:
   profiles:
     # 激活的环境，如果需要 quartz 分布式支持，需要修改 active: dev,quartz
     active: dev
-  jackson:
-    date-format: yyyy-MM-dd HH:mm:ss
-    time-zone: Asia/Shanghai
-    default-property-inclusion: non_null
-    datatype:
-      enum:
-        write-enums-using-to-string: true
   data:
     redis:
       repositories:
