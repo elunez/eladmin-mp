@@ -8,6 +8,16 @@ ELADMIN 是一套基于 Spring Boot、MyBatis-Plus 和 Vue 3 的后台管理系�
 
 演示账号为 `admin`，密码为 `123456`。
 
+## 版本选择
+
+下方快速开始适用于 `master`。使用 JDK 8 时，推荐选择 `jdk8-vue3`。旧版 `jdk8-vue2` 仅接收必要的安全修复。
+
+| 分支 | JDK | Spring Boot | 前端 | ELADMIN MP | ELADMIN JPA | MyBatis-Plus 版源码 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `master` | 17+ | 4.1.4 | Vue 3 | 3.0.0 | 4.0.0 | [GitHub](https://github.com/elunez/eladmin-mp/tree/master) · [Gitee](https://gitee.com/elunez/eladmin-mp/tree/master) |
+| `jdk8-vue3` | 8 | 2.7.18 | Vue 3 | [2.2.2](https://github.com/elunez/eladmin-mp/releases/tag/v2.2.2) | [3.2.2](https://github.com/elunez/eladmin/releases/tag/v3.2.2) | [GitHub](https://github.com/elunez/eladmin-mp/tree/jdk8-vue3) · [Gitee](https://gitee.com/elunez/eladmin-mp/tree/jdk8-vue3) |
+| `jdk8-vue2` | 8 | 2.7.18 | Vue 2 | 2.1.1 | 3.1.1 | [GitHub](https://github.com/elunez/eladmin-mp/tree/jdk8-vue2) · [Gitee](https://gitee.com/elunez/eladmin-mp/tree/jdk8-vue2) |
+
 ## 快速开始
 
 准备 JDK 17+、Maven、MySQL、Redis、Node.js 20+ 和 npm 10+。
@@ -78,8 +88,6 @@ export JWT_BASE64_SECRET="$(openssl rand -base64 64 | tr -d '\n')"
 | MyBatis-Plus | [GitHub](https://github.com/elunez/eladmin-mp) · [Gitee](https://gitee.com/elunez/eladmin-mp) |
 | JPA | [GitHub](https://github.com/elunez/eladmin) · [Gitee](https://gitee.com/elunez/eladmin) |
 | 移动端 | [GitHub](https://github.com/elunez/eladmin-app) · [Gitee](https://gitee.com/elunez/eladmin-app) |
-
-旧版 Vue 2 源码保留在 [jdk8-vue2](https://github.com/elunez/eladmin-mp/tree/jdk8-vue2)，仅用于历史查阅和必要的安全修复。
 
 ## 项目支持
 
