@@ -74,7 +74,7 @@ public class SysNoticeController {
         return new ResponseEntity<>(sysNoticeService.searchSelectableUsers(blurry), HttpStatus.OK);
     }
 
-    @Log("新增通知公告")
+    @Log(value = "新增通知公告", excludeParams = {"content"})
     @PostMapping
     @Operation(summary = "新增通知公告")
     @PreAuthorize("@el.check('notice:add')")
@@ -82,7 +82,7 @@ public class SysNoticeController {
         throw new BadRequestException("演示环境不支持修改或发布通知公告");
     }
 
-    @Log("新增并发布通知公告")
+    @Log(value = "新增并发布通知公告", excludeParams = {"content"})
     @PostMapping("/publish")
     @Operation(summary = "新增通知公告并立即发布")
     @PreAuthorize("@el.check('notice:add') and @el.check('notice:publish')")
@@ -90,7 +90,7 @@ public class SysNoticeController {
         throw new BadRequestException("演示环境不支持修改或发布通知公告");
     }
 
-    @Log("修改通知公告")
+    @Log(value = "修改通知公告", excludeParams = {"content"})
     @PutMapping
     @Operation(summary = "修改通知公告")
     @PreAuthorize("@el.check('notice:edit')")
@@ -98,7 +98,7 @@ public class SysNoticeController {
         throw new BadRequestException("演示环境不支持修改或发布通知公告");
     }
 
-    @Log("修改并发布通知公告")
+    @Log(value = "修改并发布通知公告", excludeParams = {"content"})
     @PutMapping("/publish")
     @Operation(summary = "修改通知公告并立即发布")
     @PreAuthorize("@el.check('notice:edit') and @el.check('notice:publish')")

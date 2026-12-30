@@ -228,7 +228,7 @@ public class UserController {
         throw new BadRequestException("演示环境不支持修改头像");
     }
 
-    @Log("修改邮箱")
+    @Log(value = "修改邮箱", excludeParams = {"code"})
     @Operation(summary = "修改邮箱")
     @PostMapping(value = "/updateEmail/{code}")
     public ResponseEntity<Object> updateUserEmail(@PathVariable String code, @RequestBody User resources) throws Exception {

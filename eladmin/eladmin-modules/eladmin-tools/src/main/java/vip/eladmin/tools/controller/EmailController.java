@@ -55,7 +55,7 @@ public class EmailController {
         throw new BadRequestException("演示环境不允许保存邮件配置");
     }
 
-    @Log("发送邮件")
+    @Log(value = "发送邮件", excludeParams = {"content"})
     @PostMapping
     @Operation(summary = "发送邮件")
     public ResponseEntity<Object> sendEmail(@Validated @RequestBody EmailDto emailDto){
