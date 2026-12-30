@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -166,7 +167,7 @@ public class DictDetailServiceImpl extends ServiceImpl<DictDetailMapper, DictDet
         if (StringUtils.isBlank(tagType)) {
             return null;
         }
-        String normalized = tagType.trim().toLowerCase();
+        String normalized = tagType.trim().toLowerCase(Locale.ROOT);
         if (!ALLOWED_TAG_TYPES.contains(normalized)) {
             throw new BadRequestException("不支持的标签样式：" + tagType);
         }
